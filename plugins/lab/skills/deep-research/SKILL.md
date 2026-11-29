@@ -9,8 +9,16 @@ argument-hint: "<topic>"
 Coordinate several bounded research lanes, then write one cited synthesis. This
 is a portable project workflow, not a provider router or research framework.
 The coordinator owns artifacts and final judgment; lane workers return evidence
-in chat. A bare request for “deep research” must not load this workflow and the
-installed Work Deep Research skill solely because their names match.
+in chat. A bare request for “deep research” that needs no retained artifacts
+goes to the host's own `deep-research` skill, not to this workflow.
+
+## Load the host's research engine
+
+If the host has its own `deep-research` skill (a listed skill of that name
+that is not this one), load it and let it drive and control the search
+agents. This skill wraps it: the brief, lanes, evidence packets, report, and
+citation audit stay here. Write every artifact under this skill's paths, not
+the host skill's output folders.
 
 Use `.agents/docs/` for project documents unless the project or user specifies
 another location. Create subdirectories as needed, whether tracked, ignored, or
