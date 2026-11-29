@@ -134,7 +134,7 @@ in place of `/`.
 | [`/lab:lab-mode <task>`](./skills/lab-mode/SKILL.md) | Route a research task to its playbook and track each step. The session-start hook tells the agent to load it |
 | [`/lab:research-skill [procedure, or context]`](./skills/research-skill/SKILL.md) | Create or maintain a project's own research skills: its `research-context` and one skill per recurring procedure |
 | [`/lab:research <question>`](./skills/research/SKILL.md) | One cited memo for a bounded question or a source audit |
-| [`/lab:deep-research <topic>`](./skills/deep-research/SKILL.md) | A multi-lane research program with briefs, lane evidence, and an audited report. Uses the agent's own `deep-research` skill as the research engine when it has one |
+| [`/lab:deep-research <topic>`](./skills/deep-research/SKILL.md) | A multi-lane research program with briefs, lane evidence, and an audited report, run on the agent's own `deep-research` skill when it has one |
 | [`/lab:autoresearch <metric goal>, or cleanup <run tag>`](./skills/autoresearch/SKILL.md) | A bounded experiment loop against an approved metric and evaluator, and its cleanup |
 | [`/lab:making-plots <results or figure>`](./skills/making-plots/SKILL.md) | Make, rerun, restyle, or review result figures and results tables, and their plotting code |
 | [`/lab:visualizing-data <plot or plotting code>`](./skills/visualizing-data/SKILL.md) | Review plots for honest scales and accessibility |
