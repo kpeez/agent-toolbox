@@ -412,6 +412,157 @@ function blockStack(reason: string): number {
   return 2;
 }
 
+function blockLanding(reason: string): number {
+  process.stderr.write(`PR landing blocked by ship-pr: ${reason}\n`);
+  return 2;
+}
+
+const VERIFICATION_RECORD =
+  /^\s*(?:[-*]\s+)?Verification record:\s*`?(PASS\+NOTES|PASS|FAIL)`?;\s*head\s+`?([0-9a-f]{7,40})`?;\s*base\s+`?([0-9a-f]{7,40})`?;\s*patch-id\s+`?([0-9a-f]{40})`?\.?\s*$/i;
+
+export type VerificationRecord = {
+  verdict: "PASS" | "PASS+NOTES" | "FAIL";
+  head: string;
+  base: string;
+  patchId: string;
+};
+
+/** Extract the last `Verification record:` line outside fenced code blocks. */
+export function parseVerificationRecord(body: string): VerificationRecord | null {
+  let inFence = false;
+  let found: VerificationRecord | null = null;
+  for (const line of splitLines(body)) {
+    if (FENCE.test(line)) {
+      inFence = !inFence;
+      continue;
+    }
+    if (inFence) continue;
+    const match = VERIFICATION_RECORD.exec(line);
+    if (!match) continue;
+    const verdict = match[1].toUpperCase() as "PASS" | "PASS+NOTES" | "FAIL";
+    found = {
+      verdict,
+      head: match[2].toLowerCase(),
+      base: match[3].toLowerCase(),
+      patchId: match[4].toLowerCase(),
+    };
+  }
+  return found;
+}
+
+const LANDING_VALUE_FLAGS = new Set([
+  "--repo",
+  "-R",
+  "--match-head-commit",
+  "--subject",
+  "-t",
+  "--body",
+  "-b",
+  "--body-file",
+  "-F",
+  "--author-email",
+  "-A",
+]);
+
+function checkLandingSegment(action: "ready" | "merge", args: string[], cwd: string): number {
+  let prRef: string | null = null;
+  let repo: string | null = null;
+  let onlyPositionals = false;
+  for (let i = 0; i < args.length; i++) {
+    const word = args[i];
+    if (!onlyPositionals && word === "--") {
+      onlyPositionals = true;
+      continue;
+    }
+    if (!onlyPositionals && word.startsWith("-")) {
+      if (action === "ready" && word === "--undo") return 0;
+      if (action === "merge" && word === "--admin") {
+        return blockLanding("--admin is not allowed. Never bypass branch protection.");
+      }
+      if ((word === "--repo" || word === "-R") && i + 1 < args.length) {
+        repo = args[++i];
+        continue;
+      }
+      if (word.startsWith("--repo=")) {
+        repo = word.slice("--repo=".length);
+        continue;
+      }
+      if (word.startsWith("-R") && word.length > 2) {
+        repo = word.startsWith("-R=") ? word.slice(3) : word.slice(2);
+        continue;
+      }
+      if (LANDING_VALUE_FLAGS.has(word) && i + 1 < args.length) {
+        i++;
+      }
+      continue;
+    }
+    if (prRef === null) prRef = word;
+  }
+
+  const viewArgs = ["pr", "view"];
+  if (prRef !== null) viewArgs.push(prRef);
+  if (repo !== null) viewArgs.push("--repo", repo);
+  viewArgs.push("--json", "number,body,headRefOid,baseRefName");
+  const view = spawnSync("gh", viewArgs, { cwd, encoding: "utf-8" });
+  if (view.status !== 0) {
+    const detail = (view.stderr || view.stdout || "").trim() || "gh pr view failed";
+    return blockLanding(`could not inspect pull request before \`gh pr ${action}\`: ${detail}`);
+  }
+  let pr: unknown;
+  try {
+    pr = JSON.parse(view.stdout);
+  } catch {
+    return blockLanding(`could not parse \`gh pr view\` JSON before \`gh pr ${action}\`.`);
+  }
+  if (!isRecord(pr) || typeof pr.number !== "number" || typeof pr.body !== "string") {
+    return blockLanding(`unexpected \`gh pr view\` response before \`gh pr ${action}\`.`);
+  }
+  const record = parseVerificationRecord(pr.body);
+  if (record === null) {
+    return blockLanding(
+      `PR #${pr.number} has no Verification record in its body. ` +
+        "Run Land step 1-get-independent-verdict and add " +
+        "`Verification record: <PASS | PASS+NOTES>; head <sha>; base <sha>; patch-id <id>.` " +
+        "to Evidence before landing.",
+    );
+  }
+  if (record.verdict === "FAIL") {
+    return blockLanding(
+      `PR #${pr.number} has a FAIL verdict. Fix the blocking findings and get a fresh verdict before landing.`,
+    );
+  }
+
+  const diffArgs = ["pr", "diff", String(pr.number)];
+  if (repo !== null) diffArgs.push("--repo", repo);
+  const diff = spawnSync("gh", diffArgs, { cwd, encoding: "utf-8", maxBuffer: 64 * 1024 * 1024 });
+  if (diff.status !== 0) {
+    const detail = (diff.stderr || diff.stdout || "").trim() || "gh pr diff failed";
+    return blockLanding(`could not compute live patch-id for PR #${pr.number}: ${detail}`);
+  }
+  const patchIdRes = spawnSync("git", ["patch-id", "--verbatim"], {
+    cwd,
+    input: diff.stdout,
+    encoding: "utf-8",
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  if (patchIdRes.status !== 0) {
+    const detail = (patchIdRes.stderr || "").trim() || "git patch-id failed";
+    return blockLanding(`could not hash diff for PR #${pr.number}: ${detail}`);
+  }
+  const livePatchId = (patchIdRes.stdout.trim().split(/\s+/)[0] ?? "").toLowerCase();
+  if (!/^[0-9a-f]{40}$/.test(livePatchId)) {
+    return blockLanding(`PR #${pr.number} produced no verifiable patch-id (empty diff?).`);
+  }
+  if (livePatchId !== record.patchId) {
+    return blockLanding(
+      `PR #${pr.number} patch-id drifted since its verdict ` +
+        `(recorded ${record.patchId}, live ${livePatchId}). ` +
+        "A rebase or edit changed the diff; get a fresh independent verdict and update the Verification record before landing.",
+    );
+  }
+  return 0;
+}
+
 function checkPrSegment(action: string, args: string[], cwd: string): number {
   const base = extractBase(args);
   if (base !== null && repoUsesGhStack(cwd) && !repoTrunks(cwd).has(base)) {
@@ -459,7 +610,7 @@ function checkPrSegment(action: string, args: string[], cwd: string): number {
   return errors.length > 0 ? block(errors.join("\n")) : 0;
 }
 
-/** PreToolUse hook: enforce PR body checks and gh-stack publishing on `gh pr create|edit`. */
+/** PreToolUse hook: enforce PR body, gh-stack, and landing-verdict checks on `gh pr`. */
 function hook(): number {
   const event: unknown = JSON.parse(readFileSync(0, "utf-8"));
   if (!isRecord(event)) throw new TypeError("hook event must be an object");
@@ -472,9 +623,14 @@ function hook(): number {
   if (typeof cwd !== "string") throw new TypeError("cwd must be a string");
   for (const segment of splitSegments(command)) {
     const words = commandWords(segment);
-    if (words.length >= 3 && words[0] === "gh" && words[1] === "pr" && (words[2] === "create" || words[2] === "edit")) {
-      const rc = checkPrSegment(words[2], words.slice(3), cwd);
-      if (rc !== 0) return rc;
+    if (words.length >= 3 && words[0] === "gh" && words[1] === "pr") {
+      if (words[2] === "create" || words[2] === "edit") {
+        const rc = checkPrSegment(words[2], words.slice(3), cwd);
+        if (rc !== 0) return rc;
+      } else if (words[2] === "ready" || words[2] === "merge") {
+        const rc = checkLandingSegment(words[2], words.slice(3), cwd);
+        if (rc !== 0) return rc;
+      }
     }
   }
   return 0;

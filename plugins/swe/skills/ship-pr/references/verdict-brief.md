@@ -16,6 +16,12 @@ Criteria:
   point.
 - The patch does nothing outside its claims that a reviewer would need to know.
 - Required checks at <head-sha>: <state from gh pr checks>.
+- Blocking bar: any defect in the PR's diff or changed behavior is `blocking`
+  (`FAIL`), never a `(note)`. Examples: a crash, a hang, an unbound variable,
+  a broken offline or HPC path, a wrong commit hash or doc reference, dead code
+  left by a deletion, or a test that still passes when the claimed fix is
+  reverted. Reserve `PASS+NOTES` for out-of-scope pre-existing issues or
+  environment checks you could not reach.
 
 Run read-only commands that exercise the claimed behavior when they exist.
 Name each check you could not run.

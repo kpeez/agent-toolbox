@@ -11447,7 +11447,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "3-recheck-patch-ids: Compare `git patch-id` at the verdict SHA with the current head before you trust an older verdict, since a chain rebase moves every PR above it. When only tests, docs, or lint config differ, a lane's result stands if what it ran builds the same at both SHAs apart from noise. Report each kind of noise with its files. Rerun a lane with no build output, and re-verify anything else that drifted. (ship-pr)",
+      "source_text": "3-recheck-patch-ids: Compare `git patch-id --verbatim` at the verdict SHA with the current head before you trust an older verdict, since a chain rebase moves every PR above it. If the patch-id changed for any reason, including test, doc, or conflict-rebase edits, get a fresh independent verdict and update the Verification record before marking ready or merging. (ship-pr)",
       "subject": "ship-stack"
     },
     {

@@ -240,10 +240,14 @@ the current head commit (`gh pr view <pr> --json headRefOid,baseRefName`).
      again: `gh pr view <pr> --json mergeable,mergeStateStatus` and
      `gh pr checks <pr> --required`. A green check from an older SHA does not
      count.
-4. `4-mark-ready`: Mark the draft ready (`gh pr ready <pr>`) only when both
+4. `4-mark-ready`: Mark the draft ready (`gh pr ready <pr>`) only when all
    of these hold:
    - The verdict is PASS or PASS+NOTES, and its patch-id equals the current
-     patch-id.
+     patch-id. The swe `PreToolUse` hook enforces this check on `gh pr ready`
+     and `gh pr merge`.
+   - For PASS+NOTES, no note names a defect in the PR's diff or changed
+     behavior. If one does, fix it and get a fresh verdict. Record accepted
+     out-of-scope notes under Evidence before marking ready.
    - Required checks pass at the current head, or the repository runs no CI
      by the test in [ci-checks](references/ci-checks.md) and the report says
      so.
