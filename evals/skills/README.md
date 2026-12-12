@@ -5,11 +5,9 @@ activation evidence independently of task utility. No provider is invoked,
 and no dashboard, database, package installation, or global settings are needed.
 
 The corpus has 136 authored scenarios. Eighty are swe cases in the 4/2/3/1 mix: ten each for `swe-mode`, `implement`, `diagnose`,
-`testing-code` (new-test and probe mode), `testing-code` audit mode, `codebase-design`,
+`verifying-work`, `test-audit`, `codebase-design`,
 `ship-pr`, and `interview-user`. A case belongs to the family named by its
-`family` field, else by its target. The audit-mode cases set `family:
-testing-code-audit`, so the two `testing-code` families keep their own 4/2/3/1 mix and their own
-`aggregate` group. Each family
+`family` field, else by its target. Each family
 has four natural requests, two contextual requests, three nearby negatives, and
 one explicit invocation control. Some negatives are direct diff-review requests,
 which expect no `swe` skill.
@@ -168,7 +166,7 @@ files and event bindings. `rules/AGENTS.md` stays in both arms, and
 `manifest.json` records `hook_arm`, `removed_bindings`, and `known_deltas`.
 Source plugins stay unchanged. `score` and `aggregate` record `hook_arm` in the
 frozen configuration and group keys, so the two arms never pool. The hook
-delivery shape comes from local transcripts, and `6-native-pilot` must confirm
+delivery shape comes from local transcripts, and a native pilot must confirm
 it (see [EVIDENCE.md](EVIDENCE.md)).
 The full checked-out SWE/Lab catalog is not claimed to equal all installed skills
 on a real host. A native pilot must freeze and verify that complete effective set.
@@ -211,7 +209,7 @@ OUT/
   runs/CASE/ARM/rN/
     manifest.json inputs/ workspace/      skill_eval.py materialize
     suite/{swe,lab,uni}/                   copies of the snapshot's plugins; the session loads these
-    suite/evals/CASE/case.yaml fixture.sh  the prompt, limits, the six tools, and a scaffold that copies workspace/
+    suite/evals/CASE/case.yaml fixture.sh  the prompt, limits, the tools, and a scaffold that copies workspace/
     plugin-eval.json plugin-eval.log plugin-eval.html
     kept/transcript.jsonl kept/stream.jsonl   copied out of the sealed sandbox, which is then deleted
     run.json           cost, error, api_error, turns, the session checks, and whether the stream needed a final newline
@@ -223,7 +221,8 @@ The launch is `claude plugin eval SUITE --case CASE --ablation none --runs 1 --s
 --trust-plugin --no-publish --allow-tools Write Edit --disallow-tools Task TaskStop NotebookEdit
 ToolSearch --max-cost-usd STOP --model MODEL --keep-temp`, with `CLAUDE_CODE_EFFORT_LEVEL` set to the
 frozen effort. The session has exactly `Read`, `Write`, `Edit`, `Glob`, `Grep`, and `Skill`: no
-shell and no Agent tool. In the `hook-off` arm materialize removed every plugin hook, so the suite
+shell and no Agent tool by default. A runtime file may add the Agent tool (`Task`), as
+`runtime.delegation-arm.json` does. In the `hook-off` arm materialize removed every plugin hook, so the suite
 copies have none. Plugin eval requires one grader per case, so each case has one that always passes;
 `skill_eval.py` scores the kept transcript instead.
 
@@ -248,7 +247,9 @@ runner stops the batch after a run whose cost is unknown or over `per_run_stop_u
 launch it adds the known spend, the stop amount for each launch with unknown cost (including
 `interrupted/`), and the stop amount for each launch in flight and the next one. It launches only
 when that sum stays within `--max-total-usd`. A launch in flight counts once, at the stop amount.
-The sum covers one `--out` folder only, so pass the budget that is left across all folders. Three runs in a row that end with an error also
+The sum covers one `--out` folder only, so pass the budget that is left across all folders.
+`uv run .agents/skills/verify-eval-budget/scripts/check.py` model-checks this budget, with
+parallel workers and resumes, in every order of steps within its bounds. Three runs in a row that end with an error also
 stop the batch. Runs go repeat by repeat, then case, then arm, so a stop leaves the arms within
 one run of each other. A rerun skips each finished run. A run folder whose launch did not finish
 moves to `interrupted/` and runs again. A run whose stream ends with `terminal_reason: api_error`
@@ -356,11 +357,13 @@ valid only when the correct route for that request never loads that skill. A ste
 counts. `SP-07` forbids `swe:ship-pr` because `fix-bug` step 14 runs "when publication is authorized" and the request says
 not to commit or push. `HO-07` forbids `swe:interview-user` because `build-feature` step 2 runs only when the user has not
 decided, and the request states the decision. A step that only the user's wording lets a run skip does not count: the
-requests `TC-08`, `DG-07`, `TA-07`, and `AR-07` were rewritten for that reason (`fix-bug` steps 6 and 7 name
-`testing-code`, step 1 names `diagnose`, `refactor-structure` step 1 names `testing-code`, and `build-feature` step 4 names
-`codebase-design`). Their requests now route to no playbook that loads the forbidden skill: three are read-only lookups, and
+requests `TC-08`, `DG-07`, and `AR-07` were rewritten for that reason (`fix-bug` steps 6 and 7 name
+`verifying-work`, step 1 names `diagnose`, and `build-feature` step 4 names
+`codebase-design`). Their requests now route to no playbook that loads the forbidden skill: two are read-only lookups, and
 `AR-07` is a one-function change with no interface, so step 4 does not apply. `validate` refuses a case that lists a skill
-as expected or auxiliary and also forbids it.
+as expected or auxiliary and also forbids it. It also refuses a case that forbids a skill which its `expected_route`
+always loads: an `always` step or reply load, the routed skill, or a `transitive` load that is not `conditional`. It
+cannot judge a conditional load, such as `AR-07`'s, because only the request decides whether the condition holds.
 
 A case that sets `expected_route` credits what a router-first run on that route loads, so it adds no `unexpected_skills`:
 
@@ -438,18 +441,22 @@ item that starts with a handle (``1. `1-name`: ...``) or a heading that is a han
 (`## 1-name`). Other numbered lists are not steps. Items belong to the nearest `##` heading
 above them. A skill with one such list has `handles`. A skill with several has `modes`,
 keyed by the heading in lowercase with hyphens and without a trailing "mode" (`## Drive to
-green` is `drive-to-green`, `## Audit mode` is `audit`), and its `handles` is empty. Handles
+green` is `drive-to-green`, `## Maintain mode` is `maintain`), and its `handles` is empty. Handles
 count from 1 in order. `write` fails when a routed skill has no steps or breaks these rules.
 
-Regenerate both files after you change a skill, a router, a playbook, a hook,
-or an eval case:
+Each entry in a router's `## Playbooks` section copies its playbook's
+`Applies when:` line, so the two cannot disagree. `write` rewrites the entries
+and keeps the group lines and the order. Edit the playbook line, not the router.
+
+Regenerate the map and the router entries after you change a skill, a router,
+a playbook, a hook, or an eval case:
 
 ```sh
 uv run evals/skills/facets.py write
 ```
 
 CI runs `uv run evals/skills/facets.py check`. The check fails when a skill
-change leaves the map stale. `write` also fails when a playbook step names a
+change leaves the map or a router's Playbooks entries stale. `write` also fails when a playbook step names a
 skill, principle, playbook, or reference that does not exist.
 
 Each facet has a scorer status:
@@ -502,16 +509,19 @@ or justify a single pooled efficacy percentage.
 synthetic traces and minimal Claude-shaped transcripts. It checks leakage/isolation
 of fixtures, strict body identity, ordering, incomplete/failed reads, missing
 native evidence, aggregate denominators, and the Claude load proofs and message
-order. This verifies harness behavior only. `test_run_eval.py` runs `run_eval.py` against a stub
+order. This verifies harness behavior only. `test_skill_eval.py` runs a copy of
+`skill_eval.py` on its own small plugin catalog, facet map, and corpus from
+`tests/catalog_fixture.py`, so an edit to a real skill or case does not fail it.
+`test_run_eval.py` runs `run_eval.py` against a stub
 `claude` that writes a kept sandbox like the real CLI. It checks that a run passes the frozen tool
-and effort flags, keeps the transcript and stream, records the added final newline, takes the final
+and effort flags, lists the runtime's tools in `case.yaml`, keeps the transcript and stream, records the added final newline, takes the final
 files from the agent's working folder, and leaves no hooks in a `hook-off` suite; that `score`
 scores each arm from the kept files and can run again; that a rerun launches nothing and an
 interrupted run moves aside and counts at the stop amount; that the total budget stops a launch
 before it starts; that a run over the per-run stop, a session with a wrong tool set, and a
 session with the wrong effort or CLI version each stop the batch and are not scored; that
-parallel workers count a run in flight once, and a resume counts each stale run folder while
-workers reserve; that the runner's own timeout scores as a timeout; and that a different
+parallel workers count a run in flight once; that a hung plugin eval and a case that times out each
+score as a timeout; and that a different
 configuration needs a new output folder. `test_facets.py` runs `facets.py`
 on a copied catalog. It checks that `check` fails on a stale map and that
 `write` rejects a step name that nothing owns.
@@ -527,14 +537,15 @@ version (2.1.296, headless), plus the 2.1.325 additions: five metadata record
 types (`session-owner`, `api-request`, `api-request-shape`, `api-request-blob`,
 `tools-used`) that carry no skill load, and parallel tool calls whose one API
 message spans several lines, plus the 2.1.327 `silent_turn_reminder` attachment, a fixed
-harness nudge to update the user. It supports `Skill`-tool loads, by full or bare name, proved
+harness nudge to update the user, and the 2.1.330 `budget_usd` attachment. A shape the audit did
+not see is a counted warning, unless it may hold a skill load; EVIDENCE.md states the rule. It supports `Skill`-tool loads, by full or bare name, proved
 by the linked delivered body, full `Read` reads of frozen `SKILL.md` and plugin resource files
 (playbooks and references named in `facets.json`), root versus subagent records (`child_loads` and
 `child_resource_reads`), `Bash` commands mentioning frozen paths in `unproved_reads`,
 labeled action timing, and end coverage from stream-json. A `Skill` call with
 arguments counts when Claude Code appended them to the body as
-`ARGUMENTS: <args>`, and when Claude Code filled each `$ARGUMENTS` placeholder in the body
-with them and the frozen body digest matches. It does not support typed slash-command loads, compaction, resumes,
+`ARGUMENTS: <args>`. A load also counts when Claude Code filled the body's `$NAME` or `${NAME}`
+placeholders, such as `$ARGUMENTS` or `${CLAUDE_SESSION_ID}`; EVIDENCE.md states the rule. It does not support typed slash-command loads, compaction, resumes,
 repeat-load notes, Codex traces, unlabeled actions, or step-list extraction.
 These leave the session partial or the load unproved; they never count as a
 miss. EVIDENCE.md holds the contract and the raw-event audit.

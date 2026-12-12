@@ -97,13 +97,13 @@ The [`autopilot-stack`](../skills/swe-mode/playbooks/autopilot-stack.md) playboo
 /swe:swe-mode clean up merged worktrees.
 ```
 
-The [`clean-worktrees`](../skills/swe-mode/playbooks/clean-worktrees.md) playbook runs [`worktree_audit.sh`](../scripts/worktree_audit.sh), asks you which sessions are in use, and pauses on uncommitted work. It removes only confirmed worktrees, deletes the agent scratch folders of merged branches that you confirm, and reports `df -h /` before and after.
+The [`clean-worktrees`](../skills/swe-mode/playbooks/clean-worktrees.md) playbook runs [`worktree_audit.sh`](../scripts/worktree_audit.sh), asks you which sessions are in use, and pauses on uncommitted work. It removes only confirmed worktrees, which also removes their scratch, and reports `df -h /` before and after.
 
 ## Delegate work
 
-The router's Subagents section sets the rules. The chat that runs the playbook owns it, code goes to delegates, and each new round goes to a fresh subagent. In Claude Code the router picks `opus` for judgment and the hardest code, `sonnet` for routine code, and `haiku` for mechanical edits. In Codex it sets reasoning effort the same way.
+The router's Subagents section sets the rules. The chat that runs the playbook owns it, code goes to delegates, and each new round goes to a fresh subagent. It picks the strongest model for judgment and the hardest code, a mid-tier model for routine code, and the fastest model for mechanical edits. In Codex it sets reasoning effort the same way.
 
-`implement` fans out large work with independent parts through [`swarm`](../skills/swarm/SKILL.md). Code delegates go to the [`daedalus`](../agents/daedalus.md) agent, which publishes nothing without explicit authority. Every subagent that `swe-mode` starts reads [`worker.md`](../skills/swe-mode/worker.md) first. It holds your rules for started agents. The kickoff's bar is the whole bar. The agent decides reversible calls instead of asking you. It publishes PRs as the [`ship-pr`](../skills/ship-pr/SKILL.md) skill says. The swe README lists [both swe agents](../README.md#agents).
+`implement` fans out large work with independent parts through [`swarm`](../skills/swarm/SKILL.md). Every subagent that `swe-mode` starts reads [`worker.md`](../skills/swe-mode/worker.md) first. It holds your rules for started agents. The kickoff's bar is the whole bar. The agent decides reversible calls instead of asking you. It publishes PRs as the [`ship-pr`](../skills/ship-pr/SKILL.md) skill says. The swe README covers [agents and delegates](../README.md#agents).
 
 Reviews and searches use the host's own subagents, with the rules in the [review brief](../references/review-brief.md). By default a reviewer fixes small, sure findings and reports each fix. A landing verdict edits nothing.
 
@@ -112,7 +112,7 @@ Reviews and searches use the host's own subagents, with the rules in the [review
 | Files | Location |
 | --- | --- |
 | Notes, research | `.agents/docs/notes/` and `.agents/docs/research/`, unless the project or user names another place. It can be a folder or a symlink, tracked or ignored. |
-| Plans | `.agents/docs/plans/<slug>.plan.src.html` when the project has a `.agents/docs` folder, else `.agents/scratch/<branch-slug>/`. See [plan storage](../references/plan-storage.md). |
+| Plans | `.agents/scratch/<branch-slug>/<slug>.plan.html`. See [plan storage](../references/plan-storage.md). |
 | Decision logs | `.agents/scratch/<branch-slug>/decisions.jsonl`, one per branch. The handoff posts the key rows to the tracker issue and deletes the file. |
 | Handoffs | The work's tracker issue. With no tracker, one pull request comment. |
 

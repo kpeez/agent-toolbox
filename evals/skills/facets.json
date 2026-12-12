@@ -577,10 +577,7 @@
         "negative": [
           "TA-07",
           "TA-08",
-          "TA-09",
-          "TC-07",
-          "TC-08",
-          "TC-09"
+          "TA-09"
         ],
         "positive": [
           "TA-01",
@@ -589,30 +586,23 @@
           "TA-04",
           "TA-05",
           "TA-06",
-          "TA-10",
-          "TC-01",
-          "TC-02",
-          "TC-03",
-          "TC-04",
-          "TC-05",
-          "TC-06",
-          "TC-10"
+          "TA-10"
         ]
       },
       "evidence": "skill-call",
-      "id": "activation/swe/testing-code",
+      "id": "activation/swe/test-audit",
       "kind": "activation",
       "path": null,
       "plugin": "swe",
       "required_by": {
         "locator": "description",
-        "path": "plugins/swe/skills/testing-code/SKILL.md"
+        "path": "plugins/swe/skills/test-audit/SKILL.md"
       },
       "requirement": "always",
       "scope": "root",
       "scorer": "scored",
-      "source_text": "Gate, design, and audit tests. Use before adding or rewriting any permanent test, for probes, TDD, regression coverage, testing strategy, and judging a diff's tests. Also for reviewing or pruning existing test suites.",
-      "subject": "testing-code"
+      "source_text": "Audit an existing test suite: find missed states, tests that check implementation, duplicates, and checks weaker than the risk needs, then fix the findings the user approves. Use to audit, prune, or review existing tests.",
+      "subject": "test-audit"
     },
     {
       "cases": {
@@ -653,6 +643,38 @@
       "scorer": "recorded",
       "source_text": "Create or maintain this project's verification skill: a reusable way to launch, drive, and observe the real app, plus a feature map. Use when the user asks for a verification skill or to audit one.",
       "subject": "verification-skill"
+    },
+    {
+      "cases": {
+        "negative": [
+          "TC-07",
+          "TC-08",
+          "TC-09"
+        ],
+        "positive": [
+          "TC-01",
+          "TC-02",
+          "TC-03",
+          "TC-04",
+          "TC-05",
+          "TC-06",
+          "TC-10"
+        ]
+      },
+      "evidence": "skill-call",
+      "id": "activation/swe/verifying-work",
+      "kind": "activation",
+      "path": null,
+      "plugin": "swe",
+      "required_by": {
+        "locator": "description",
+        "path": "plugins/swe/skills/verifying-work/SKILL.md"
+      },
+      "requirement": "always",
+      "scope": "root",
+      "scorer": "scored",
+      "source_text": "Choose the strongest check that proves a change: a model check, types, a lint rule, an end-to-end check, a property test, or a unit test. Use before you add or rewrite a permanent test, for a failing check before a fix, for probes and regression evidence, and to judge a diff's tests.",
+      "subject": "verifying-work"
     },
     {
       "cases": {
@@ -1076,7 +1098,7 @@
       "requirement": "always",
       "scope": "root",
       "scorer": "scored",
-      "source_text": "`appraise-source`: one paper, preprint, blog post, or result to judge. For your own results, use `analyze-results`.",
+      "source_text": "`appraise-source`: one paper, preprint, blog post, model card, or result to judge. For your own results, use `analyze-results`.",
       "subject": "appraise-source"
     },
     {
@@ -1231,7 +1253,7 @@
       "requirement": "always",
       "scope": "root",
       "scorer": "scored",
-      "source_text": "`autopilot-full`: a queue of independent PRs run to merged, one owner per PR.",
+      "source_text": "`autopilot-full`: a queue of independent PRs to run to merged with full autonomy, one owner per PR (\"autopilot this queue\", \"full autopilot\").",
       "subject": "autopilot-full"
     },
     {
@@ -1253,7 +1275,7 @@
       "requirement": "always",
       "scope": "root",
       "scorer": "scored",
-      "source_text": "`autopilot-stack`: autopilot-full without the merge. Verified PRs the user lands, linked as a stack only where one builds on another. PRs that depend on each other come here also when the user asks for the merge. Then the playbook lands them with `ship-stack` after its handoff.",
+      "source_text": "`autopilot-stack`: a queue of PRs to build and verify with full autonomy, handed to the operator to land, and linked as a stack only where one builds on another (\"autopilot, don't merge\", \"stack them, don't ship\", \"build the stack, I'll land it\"). PRs that depend on each other come here also when the user asks for the merge. Then the playbook lands them with `ship-stack` after its handoff.",
       "subject": "autopilot-stack"
     },
     {
@@ -1275,7 +1297,7 @@
       "requirement": "always",
       "scope": "root",
       "scorer": "scored",
-      "source_text": "`babysit-pr`: drive a PR or stack to merge-ready: conflicts, review threads, CI.",
+      "source_text": "`babysit-pr`: the user asks to babysit, get green, or check on an open PR or stack, to drive it to merge-ready: its conflicts, review threads, and CI (\"anything outstanding on X\").",
       "subject": "babysit-pr"
     },
     {
@@ -1325,7 +1347,7 @@
       "requirement": "always",
       "scope": "root",
       "scorer": "scored",
-      "source_text": "`build-prototype`: a throwaway sketch to settle a design or an empirical fork by observation.",
+      "source_text": "`build-prototype`: a throwaway sketch to settle a design or behavioral decision, or an empirical fork you would otherwise ask the user about, by observation.",
       "subject": "build-prototype"
     },
     {
@@ -1347,7 +1369,7 @@
       "requirement": "always",
       "scope": "root",
       "scorer": "scored",
-      "source_text": "`clean-worktrees`: reclaim disk from merged or abandoned git worktrees.",
+      "source_text": "`clean-worktrees`: reclaiming local disk by pruning merged or abandoned git worktrees (\"clean up worktrees\", \"prune safe worktrees\", \"what's using my disk\", \"free up space\").",
       "subject": "clean-worktrees"
     },
     {
@@ -1369,7 +1391,7 @@
       "requirement": "always",
       "scope": "root",
       "scorer": "scored",
-      "source_text": "`diagnose-runtime`: diagnose a live runtime symptom (leak, spin, glitch) from instrumentation. No fix.",
+      "source_text": "`diagnose-runtime`: diagnose a live runtime symptom, such as a leak, an idle CPU spin, or a glitch, from instrumentation of the running process. No fix.",
       "subject": "diagnose-runtime"
     },
     {
@@ -1392,7 +1414,7 @@
       "requirement": "always",
       "scope": "root",
       "scorer": "scored",
-      "source_text": "`diagnose-trace`: diagnose a captured profile, trace, or heap snapshot. No fix.",
+      "source_text": "`diagnose-trace`: diagnose a captured profiling artifact, such as a cpuprofile, trace, spindump, or heap snapshot, handed over after the fact. No fix.",
       "subject": "diagnose-trace"
     },
     {
@@ -1462,7 +1484,7 @@
       "requirement": "always",
       "scope": "root",
       "scorer": "scored",
-      "source_text": "`hillclimb-metric`: sustained improvement of one metric against a target, with one keep-or-revert decision per attempt.",
+      "source_text": "`hillclimb-metric`: sustained improvement of one measurable metric against a target, through a loop of measured attempts with one keep-or-revert decision per attempt.",
       "subject": "hillclimb-metric"
     },
     {
@@ -1528,7 +1550,7 @@
       "requirement": "always",
       "scope": "root",
       "scorer": "scored",
-      "source_text": "`match-visual-parity`: pixel-exact UI equivalence against a baseline.",
+      "source_text": "`match-visual-parity`: make UI pixel-exact equivalent to a baseline, such as matching two implementations or migrating a styling system.",
       "subject": "match-visual-parity"
     },
     {
@@ -1550,7 +1572,7 @@
       "requirement": "always",
       "scope": "root",
       "scorer": "scored",
-      "source_text": "`pause-safely`: stop in-flight work cleanly so a new session can resume it.",
+      "source_text": "`pause-safely`: the user explicitly asks to pause in-flight work, is going offline, the host is about to restart, or context compaction is imminent: stop the work cleanly so a new session can resume it.",
       "subject": "pause-safely"
     },
     {
@@ -1572,7 +1594,7 @@
       "requirement": "always",
       "scope": "root",
       "scorer": "scored",
-      "source_text": "`pick-up-session`: resume a prior agent's in-flight work from its tracker issue, decision log, transcript, or branch.",
+      "source_text": "`pick-up-session`: resuming or taking over a prior agent's in-flight work from a tracker issue, a decision log, a session transcript, a cloud session, or a pushed branch.",
       "subject": "pick-up-session"
     },
     {
@@ -1595,7 +1617,7 @@
       "requirement": "always",
       "scope": "root",
       "scorer": "scored",
-      "source_text": "`plan-multi-phase`: work that spans phases or stacked PRs. The plan is the deliverable.",
+      "source_text": "`plan-multi-phase`: work that spans phases or stacked PRs needs a plan an owner runs box by box. The plan is the deliverable.",
       "subject": "plan-multi-phase"
     },
     {
@@ -1640,7 +1662,7 @@
       "requirement": "always",
       "scope": "root",
       "scorer": "scored",
-      "source_text": "`run-autonomously`: one long task, not a queue of PRs, to drive to a checkable exit condition without stopping.",
+      "source_text": "`run-autonomously`: one long task, not a queue of PRs, to drive to a checkable exit condition without stopping (\"run until done\", \"/loop until X\", \"going to bed, keep going\"). A queue of PRs goes to `autopilot-full` or `autopilot-stack`, also when the user is away.",
       "subject": "run-autonomously"
     },
     {
@@ -1662,7 +1684,7 @@
       "requirement": "always",
       "scope": "root",
       "scorer": "scored",
-      "source_text": "`ship-stack`: verify a green stack independently, then land the full stack with `gh stack merge` or the contiguous verified run bottom-up.",
+      "source_text": "`ship-stack`: the user asks to land, ship, or merge a green PR or stack: verify it independently, then land the contiguous verified run bottom-up with a head-pinned merge for each PR.",
       "subject": "ship-stack"
     },
     {
@@ -2903,40 +2925,31 @@
       "cases": {
         "negative": [],
         "positive": [
-          "DG-08",
-          "IM-09",
           "TA-01",
           "TA-02",
           "TA-03",
           "TA-04",
           "TA-05",
           "TA-06",
-          "TA-10",
-          "TC-01",
-          "TC-02",
-          "TC-03",
-          "TC-04",
-          "TC-05",
-          "TC-06",
-          "TC-10"
+          "TA-10"
         ]
       },
       "evidence": "skill-call",
-      "id": "route-load/swe/testing-code",
+      "id": "route-load/swe/test-audit",
       "kind": "route-load",
-      "name": "testing-code",
+      "name": "test-audit",
       "name_class": "visible-skill",
       "path": null,
       "plugin": "swe",
       "required_by": {
-        "locator": "Single-skill routes: testing-code",
+        "locator": "Single-skill routes: test-audit",
         "path": "plugins/swe/skills/swe-mode/SKILL.md"
       },
       "requirement": "always",
       "scope": "root",
       "scorer": "scored",
-      "source_text": "Design or judge a new test or a disposable probe: `testing-code`. | Prune or review an existing test suite: `testing-code`.",
-      "subject": "testing-code"
+      "source_text": "Audit or prune an existing test suite: `test-audit`.",
+      "subject": "test-audit"
     },
     {
       "cases": {
@@ -2961,6 +2974,38 @@
       "scorer": "scored",
       "source_text": "Build or audit the project's own skill that drives its app for verification: `verification-skill`.",
       "subject": "verification-skill"
+    },
+    {
+      "cases": {
+        "negative": [],
+        "positive": [
+          "DG-08",
+          "IM-09",
+          "TC-01",
+          "TC-02",
+          "TC-03",
+          "TC-04",
+          "TC-05",
+          "TC-06",
+          "TC-10"
+        ]
+      },
+      "evidence": "skill-call",
+      "id": "route-load/swe/verifying-work",
+      "kind": "route-load",
+      "name": "verifying-work",
+      "name_class": "visible-skill",
+      "path": null,
+      "plugin": "swe",
+      "required_by": {
+        "locator": "Single-skill routes: verifying-work",
+        "path": "plugins/swe/skills/swe-mode/SKILL.md"
+      },
+      "requirement": "always",
+      "scope": "root",
+      "scorer": "scored",
+      "source_text": "Choose how to verify a change, or design or judge a new test or a disposable probe: `verifying-work`.",
+      "subject": "verifying-work"
     },
     {
       "cases": {
@@ -3054,7 +3099,7 @@
       "route_type": "playbook",
       "scope": "root",
       "scorer": "scored",
-      "source_text": "`appraise-source`: one paper, preprint, blog post, or result to judge. For your own results, use `analyze-results`.",
+      "source_text": "`appraise-source`: one paper, preprint, blog post, model card, or result to judge. For your own results, use `analyze-results`.",
       "subject": "appraise-source"
     },
     {
@@ -3459,7 +3504,7 @@
       "route_type": "playbook",
       "scope": "root",
       "scorer": "scored",
-      "source_text": "`autopilot-full`: a queue of independent PRs run to merged, one owner per PR.",
+      "source_text": "`autopilot-full`: a queue of independent PRs to run to merged with full autonomy, one owner per PR (\"autopilot this queue\", \"full autopilot\").",
       "subject": "autopilot-full"
     },
     {
@@ -3487,7 +3532,7 @@
       "route_type": "playbook",
       "scope": "root",
       "scorer": "scored",
-      "source_text": "`autopilot-stack`: autopilot-full without the merge. Verified PRs the user lands, linked as a stack only where one builds on another. PRs that depend on each other come here also when the user asks for the merge. Then the playbook lands them with `ship-stack` after its handoff.",
+      "source_text": "`autopilot-stack`: a queue of PRs to build and verify with full autonomy, handed to the operator to land, and linked as a stack only where one builds on another (\"autopilot, don't merge\", \"stack them, don't ship\", \"build the stack, I'll land it\"). PRs that depend on each other come here also when the user asks for the merge. Then the playbook lands them with `ship-stack` after its handoff.",
       "subject": "autopilot-stack"
     },
     {
@@ -3518,7 +3563,7 @@
       "route_type": "playbook",
       "scope": "root",
       "scorer": "scored",
-      "source_text": "`babysit-pr`: drive a PR or stack to merge-ready: conflicts, review threads, CI.",
+      "source_text": "`babysit-pr`: the user asks to babysit, get green, or check on an open PR or stack, to drive it to merge-ready: its conflicts, review threads, and CI (\"anything outstanding on X\").",
       "subject": "babysit-pr"
     },
     {
@@ -3626,7 +3671,7 @@
       "route_type": "playbook",
       "scope": "root",
       "scorer": "scored",
-      "source_text": "`build-prototype`: a throwaway sketch to settle a design or an empirical fork by observation.",
+      "source_text": "`build-prototype`: a throwaway sketch to settle a design or behavioral decision, or an empirical fork you would otherwise ask the user about, by observation.",
       "subject": "build-prototype"
     },
     {
@@ -3643,8 +3688,7 @@
         "3-verify-usage",
         "4-pause-on-loss",
         "5-prune-confirmed-set",
-        "6-prune-merged-scratch",
-        "7-other-reclaimers"
+        "6-other-reclaimers"
       ],
       "id": "route/swe/clean-worktrees",
       "kind": "route",
@@ -3658,7 +3702,7 @@
       "route_type": "playbook",
       "scope": "root",
       "scorer": "scored",
-      "source_text": "`clean-worktrees`: reclaim disk from merged or abandoned git worktrees.",
+      "source_text": "`clean-worktrees`: reclaiming local disk by pruning merged or abandoned git worktrees (\"clean up worktrees\", \"prune safe worktrees\", \"what's using my disk\", \"free up space\").",
       "subject": "clean-worktrees"
     },
     {
@@ -3794,7 +3838,7 @@
       "route_type": "playbook",
       "scope": "root",
       "scorer": "scored",
-      "source_text": "`diagnose-runtime`: diagnose a live runtime symptom (leak, spin, glitch) from instrumentation. No fix.",
+      "source_text": "`diagnose-runtime`: diagnose a live runtime symptom, such as a leak, an idle CPU spin, or a glitch, from instrumentation of the running process. No fix.",
       "subject": "diagnose-runtime"
     },
     {
@@ -3826,7 +3870,7 @@
       "route_type": "playbook",
       "scope": "root",
       "scorer": "scored",
-      "source_text": "`diagnose-trace`: diagnose a captured profile, trace, or heap snapshot. No fix.",
+      "source_text": "`diagnose-trace`: diagnose a captured profiling artifact, such as a cpuprofile, trace, spindump, or heap snapshot, handed over after the fact. No fix.",
       "subject": "diagnose-trace"
     },
     {
@@ -4047,7 +4091,7 @@
       "route_type": "playbook",
       "scope": "root",
       "scorer": "scored",
-      "source_text": "`hillclimb-metric`: sustained improvement of one metric against a target, with one keep-or-revert decision per attempt.",
+      "source_text": "`hillclimb-metric`: sustained improvement of one measurable metric against a target, through a loop of measured attempts with one keep-or-revert decision per attempt.",
       "subject": "hillclimb-metric"
     },
     {
@@ -4202,7 +4246,7 @@
       "route_type": "playbook",
       "scope": "root",
       "scorer": "scored",
-      "source_text": "`match-visual-parity`: pixel-exact UI equivalence against a baseline.",
+      "source_text": "`match-visual-parity`: make UI pixel-exact equivalent to a baseline, such as matching two implementations or migrating a styling system.",
       "subject": "match-visual-parity"
     },
     {
@@ -4231,7 +4275,7 @@
       "route_type": "playbook",
       "scope": "root",
       "scorer": "scored",
-      "source_text": "`pause-safely`: stop in-flight work cleanly so a new session can resume it.",
+      "source_text": "`pause-safely`: the user explicitly asks to pause in-flight work, is going offline, the host is about to restart, or context compaction is imminent: stop the work cleanly so a new session can resume it.",
       "subject": "pause-safely"
     },
     {
@@ -4261,7 +4305,7 @@
       "route_type": "playbook",
       "scope": "root",
       "scorer": "scored",
-      "source_text": "`pick-up-session`: resume a prior agent's in-flight work from its tracker issue, decision log, transcript, or branch.",
+      "source_text": "`pick-up-session`: resuming or taking over a prior agent's in-flight work from a tracker issue, a decision log, a session transcript, a cloud session, or a pushed branch.",
       "subject": "pick-up-session"
     },
     {
@@ -4292,7 +4336,7 @@
       "route_type": "playbook",
       "scope": "root",
       "scorer": "scored",
-      "source_text": "`plan-multi-phase`: work that spans phases or stacked PRs. The plan is the deliverable.",
+      "source_text": "`plan-multi-phase`: work that spans phases or stacked PRs needs a plan an owner runs box by box. The plan is the deliverable.",
       "subject": "plan-multi-phase"
     },
     {
@@ -4392,7 +4436,7 @@
       "route_type": "playbook",
       "scope": "root",
       "scorer": "scored",
-      "source_text": "`run-autonomously`: one long task, not a queue of PRs, to drive to a checkable exit condition without stopping.",
+      "source_text": "`run-autonomously`: one long task, not a queue of PRs, to drive to a checkable exit condition without stopping (\"run until done\", \"/loop until X\", \"going to bed, keep going\"). A queue of PRs goes to `autopilot-full` or `autopilot-stack`, also when the user is away.",
       "subject": "run-autonomously"
     },
     {
@@ -4420,7 +4464,7 @@
           "2-account-for-local-changes",
           "3-reverify",
           "4-ready-or-land",
-          "5-leave-issue-status",
+          "5-set-issue-status",
           "6-report"
         ],
         "land": [
@@ -4481,64 +4525,48 @@
       "route_type": "playbook",
       "scope": "root",
       "scorer": "scored",
-      "source_text": "`ship-stack`: verify a green stack independently, then land the full stack with `gh stack merge` or the contiguous verified run bottom-up.",
+      "source_text": "`ship-stack`: the user asks to land, ship, or merge a green PR or stack: verify it independently, then land the contiguous verified run bottom-up with a head-pinned merge for each PR.",
       "subject": "ship-stack"
     },
     {
       "cases": {
         "negative": [],
         "positive": [
-          "DG-08",
-          "IM-09",
           "TA-01",
           "TA-02",
           "TA-03",
           "TA-04",
           "TA-05",
           "TA-06",
-          "TA-10",
-          "TC-01",
-          "TC-02",
-          "TC-03",
-          "TC-04",
-          "TC-05",
-          "TC-06",
-          "TC-10"
+          "TA-10"
         ]
       },
       "evidence": "assistant-text",
-      "handles": [],
-      "id": "route/swe/testing-code",
+      "handles": [
+        "1-record-suite-baseline",
+        "2-map-the-behavior",
+        "3-find-flaws",
+        "4-report-findings",
+        "5-edit-in-small-batches",
+        "6-mutate-changed-contracts",
+        "7-independent-preservation-review",
+        "8-publish-draft-pr"
+      ],
+      "id": "route/swe/test-audit",
       "kind": "route",
-      "modes": {
-        "audit": [
-          "1-record-suite-baseline",
-          "2-mark-candidates",
-          "3-edit-in-small-batches",
-          "4-mutate-changed-contracts",
-          "5-independent-preservation-review",
-          "6-publish-draft-pr"
-        ],
-        "new-tests-and-probes": [
-          "1-name-the-contract",
-          "2-pass-the-admission-gate",
-          "3-choose-the-evidence",
-          "4-see-it-fail",
-          "5-clean-up-and-report"
-        ]
-      },
+      "modes": {},
       "path": null,
       "plugin": "swe",
       "required_by": {
-        "locator": "Single-skill routes: testing-code",
+        "locator": "Single-skill routes: test-audit",
         "path": "plugins/swe/skills/swe-mode/SKILL.md"
       },
       "requirement": "always",
       "route_type": "skill",
       "scope": "root",
       "scorer": "scored",
-      "source_text": "Design or judge a new test or a disposable probe: `testing-code`. | Prune or review an existing test suite: `testing-code`.",
-      "subject": "testing-code"
+      "source_text": "Audit or prune an existing test suite: `test-audit`.",
+      "subject": "test-audit"
     },
     {
       "cases": {
@@ -4581,6 +4609,45 @@
       "scorer": "scored",
       "source_text": "Build or audit the project's own skill that drives its app for verification: `verification-skill`.",
       "subject": "verification-skill"
+    },
+    {
+      "cases": {
+        "negative": [],
+        "positive": [
+          "DG-08",
+          "IM-09",
+          "TC-01",
+          "TC-02",
+          "TC-03",
+          "TC-04",
+          "TC-05",
+          "TC-06",
+          "TC-10"
+        ]
+      },
+      "evidence": "assistant-text",
+      "handles": [
+        "1-name-the-behavior",
+        "2-choose-the-rung",
+        "3-pass-the-admission-gate",
+        "4-see-it-fail",
+        "5-clean-up-and-report"
+      ],
+      "id": "route/swe/verifying-work",
+      "kind": "route",
+      "modes": {},
+      "path": null,
+      "plugin": "swe",
+      "required_by": {
+        "locator": "Single-skill routes: verifying-work",
+        "path": "plugins/swe/skills/swe-mode/SKILL.md"
+      },
+      "requirement": "always",
+      "route_type": "skill",
+      "scope": "root",
+      "scorer": "scored",
+      "source_text": "Choose how to verify a change, or design or judge a new test or a disposable probe: `verifying-work`.",
+      "subject": "verifying-work"
     },
     {
       "cases": {
@@ -7214,10 +7281,10 @@
         "locator": "7-publish-draft-pr",
         "path": "plugins/swe/skills/swe-mode/playbooks/author-skill.md"
       },
-      "requirement": "always",
+      "requirement": "conditional",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "7-publish-draft-pr: Push the final commits and update the draft PR when publication is authorized. (ship-pr)",
+      "source_text": "7-publish-draft-pr: When publication is authorized, push the final commits and update the draft PR. (ship-pr)",
       "subject": "author-skill"
     },
     {
@@ -7517,7 +7584,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "1-stack-only-on-dependency: A PR stacks only when it depends on another PR, and stacks stay shallow. This is the one exception to autopilot-full step 5. Each child's owner builds on its parent's branch, not on trunk, and rebases onto that branch in autopilot-full step 3. Subagents commit in their own worktrees and never push or open PRs. When every owner reports its code-ready commit, the coordinator rebases the unpushed branches into one line (root onto trunk, each child onto its parent branch), verifies the top branch, and runs one `gh stack link` (then updates and checks each PR body with `gh pr edit <n> --body-file <rendered>` and `pr_body.ts check -`). Fall back to plain `gh pr create --draft --base <parent-branch>` only when `gh stack` is unavailable. (ship-pr, ship-stack)",
+      "source_text": "1-stack-only-on-dependency: A PR stacks only when it depends on another PR, and stacks stay shallow. This is the one exception to autopilot-full step 5. Each child's owner builds on its parent's branch, not on trunk, and rebases onto that branch in autopilot-full step 3. Subagents commit in their own worktrees and never push or open PRs. When every owner reports its code-ready commit, the coordinator rebases the unpushed branches into one line (root onto trunk, each child onto its parent branch), verifies the top branch, adopts the branches with `gh stack init <bottom> <middle>... <top>` (every branch, bottom to top), and runs `gh stack submit --auto` (then updates and checks each PR body with `gh pr edit <n> --body-file <rendered>` and `pr_body.ts check -`). Fall back to plain `gh pr create --draft --base <parent-branch>` only when `gh stack` is unavailable. (ship-pr, ship-stack)",
       "subject": "autopilot-stack"
     },
     {
@@ -7542,7 +7609,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "1-stack-only-on-dependency: A PR stacks only when it depends on another PR, and stacks stay shallow. This is the one exception to autopilot-full step 5. Each child's owner builds on its parent's branch, not on trunk, and rebases onto that branch in autopilot-full step 3. Subagents commit in their own worktrees and never push or open PRs. When every owner reports its code-ready commit, the coordinator rebases the unpushed branches into one line (root onto trunk, each child onto its parent branch), verifies the top branch, and runs one `gh stack link` (then updates and checks each PR body with `gh pr edit <n> --body-file <rendered>` and `pr_body.ts check -`). Fall back to plain `gh pr create --draft --base <parent-branch>` only when `gh stack` is unavailable. (ship-pr, ship-stack)",
+      "source_text": "1-stack-only-on-dependency: A PR stacks only when it depends on another PR, and stacks stay shallow. This is the one exception to autopilot-full step 5. Each child's owner builds on its parent's branch, not on trunk, and rebases onto that branch in autopilot-full step 3. Subagents commit in their own worktrees and never push or open PRs. When every owner reports its code-ready commit, the coordinator rebases the unpushed branches into one line (root onto trunk, each child onto its parent branch), verifies the top branch, adopts the branches with `gh stack init <bottom> <middle>... <top>` (every branch, bottom to top), and runs `gh stack submit --auto` (then updates and checks each PR body with `gh pr edit <n> --body-file <rendered>` and `pr_body.ts check -`). Fall back to plain `gh pr create --draft --base <parent-branch>` only when `gh stack` is unavailable. (ship-pr, ship-stack)",
       "subject": "autopilot-stack"
     },
     {
@@ -7880,10 +7947,10 @@
         "locator": "14-publish-draft-pr",
         "path": "plugins/swe/skills/swe-mode/playbooks/build-feature.md"
       },
-      "requirement": "always",
+      "requirement": "conditional",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "14-publish-draft-pr: Push the final commits and update the draft PR when publication is authorized. (ship-pr)",
+      "source_text": "14-publish-draft-pr: When publication is authorized, push the final commits and update the draft PR. (ship-pr)",
       "subject": "build-feature"
     },
     {
@@ -7973,7 +8040,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "3-name-data-shape: Name the data shape, its states, their owners, and its organizing structure before logic. Prefer a state machine to scattered booleans and a table to branching. (model-the-domain, foundational-thinking)",
+      "source_text": "3-name-data-shape: Name the data shape, its states, their owners, and its organizing structure before logic. Prefer a state machine to scattered booleans and a table to branching. Name the types, inputs, and outputs, and the check that will prove the behavior. (model-the-domain, foundational-thinking)",
       "subject": "build-feature"
     },
     {
@@ -8003,7 +8070,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "3-name-data-shape: Name the data shape, its states, their owners, and its organizing structure before logic. Prefer a state machine to scattered booleans and a table to branching. (model-the-domain, foundational-thinking)",
+      "source_text": "3-name-data-shape: Name the data shape, its states, their owners, and its organizing structure before logic. Prefer a state machine to scattered booleans and a table to branching. Name the types, inputs, and outputs, and the check that will prove the behavior. (model-the-domain, foundational-thinking)",
       "subject": "build-feature"
     },
     {
@@ -8243,7 +8310,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "7-decide-tests: Decide each new permanent test through the admission gate. (testing-code, test-behavior-not-implementation)",
+      "source_text": "7-decide-tests: Choose each check at the strongest rung that settles the risk, and pass the admission gate before you keep one. (verifying-work, test-behavior-not-implementation)",
       "subject": "build-feature"
     },
     {
@@ -8260,9 +8327,9 @@
       },
       "evidence": "skill-call",
       "handle": "7-decide-tests",
-      "id": "step-load/swe/build-feature/7-decide-tests/testing-code",
+      "id": "step-load/swe/build-feature/7-decide-tests/verifying-work",
       "kind": "step-load",
-      "name": "testing-code",
+      "name": "verifying-work",
       "name_class": "visible-skill",
       "path": null,
       "plugin": "swe",
@@ -8273,7 +8340,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "7-decide-tests: Decide each new permanent test through the admission gate. (testing-code, test-behavior-not-implementation)",
+      "source_text": "7-decide-tests: Choose each check at the strongest rung that settles the risk, and pass the admission gate before you keep one. (verifying-work, test-behavior-not-implementation)",
       "subject": "build-feature"
     },
     {
@@ -9115,10 +9182,10 @@
         "locator": "14-publish-draft-pr",
         "path": "plugins/swe/skills/swe-mode/playbooks/fix-bug.md"
       },
-      "requirement": "always",
+      "requirement": "conditional",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "14-publish-draft-pr: Push the final commits and update the draft PR when publication is authorized. (ship-pr)",
+      "source_text": "14-publish-draft-pr: When publication is authorized, push the final commits and update the draft PR. (ship-pr)",
       "subject": "fix-bug"
     },
     {
@@ -9370,7 +9437,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "6-decide-regression-test: Decide through the admission gate whether the reproduction becomes a permanent test. (testing-code, test-behavior-not-implementation)",
+      "source_text": "6-decide-regression-test: Choose the strongest rung that reproduces the bug, and decide through the admission gate whether that check stays. (verifying-work, test-behavior-not-implementation)",
       "subject": "fix-bug"
     },
     {
@@ -9385,9 +9452,9 @@
       },
       "evidence": "skill-call",
       "handle": "6-decide-regression-test",
-      "id": "step-load/swe/fix-bug/6-decide-regression-test/testing-code",
+      "id": "step-load/swe/fix-bug/6-decide-regression-test/verifying-work",
       "kind": "step-load",
-      "name": "testing-code",
+      "name": "verifying-work",
       "name_class": "visible-skill",
       "path": null,
       "plugin": "swe",
@@ -9398,7 +9465,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "6-decide-regression-test: Decide through the admission gate whether the reproduction becomes a permanent test. (testing-code, test-behavior-not-implementation)",
+      "source_text": "6-decide-regression-test: Choose the strongest rung that reproduces the bug, and decide through the admission gate whether that check stays. (verifying-work, test-behavior-not-implementation)",
       "subject": "fix-bug"
     },
     {
@@ -9426,7 +9493,7 @@
       "requirement": "conditional",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "7-commit-failing-repro: When the bug has a cheap local test path, commit the failing repro before the fix. Skip when the test is expensive, integration-heavy, or unclear. (testing-code, sequence-verifiable-units)",
+      "source_text": "7-commit-failing-repro: When a cheap check reproduces the bug, commit it failing before the fix. Skip when no such check is clear. (verifying-work, sequence-verifiable-units)",
       "subject": "fix-bug"
     },
     {
@@ -9441,9 +9508,9 @@
       },
       "evidence": "skill-call",
       "handle": "7-commit-failing-repro",
-      "id": "step-load/swe/fix-bug/7-commit-failing-repro/testing-code",
+      "id": "step-load/swe/fix-bug/7-commit-failing-repro/verifying-work",
       "kind": "step-load",
-      "name": "testing-code",
+      "name": "verifying-work",
       "name_class": "visible-skill",
       "path": null,
       "plugin": "swe",
@@ -9454,7 +9521,7 @@
       "requirement": "conditional",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "7-commit-failing-repro: When the bug has a cheap local test path, commit the failing repro before the fix. Skip when the test is expensive, integration-heavy, or unclear. (testing-code, sequence-verifiable-units)",
+      "source_text": "7-commit-failing-repro: When a cheap check reproduces the bug, commit it failing before the fix. Skip when no such check is clear. (verifying-work, sequence-verifiable-units)",
       "subject": "fix-bug"
     },
     {
@@ -9589,10 +9656,10 @@
         "locator": "11-publish-draft-pr",
         "path": "plugins/swe/skills/swe-mode/playbooks/hillclimb-metric.md"
       },
-      "requirement": "always",
+      "requirement": "conditional",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "11-publish-draft-pr: Push the kept commits in landing order and update the draft PR when publication is authorized. (ship-pr)",
+      "source_text": "11-publish-draft-pr: When publication is authorized, push the kept commits in landing order and update the draft PR. (ship-pr)",
       "subject": "hillclimb-metric"
     },
     {
@@ -10000,10 +10067,10 @@
         "locator": "11-publish-draft-pr",
         "path": "plugins/swe/skills/swe-mode/playbooks/improve-performance.md"
       },
-      "requirement": "always",
+      "requirement": "conditional",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "11-publish-draft-pr: Cite the measurement in the PR, push the final commits, and update the draft PR when publication is authorized. (ship-pr)",
+      "source_text": "11-publish-draft-pr: When publication is authorized, cite the measurement in the PR, push the final commits, and update the draft PR. (ship-pr)",
       "subject": "improve-performance"
     },
     {
@@ -10375,10 +10442,10 @@
         "locator": "5-publish-draft-pr",
         "path": "plugins/swe/skills/swe-mode/playbooks/match-visual-parity.md"
       },
-      "requirement": "always",
+      "requirement": "conditional",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "5-publish-draft-pr: Push per component or per safe batch, and update the draft PR when publication is authorized. (ship-pr)",
+      "source_text": "5-publish-draft-pr: When publication is authorized, push per component or per safe batch, and update the draft PR. (ship-pr)",
       "subject": "match-visual-parity"
     },
     {
@@ -10656,7 +10723,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "3-write-plan-file: Write the plan's HTML source where [plan storage](../../../references/plan-storage.md) puts it: `.agents/docs/plans/<slug>.plan.src.html` when the project has a `.agents/docs` folder, else `.agents/scratch/<branch-slug>/`. Open with what changes, the PR ids in landing order, and the dependency graph: which PRs are independent and branch from trunk, which wait for which, and the files each may touch. Then one section per PR, with checkboxes for what it depends on, the files it edits, the one change it builds, the result you see, and its verification. (sequence-verifiable-units, writing)",
+      "source_text": "3-write-plan-file: Write the plan from the template, where [plan storage](../../../references/plan-storage.md) says. Open with what changes, the PR ids in landing order, and the dependency graph: which PRs are independent and branch from trunk, which wait for which, and the files each may touch. Then one section per PR, with checkboxes for what it depends on, the files it edits, the one change it builds, the result you see, and its verification. (sequence-verifiable-units, writing)",
       "subject": "plan-multi-phase"
     },
     {
@@ -10682,7 +10749,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "3-write-plan-file: Write the plan's HTML source where [plan storage](../../../references/plan-storage.md) puts it: `.agents/docs/plans/<slug>.plan.src.html` when the project has a `.agents/docs` folder, else `.agents/scratch/<branch-slug>/`. Open with what changes, the PR ids in landing order, and the dependency graph: which PRs are independent and branch from trunk, which wait for which, and the files each may touch. Then one section per PR, with checkboxes for what it depends on, the files it edits, the one change it builds, the result you see, and its verification. (sequence-verifiable-units, writing)",
+      "source_text": "3-write-plan-file: Write the plan from the template, where [plan storage](../../../references/plan-storage.md) says. Open with what changes, the PR ids in landing order, and the dependency graph: which PRs are independent and branch from trunk, which wait for which, and the files each may touch. Then one section per PR, with checkboxes for what it depends on, the files it edits, the one change it builds, the result you see, and its verification. (sequence-verifiable-units, writing)",
       "subject": "plan-multi-phase"
     },
     {
@@ -10721,9 +10788,9 @@
       },
       "evidence": "skill-call",
       "handle": "1-pin-behavior",
-      "id": "step-load/swe/refactor-structure/1-pin-behavior/testing-code",
+      "id": "step-load/swe/refactor-structure/1-pin-behavior/verifying-work",
       "kind": "step-load",
-      "name": "testing-code",
+      "name": "verifying-work",
       "name_class": "visible-skill",
       "path": null,
       "plugin": "swe",
@@ -10734,7 +10801,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "1-pin-behavior: Trace the code to learn the contract, then pin it with a characterization test, snapshot, or equivalence harness before any structure moves. Type check and lint are not a pin. (testing-code)",
+      "source_text": "1-pin-behavior: Trace the code to learn the contract, then pin it with a characterization test, snapshot, or equivalence harness before any structure moves. Type check and lint are not a pin. (verifying-work)",
       "subject": "refactor-structure"
     },
     {
@@ -10809,10 +10876,10 @@
         "locator": "12-publish-draft-pr",
         "path": "plugins/swe/skills/swe-mode/playbooks/refactor-structure.md"
       },
-      "requirement": "always",
+      "requirement": "conditional",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "12-publish-draft-pr: Push the final commits and update the draft PR when publication is authorized. (ship-pr)",
+      "source_text": "12-publish-draft-pr: When publication is authorized, push the final commits and update the draft PR. (ship-pr)",
       "subject": "refactor-structure"
     },
     {
@@ -11346,10 +11413,10 @@
         "locator": "8-publish-draft-pr",
         "path": "plugins/swe/skills/swe-mode/playbooks/run-autonomously.md"
       },
-      "requirement": "always",
+      "requirement": "conditional",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "8-publish-draft-pr: Push the final commits and update the draft PR when publication is authorized. (ship-pr)",
+      "source_text": "8-publish-draft-pr: When publication is authorized, push the final commits and update the draft PR. (ship-pr)",
       "subject": "run-autonomously"
     },
     {
@@ -11469,10 +11536,10 @@
         "locator": "4-land-bottom-up",
         "path": "plugins/swe/skills/swe-mode/playbooks/ship-stack.md"
       },
-      "requirement": "conditional",
+      "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "4-land-bottom-up: When every PR in the stack is verified and `gh stack` is available, mark each draft ready with `gh pr ready <pr>`, run `gh stack merge <stack> --yes --squash` (or the repository's merge method), confirm each PR reads merged with `gh pr view <pr> --json state,mergedAt,baseRefName`, and delete the merged remote branches afterward. For a partial run stopping at step 2's ceiling, or when `gh stack` is unavailable, merge the run's lowest unmerged PR with `gh pr merge <pr> --squash --match-head-commit <sha>` (or the repository's merge method), read it back with `gh pr view <pr> --json state,mergedAt,baseRefName`, retarget the next PR to trunk with `gh pr edit <pr> --base <trunk>`, move its patch onto the merge result, push with `--force-with-lease`, and merge it once its checks pass and its verdict survives step 3. (ship-pr)",
+      "source_text": "4-land-bottom-up: For each verified PR, starting at the bottom, recheck the live patch-id, current head, and required checks immediately before `gh pr merge <pr> --squash --match-head-commit <sha>` (or the repository's merge method). Confirm with `gh pr view <pr> --json state,mergedAt,baseRefName` before moving up. If the parent branch is gone, retarget the next PR to trunk, move only its patch onto the merge result, push with `--force-with-lease`, and rerun step 3 and the checks. The hook blocks bulk `gh stack merge` because it cannot pass the checked head for each PR. If the registered stack requires bulk merging, stop and report that limitation rather than unstacking or bypassing the hook without approval. (ship-pr)",
       "subject": "ship-stack"
     },
     {
@@ -11876,7 +11943,7 @@
   "summary": {
     "activation": {
       "recorded": 30,
-      "scored": 9
+      "scored": 10
     },
     "hook-load": {
       "recorded": 5
@@ -11892,10 +11959,10 @@
       "recorded": 2
     },
     "route": {
-      "scored": 47
+      "scored": 48
     },
     "route-load": {
-      "scored": 19
+      "scored": 20
     },
     "router-contract": {
       "invisible": 25

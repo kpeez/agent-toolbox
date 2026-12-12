@@ -24,12 +24,13 @@ smallest justified code change with evidence.
    [diagnose](../diagnose/SKILL.md) before you change code, and rerun its
    reproduction after the fix. Before you apply the fix, and after a fix
    fails, follow [fix-root-causes](../principle-fix-root-causes/SKILL.md).
-3. Choose evidence by behavioral risk, and name the behavior check before
-   writing code. A static check, reproducible demonstration, existing
-   workflow, or explicit no-permanent-test decision is often enough. Before adding or rewriting a permanent test, or when behavior
-   is uncertain or a probe is requested, pass the `testing-code` admission
-   gate. Before claiming the change works, follow
-   [prove-it-works](../principle-prove-it-works/SKILL.md).
+3. Before writing code, name the change's types, inputs, and outputs, the
+   behavior users observe, and the check that will prove it. Choose that
+   check with the rungs of [verifying-work](../verifying-work/SKILL.md): the
+   strongest one that settles the risk. A one-off command or an explicit
+   no-permanent-test decision is often enough. Before adding or rewriting a
+   permanent test, pass its admission gate. Before claiming the change works,
+   follow [prove-it-works](../principle-prove-it-works/SKILL.md).
 4. Run relevant repository gates and behavior-specific checks. A failing
    required gate blocks completion and publication, but continue authorized
    diagnosis and correction when that can resolve the failure. When you find an
@@ -50,13 +51,17 @@ affected documentation left stale and the reason.
 ## Plans and issues
 
 - When the caller names a plan (for example
-  `feature-export-json.plan.src.html`), read it first and work to it. Follow
-  [plan storage](../../references/plan-storage.md) to find the plan's HTML
-  source. If a material design choice changes during the work, update the
+  `feature-export-json.plan.html`), read it first and work to it. Follow
+  [plan storage](../../references/plan-storage.md) to find the plan file.
+  If a material design choice changes during the work, update the
   plan.
 - For work with an issue, include its key when creating a branch; preserve an
-  established branch name. Git and the pull request move the issue's status;
-  comment on the issue only for a blocker or a decision that needs the user.
+  established branch name. When the plan is agreed and the branch or worktree
+  exists, move the issue from its backlog or todo state to the started state
+  (In Progress in Linear). Never move an issue backward, and never change the
+  status of an issue this work does not own. In a run with several owners,
+  the coordinator owns the status. Ship-pr sets the later states. Comment on
+  the issue only for a blocker or a decision that needs the user.
 - For substantive changes, give an independent reviewer the actual diff,
   accepted requirements, and relevant verification evidence. Ask it to report
   only gaps in correctness or the stated requirements.

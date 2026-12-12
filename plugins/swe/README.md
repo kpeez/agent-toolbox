@@ -55,9 +55,12 @@ To update:
 In Claude Code, a SessionStart hook tells the agent to start the router for
 each new software task, so you can also type the task without the command.
 A PreToolUse hook blocks `gh pr create` and `gh pr edit` unless the body is
-the filled `ship-pr` template, built with `pr_body.ts render`. When the
+the filled `ship-pr` template, built with `pr_body.ts render`. It also blocks
+`gh api` calls that create a pull request or change its body or base. When the
 repository uses `gh-stack`, it also blocks a `gh pr create` or `gh pr edit`
-whose `--base` is not trunk.
+whose `--base` is not trunk. The hook needs `bun`, or Node 22.18 or later,
+on PATH. Without one, each Bash call that can run `gh` shows a hook error
+that names the fix.
 agy runs no hooks, but it loads the same rule from
 [`rules/AGENTS.md`](./rules/AGENTS.md). It skips the swe agents. Codex plugins
 have no hooks. [Set up swe](./docs/01-setup.md) gives the lines to put in
@@ -224,8 +227,8 @@ The [`clean-worktrees`](./skills/swe-mode/playbooks/clean-worktrees.md)
 playbook runs [worktree_audit.sh](./scripts/worktree_audit.sh) to sort each
 worktree by merge state and uncommitted work. It asks you which sessions still
 use a worktree, and that answer wins over the audit. It pauses before it
-removes any worktree with uncommitted edits. It also lists the agent scratch
-folders and deletes those of merged branches after you confirm that list.
+removes any worktree with uncommitted edits. Agent scratch lives inside each
+worktree, so removing the worktree removes its scratch.
 
 ### Leave it running
 
@@ -273,7 +276,7 @@ The [playbook directory](./skills/swe-mode/playbooks) has the full set.
 | [build-feature](./skills/swe-mode/playbooks/build-feature.md) | New or changed behavior |
 | [investigate-question](./skills/swe-mode/playbooks/investigate-question.md) | A read-only question with a cited answer |
 | [babysit-pr](./skills/swe-mode/playbooks/babysit-pr.md) | Drive a PR or stack to merge-ready |
-| [ship-stack](./skills/swe-mode/playbooks/ship-stack.md) | Verify a green stack, then land it with `gh stack merge` or bottom-up to the ceiling |
+| [ship-stack](./skills/swe-mode/playbooks/ship-stack.md) | Verify a green stack, then land the verified prefix with head-pinned merges |
 | [run-autonomously](./skills/swe-mode/playbooks/run-autonomously.md) | Drive a long task to a checkable exit condition |
 | [plan-multi-phase](./skills/swe-mode/playbooks/plan-multi-phase.md) | Write a plan for work across phases or stacked PRs |
 | [autopilot-full](./skills/swe-mode/playbooks/autopilot-full.md) | A queue of independent PRs, run to merged |
@@ -313,7 +316,8 @@ Each of these also starts on its own when its task comes up.
 | [`/swe:log-decisions`](./skills/log-decisions/SKILL.md) | You want an append-only decision log for a long or unattended run |
 | [`/swe:implement <feature or fix>`](./skills/implement/SKILL.md) | You approved a feature or fix and want it built and verified |
 | [`/swe:diagnose <symptom or failing check>`](./skills/diagnose/SKILL.md) | You want the cause of a bug or a performance regression |
-| [`/swe:testing-code [code, diff, or test suite]`](./skills/testing-code/SKILL.md) | You design, gate, or audit tests, or want test-first work |
+| [`/swe:verifying-work [change, diff, or behavior]`](./skills/verifying-work/SKILL.md) | You want the strongest check for a change: model check, types, lint, end-to-end, property test, or unit test |
+| [`/swe:test-audit [tests, path, or diff]`](./skills/test-audit/SKILL.md) | You want flaws found in a test suite: missed states, tests that check implementation, duplicates, and checks weaker than the risk needs. Then it fixes the findings you approve |
 | [`/swe:codebase-design <interface or module>`](./skills/codebase-design/SKILL.md) | You design a new interface, or want deeper module boundaries proposed |
 | [`/swe:blast-radius [diff, branch, or PR]`](./skills/blast-radius/SKILL.md) | You want to know what a change could break beyond its diff |
 | [`/swe:why <code, config, or decision>`](./skills/why/SKILL.md) | You want to know why code or a decision exists |
@@ -358,15 +362,12 @@ them, such as `/swe:how`.
 ## Agents
 
 The chat that runs `/swe:swe-mode` owns the playbook, the task list, and every
-subagent. swe ships two agents for delegates:
+subagent. swe ships one agent:
+[`comment-sicko`](./agents/comment-sicko.md) reviews a diff for comments to
+delete. `no-comments` starts it.
 
-- [`daedalus`](./agents/daedalus.md) does one bounded task (code,
-  tests, docs, or tracker work) under the caller's brief. It publishes nothing
-  without explicit authority.
-- [`comment-sicko`](./agents/comment-sicko.md) reviews a diff for
-  comments to delete. `no-comments` starts it.
-
-Reviews and searches use the host's own subagents with the
+Code, review, and search delegates use the host's own subagents. Each one
+reads [worker.md](./skills/swe-mode/worker.md) first. A reviewer also gets the
 [review brief](./references/review-brief.md).
 
 ## Principles

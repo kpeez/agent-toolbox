@@ -65,7 +65,8 @@ names the skills `<plugin>:<skill>`. It loads the skills only, and it cannot
 edit them. Do not list a checkout's `plugins/<plugin>/skills` in Hermes
 `skills.external_dirs`: Hermes then edits the checkout in place. Each
 profile has its own plugins, so run `hermes -p <profile> plugins install …`
-for each profile.
+for each profile. A `--ref` install never updates by itself. To upgrade,
+run the same install command with a newer SHA and `--force`.
 
 Skills only, with [`npx skills`](https://github.com/vercel-labs/skills), one
 plugin per command:
@@ -98,6 +99,7 @@ New here? Ask `/swe:help` which skill fits, or read the
 
 ## Credits
 
+- [`plugins/swe/THIRD_PARTY_NOTICES`](./plugins/swe/THIRD_PARTY_NOTICES) holds the pstack MIT license and the list of files that `swe` copies or adapts from it.
 - The `swe` router, its playbooks and principles, and most `swe` skills adapt
   Lauren Tan's [pstack](https://github.com/cursor/plugins/tree/e1cc03121a0e71129a4fb730d7c5528a0a3e43c8/pstack).
   The [swe guide](./plugins/swe/docs/README.md) follows the layout of the pstack guide.
@@ -107,5 +109,5 @@ New here? Ask `/swe:help` which skill fits, or read the
   [`pr` skill](https://github.com/mattpocock/skills/blob/main/skills/engineering/pr/SKILL.md),
   which adapts Dex Horthy's
   [`show-me` skill](https://github.com/humanlayer/skills/blob/main/plugins/show-me/skills/show-me/SKILL.md).
-- The audit mode of `swe/skills/testing-code` adapts the OpenClaw
+- `swe/skills/test-audit` adapts the OpenClaw
   [test-audit skill](https://github.com/openclaw/openclaw/tree/80930af448ebabc84174146b56bc106d37fab3b4/.agents/skills/test-audit).

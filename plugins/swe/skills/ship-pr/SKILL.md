@@ -64,8 +64,13 @@ Run the numbered procedure of the chosen mode, in order.
 - Before each commit, apply the `writing` prose rules to new prose and review your
   own diff for slop. Before review, run the `no-comments` skill. Write each
   title, body, and commit body with the `writing` skill.
-- Prefer several narrow pull requests to one large one. Branch independent
-  work from trunk.
+- Size the work before you publish it. One concern (a part a reviewer could
+  approve or revert alone) in at most 200 changed lines, lockfiles and
+  generated files excluded, is a small patch: one pull request. Anything else
+  is a [stack](references/stacked.md) with one layer per concern, bottom to
+  top, published with `gh stack`. Cut a long single-concern diff into layers at
+  its natural seam; with no seam, ship one pull request. Concerns that do not depend on each other are separate pull
+  requests from trunk.
 - Give each writer its own worktree. Parallel subagents on one branch each
   get a separate worktree. When a branch holds unrelated dirty work, leave it
   in place, start a fresh worktree from the base, and apply your patch there.
@@ -80,16 +85,12 @@ Run the numbered procedure of the chosen mode, in order.
 - Merge only through Land mode.
 - Never put private identifiers, URLs, or content into a public branch, commit,
   pull-request body, or bot output. The one exception is an issue key (such as
-  `ABC-123`) in the branch name and a `Fixes ABC-123` line, which link the
+  `ABC-123`) in the branch name and a `Closes ABC-123` line, which link the
   tracker; never add tracker URLs or issue content. Do not add agent
   attribution, generated-by footers, or session links.
 - Before committing, confirm applicable repository checks and runnable
   behavior-specific evidence pass under the verification rule in
   `2-verify`. Report failures as failures.
-- Use [stacked pull requests](references/stacked.md) only when changes depend
-  on each other and the user or established task design calls for a dependent
-  branch chain. Keep stacks shallow, and publish with `gh stack` when
-  available.
 
 ## Publish
 
@@ -142,19 +143,25 @@ instruction.
    `scripts/pr_body.ts render` from slot files, as the
    [pull-request body template](references/pr-body.md) says, and pass it with
    `--body-file`. Never write the body by hand. For a dependent stack in a
-   `gh stack` repository, do not hand-chain `--base`: the coordinator runs
-   `gh stack link` (see [stacked pull requests](references/stacked.md)), then
+   `gh stack` repository, do not hand-chain `--base`: the coordinator adopts
+   the branches with `gh stack init <bottom> <middle>... <top>` (every branch, bottom to top) and runs
+   `gh stack submit --auto` (see [stacked pull requests](references/stacked.md)), then
    runs `gh pr edit <n> --title "<title>" --body-file <rendered>` on each pull
    request because `gh stack` writes its own titles and bodies, and verifies
    each published body with
    `gh pr view <n> --json body --jq .body | sh <ship-pr>/../../scripts/run-ts <ship-pr>/scripts/pr_body.ts check -`.
-6. `6-link-issue`: When the work has an issue, pass
-   `--link "Fixes ABC-123"` (or `Fixes #123` on GitHub) to `render` so the tracker's GitHub
-   integration moves the issue on merge. Use `Part of ABC-123` when this pull
-   request does not finish the issue, including when it ships the code but the
-   remaining acceptance needs an interactive step or a credential only the
-   owner holds: `Fixes` closes the issue on merge and hides that work. Do not
-   hand-edit status that git moves.
+6. `6-link-issue`: When the work has an issue, pass a link to `render`. The
+   pull request that finishes the issue uses `--link "Closes ABC-123"` (or
+   `Closes #123` on GitHub). `Closes` reads correctly for features, docs, and
+   config, and the tracker's GitHub integration treats it as a closing word.
+   Every other pull request for the issue uses `Part of ABC-123`, so the first
+   merge does not close an issue that has more pull requests. Use `Part of`
+   also when this pull request ships the code but the remaining acceptance
+   needs an interactive step or a credential only the owner holds: `Closes`
+   closes the issue on merge and hides that work. For an issue with several
+   pull requests, the coordinator may change the last link from `Part of` to
+   `Closes` just before that pull request merges. `render` also accepts
+   `Fixes`, a synonym of `Closes`.
 7. `7-report`: Give the branch, base, commits, pull-request URL and state,
    the linked issue, checks run, behavior evidence, and known gaps.
 
@@ -223,19 +230,18 @@ the current head commit (`gh pr view <pr> --json headRefOid,baseRefName`).
    and an approving bot review is not a verdict.
 2. `2-key-verdict-to-patch`: Write the verification record in the
    pull-request body's Evidence section: verdict, head SHA, base SHA, and
-   patch-id. Compute the patch-id from the remote state, not from local
-   branches:
+   patch-id. Use the same remote diff as the hook:
 
    ```bash
-   git fetch origin <base> pull/<pr>/head
-   git diff "$(git rev-parse origin/<base>)"...<head-sha> | git patch-id --verbatim
+   gh pr diff <pr> --color=never | git patch-id --verbatim
    ```
 
-   The first field of the output is the patch-id. `--verbatim` keeps
-   whitespace, so an indentation-only change gets a new patch-id.
-3. `3-recheck-before-landing`: Do this just before you mark ready or merge.
-   Fetch, then compute the patch-id again for the current base and head.
-   - Changed: the verdict no longer describes the patch. Get a new verdict.
+   Use the first field. `--verbatim` keeps whitespace. Record the full head
+   and base from `gh pr view <pr> --json headRefOid,baseRefOid`; re-read them
+   after taking the diff and retry if either moved.
+3. `3-recheck-before-landing`: Recompute the remote patch-id just before
+   marking ready or merging.
+   - Changed: get a fresh verdict.
    - Same: the verdict stands. Check mergeability and CI at the current head
      again: `gh pr view <pr> --json mergeable,mergeStateStatus` and
      `gh pr checks <pr> --required`. A green check from an older SHA does not
@@ -263,18 +269,16 @@ the current head commit (`gh pr view <pr> --json headRefOid,baseRefName`).
    Merge with the repository's merge method, pinned to the head you
    rechecked:
    `gh pr merge <pr> --<merge|squash|rebase> --match-head-commit <head-sha>`.
-   Never use `--admin` or bypass a branch protection. When a merge
-   condition fails, leave the pull request ready and report which condition
-   failed.
+   Never use `--admin`, `--auto`, or bypass a branch protection. The hook
+   requires the exact current head, even if a patch-preserving rebase kept the
+   verdict valid. When a merge condition fails, report it without merging.
 
-For a stack where every pull request holds a valid verdict and `gh stack` is
-available, mark each draft ready (`gh pr ready <n>`), land the stack with
-`gh stack merge <stack> --yes --squash` (or the repository's merge method),
-and delete the merged remote branches afterward. When only a bottom prefix is
-verified or `gh stack` is unavailable, land only the contiguous run of
-verified pull requests from the bottom, one at a time, through
-[stacked pull requests](references/stacked.md), recomputing the next pull
-request's record after each merge.
+For a stack, follow [stacked pull requests](references/stacked.md) and land the
+verified prefix one PR at a time where supported. The hook blocks bulk
+`gh stack merge`: it has no way to pass the reviewed head SHA for each PR.
+If GitHub requires bulk merging for the registered stack, stop and report
+the limit rather than bypassing the guard. This local hook does not replace
+server-side protections or guarantee the state of a repository merge queue.
 
 Reply with the verdict, patch-id, and landing state.
 
@@ -292,6 +296,12 @@ Finalize makes an existing draft ready for review, and it never deploys.
    Land procedure. It marks the draft
    ready and merges only when its conditions hold. Otherwise mark the draft
    ready.
-5. `5-leave-issue-status`: Leave issue status to the tracker's GitHub
-   integration; a ready pull request does not mark work delivered.
+5. `5-set-issue-status`: Set the issue's status through the tracker, for an
+   issue this work owns. When every pull request for the issue is verified and
+   waits for merge, move the issue to the review state (In Review in Linear).
+   After the last pull request merges and the acceptance checks hold, move it
+   to the completed state (Done in Linear). Never move it to completed at
+   merge-ready. Never move an issue backward. In a run with several owners,
+   the coordinator owns the status; an owner reports merge-ready and leaves
+   the move to the coordinator.
 6. `6-report`: Report the pull request, verification, and state changes.

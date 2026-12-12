@@ -28,3 +28,7 @@ this brief.
   simpler alternative that keeps the required behavior. Finding none is a
   valid result.
 - Do not commit, push, or change git or external state.
+- Make each checkout, copy, or log of a review in your own worktree
+  (`wt switch --create <branch>`) or in the harness scratchpad
+  ([agent scratch](agent-scratch.md)). Never hand-clone a repo into
+  `~/agent-scratch/`.

@@ -1,31 +1,53 @@
 # Agent scratch
 
-Agent debris goes in `.agents/scratch/<branch-slug>/`, one folder per
-branch. Debris is a probe, a test log, a screenshot, a PR-body draft, or a
-cloned upstream. `<branch-slug>` is the current branch name with `/` replaced
-by `-`. On a detached HEAD it is `detached-<short-sha>`.
+Scratch is for debris: a probe, a test log, a screenshot, a PR-body draft, a
+plan, a cloned upstream. It lives inside the git worktree and dies with it.
 
-Write to `artifacts/` only when both are true:
+## Where scratch goes
 
-- A human would re-open, compare, or cite the file after this task.
-- You can record the command, the config, and the git SHA that produced it.
+- **In a worktree**: `.agents/scratch/` at the worktree top level. It is a real
+  folder, never a link, and Git ignores it. Group files in
+  `.agents/scratch/<branch-slug>/`, where `<branch-slug>` is the branch name
+  with `/` replaced by `-` (`detached-<short-sha>` on a detached HEAD).
+  `wt remove` deletes the worktree and the scratch with it.
+- **Outside a worktree** (the main checkout, or no repo): use the harness
+  scratchpad folder. With none, make a folder with `mktemp -d`. Write no
+  `.agents/scratch/` in the main checkout.
+- **A reviewer or verifier** makes its own worktree
+  (`wt switch --create <branch>`) or uses the scratchpad. It never clones the
+  repo by hand into `~/agent-scratch/`.
 
-Everything else goes in scratch. Do not use `/tmp` or `mktemp -d` for it.
+Use `wt` for worktrees, never `git worktree`.
 
-`.agents/scratch` is a link to `~/agent-scratch/<repo>/`, where `<repo>` is
-the folder name of the main checkout. The llmos plugin makes the link only at
-session start, only in the session's own folder, and only for a repo with a
-vault project. A worktree made later in the session usually has no link. Run this from the worktree top level. It is
-safe to run again:
+## Record
+
+When a human would re-open, compare, or cite the output after the task, write
+it to `~/artifacts/<repo>/<YYYY-MM-DD-slug>/`, one folder per run. Outside a
+repo, use `~/artifacts/_misc/<YYYY-MM-DD-slug>/`. Put one line in the folder
+that says what made it: the command, the git SHA, or the session.
+
+## Library
+
+`~/Documents/_ai/pages/`, `~/Documents/_ai/research/`, and
+`~/Documents/_ai/prompts/` hold what the user chooses to promote. Write there
+only when the user asks.
+
+## Make the folder
+
+A new worktree has no `.agents/scratch/`. Run this from the worktree top
+level. It is safe to run again. It makes a real folder and replaces a link
+that an old setup left (old setups linked `.agents/scratch` to
+`~/agent-scratch/<repo>`):
 
 ```sh
-sh -c 'repo=$(basename "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")")
-mkdir -p ~/agent-scratch/"$repo" .agents
-[ -e .agents/scratch ] || ln -s ~/agent-scratch/"$repo" .agents/scratch
+sh -c '[ -L .agents/scratch ] && rm .agents/scratch
+mkdir -p .agents/scratch
 exclude="$(git rev-parse --git-common-dir)/info/exclude"
 grep -qxF /.agents/scratch "$exclude" 2>/dev/null || echo /.agents/scratch >> "$exclude"'
 ```
 
-Git ignores `.agents/scratch`. Keep your scratch folder until the branch
-merges, so its evidence outlives the worktree. The `clean-worktrees` playbook
-removes the folders of merged branches.
+`rm` on a link removes the link only, not the folder it pointed to.
+
+Old `~/agent-scratch/<repo>/` folders hold scratch from before this rule.
+Nothing sweeps them. Review each by hand, move what is worth keeping to
+`~/artifacts/`, and delete the rest.

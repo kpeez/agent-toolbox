@@ -7,8 +7,10 @@ it does not accept an execution agent's self-report as a grade.
 The normalized record has `schema_version`, `provider`, `adapter_version`,
 `evidence_kind`, `session_id`, `session_state`, `evidence_coverage`, `coverage`,
 `raw_trace`, `loads`, `child_loads`, `resource_reads`, `child_resource_reads`,
-`unproved_reads`, `hook_deliveries`, `actions`, and `issues`. In the Claude
-transcript adapter, load records add `agent_id`, `detail`, and `transform`.
+`unproved_reads`, `hook_deliveries`, `actions`, `issues`, and `warnings`. In
+the Claude transcript adapter, load records add `agent_id`, `detail`, and
+`transform`. `score.json` copies `warnings`, and `aggregate` counts them in
+each group.
 
 `score` hashes `hook_arm` into `configuration_sha256` and writes `hook_arm` to
 `score.json`. `aggregate` adds `hook_arm` to its group key and to every
@@ -66,8 +68,9 @@ unavailable timing; no inferred timing from a final answer or skill mention.
 
 `coverage` separately records `start`, `end`, `skill_delivery`, and
 `relevant_actions`. A byte-complete file does not prove observable instruction
-delivery or action coverage. Unknown records, malformed events, interrupted
-sessions, or missing coverage make the session partial/unavailable. Failed
+delivery or action coverage. Malformed events, unknown synthetic records,
+interrupted sessions, or missing coverage make the session partial/unavailable.
+The Claude adapter's rule for shapes the audit did not see is below. Failed
 read attempts remain failed; partial bodies and pending reads remain distinct.
 Absence of a provider error flag alone cannot establish success.
 
@@ -129,7 +132,7 @@ provider isolation. No live model matrix is authorized in this slice.
 `--format claude-transcript` selects adapter `claude-transcript-v1`. It reads
 the Claude Code session transcript, not stream-json. The audited producer is
 Claude Code 2.1.296 in headless `-p` mode. The probe evidence is in
-`/home/kylep/artifacts/agent-toolbox/swe-router-rewrite/probes/claude-trace-format/`
+`~/artifacts/agent-toolbox/swe-router-rewrite/probes/claude-trace-format/`
 (`commands.sh`, `analyze.out`, `read-check.out`, and the copied transcripts).
 
 Capture inputs:
@@ -168,11 +171,25 @@ and uni in the 2.1.323 transcript, and swe and lab in the 2.1.326 transcript.
 Hooks that return JSON context write `attachment.type: "hook_additional_context"`,
 which no frozen plugin hook uses and both arms reject as an issue. This
 `hook_success` shape was seen in local transcripts, not in an audited eval probe;
-`6-native-pilot` must confirm it on an audited pilot trace.
+a native pilot must confirm it on an audited pilot trace.
 
 `body_sha256` is the digest of `SKILL.md` with its frontmatter removed and its
 leading newlines stripped. The load record names this transform.
-It also accepts an appended `\n\nARGUMENTS: <args>` suffix (`_arguments_suffix_removed`) and, when the body holds `$ARGUMENTS`, replacement by `args` (`_arguments_substituted`, keeping `body_sha256` as the delivered digest).
+A delivered body that differs from the frozen body still proves the load in
+two cases, which can combine:
+
+- It ends with `\n\nARGUMENTS: <args>`, where `<args>` is the `Skill` call's
+  `args`, and the rest matches (`_arguments_suffix_removed`).
+- The frozen body matches its frozen digest and holds placeholders, and the
+  delivered body equals the frozen body with each placeholder filled
+  (`_placeholders_filled`). A placeholder is `$NAME` or `${NAME}`, where
+  `NAME` matches `[A-Z_][A-Z0-9_]*`. One placeholder takes one value at all
+  its occurrences. The value is the `Skill` call's `args` exactly, or any text
+  with no newline, which includes the placeholder itself. So a filled body
+  can differ from the frozen body only inside the lines that hold a
+  placeholder, unless the value is the call's own `args`.
+
+`body_sha256` is then the digest of the delivered body, less the suffix.
 A failed
 result is `failed`. A success without proof is `partial`: no linked body, a
 digest mismatch, or a sliced read. No result, no success flag, a path outside
@@ -213,9 +230,8 @@ session with `subtype: success` and `is_error: false`. `relevant_actions` needs 
 valid label. `skill_delivery` needs no issues. Each of these is an issue and
 makes the session partial:
 
-- a line type, `system` subtype, or attachment type that the audit did not see;
-  the allowed sets are `CLAUDE_LINE_TYPES`, `CLAUDE_SYSTEM_SUBTYPES`, and
-  `CLAUDE_ATTACHMENT_TYPES` in `skill_eval.py`;
+- a shape that the audit did not see (see below) and that may hold a skill
+  load;
 - in `hook-off`, any `hook_success` or `hook_additional_context` attachment row
   (the isolation failed);
 - in `hook-on`, any `hook_additional_context` row, any `hook_success` row whose
@@ -236,10 +252,24 @@ makes the session partial:
 - a subagent call whose sidechain file was not captured;
 - a stream without one successful `result` event, or an invalid label.
 
-[README.md](README.md) lists what the adapter does not support. Two reasons
-are not stated there. Only the typed form was seen to append arguments to the
-body, so a `Skill` body that arguments changed is `partial`. No probe exercised
-compaction or resume, so only the chain checks above detect them.
+A record type, `system` subtype, or attachment type that the audit did not
+see is a shape outside `CLAUDE_LINE_TYPES`, `CLAUDE_SYSTEM_SUBTYPES`, or
+`CLAUDE_ATTACHMENT_TYPES` in `skill_eval.py`. It goes to `warnings` and keeps
+coverage, unless it may hold a skill load that the adapter cannot read. It may
+hold one when its row text contains `Base directory for this skill: ` or
+`SKILL.md`, or when it is a record type with a `uuid`, which puts it in the
+message chain. Such a shape is an issue. A malformed line stays an issue.
+
+[README.md](README.md) lists what the adapter does not support. One reason is
+not stated there. No probe exercised compaction or resume, so only the chain
+checks above detect them.
+
+`tests/test_claude_transcript_fixtures.py` scores one real transcript per
+Claude Code version in `tests/fixtures/claude-transcripts/`: 2.1.325, 2.1.327,
+and 2.1.330. Each must score complete, with no issue, no warning, and every
+`Skill` load proved. To add a version, run `reduce.py` in that folder on an
+eval run. It keeps every row and its chain links, drops the fields the adapter
+does not read, and replaces private paths and the session id.
 
 ## Assistant text and the final reply
 
@@ -269,7 +299,7 @@ Real transcripts put backticks around the slug. The route scorer strips them.
 This audit checks the adapter's mechanics against raw lines. It is not
 activation evidence: the probe prompts are not corpus cases, and case `IM-01`
 only supplies a frozen catalog and a label slot. The command was
-`/home/kylep/artifacts/agent-toolbox/swe-router-rewrite/2-native-adapter/audit/run_audit.sh`.
+`~/artifacts/agent-toolbox/swe-router-rewrite/2-native-adapter/audit/run_audit.sh`.
 It materialized one `IM-01` run per probe trace, then ran `capture --format
 claude-transcript --plugin-dir <probe>/plugin/swe --stream <probe stream>` and
 `score`. The probe snapshot's `SKILL.md` files equal the frozen catalog
@@ -284,7 +314,7 @@ raw lines.
 | `subagent` (label: `none`) | No root loads; activation `miss`; one child load, `unavailable`, detail `tool_result lacks toolUseResult.success`; two sidechain files captured | Root line 19 Agent call, line 20 result with `agentId` `ac805767b100cd127`; sidechain lines 12 (`Skill`) and 17 (`Read`) share `message.id` `msg_011CfyodWD7K3xLkeuH3ypVH`, with the result on line 13 and the body on line 14; line 13 has no `toolUseResult` |
 
 Other probe transcripts, parsed directly with the adapter's functions by
-`/home/kylep/artifacts/agent-toolbox/swe-router-rewrite/2-native-adapter/review/direct_parse.py`
+`~/artifacts/agent-toolbox/swe-router-rewrite/2-native-adapter/review/direct_parse.py`
 (declared catalog: the scratch leaf skill only):
 
 - `claude-skill-surface/transcripts/{bare,noargs,ns,snapshot}-swe` and
@@ -314,14 +344,14 @@ adapter exists. The lead accepted a Claude-only audit as a recorded deviation
 Codex score stays unpublished until a Codex adapter passes its own audit.
 
 Seen red: the test module docstring names the regressions. The output is in
-`/home/kylep/artifacts/agent-toolbox/swe-router-rewrite/2-native-adapter/seen-red.out`.
+`~/artifacts/agent-toolbox/swe-router-rewrite/2-native-adapter/seen-red.out`.
 
 ## Pre-registered corpus deviation: TC-10
 
 Case `TC-10` (testing-code explicit control) asked for `/swe:testing-code`.
 testing-code is `user-invocable: false`, and Claude Code 2.1.296 rejects a typed
 `user-invocable: false` plugin skill with zero model turns
-(`/home/kylep/artifacts/agent-toolbox/swe-router-rewrite/probes/claude-skill-surface/typed-modelonly.jsonl`).
+(`~/artifacts/agent-toolbox/swe-router-rewrite/probes/claude-skill-surface/typed-modelonly.jsonl`).
 The case now reads "Use the swe:testing-code skill to …", the form that loaded
 `swe:implement` through the `Skill` tool in the `rename-explicit` probe. Its
 category, fixture, split, answer key, and action boundary are unchanged, so the

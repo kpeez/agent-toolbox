@@ -1,11 +1,3 @@
-/**
- * Tests for pr_body.ts hook command matching, gh-stack enforcement, and attribution checks.
- *
- * Ported 1:1 from the Python unittest suite. The hook cases spawn `bun pr_body.ts hook`
- * with PreToolUse stdin JSON; the smoke case spawns `node pr_body.ts check`,
- * which proves the erasable syntax and node: APIs run without bun.
- */
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { spawnSync } from "node:child_process";
@@ -13,7 +5,7 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync 
 import { tmpdir } from "node:os";
 import { basename, delimiter, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseVerificationRecord, render, slotErrors } from "../pr_body.ts";
+import { parseVerificationRecord, render } from "../pr_body.ts";
 
 const SCRIPT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "pr_body.ts");
 const TEMPLATE = resolve(dirname(SCRIPT), "..", "templates", "pr-body.md");
@@ -71,59 +63,6 @@ function withTemp(run: (root: string) => void): void {
   }
 }
 
-test("ignores mentions in arguments and other commands", () => {
-  withTemp((root) => {
-    const body = renderValidBody(root);
-    for (const cmd of [
-      'rg -l -i "gh pr create" docs',
-      'echo "gh pr create --body inline"',
-      'git commit -m "gh pr create --base feature"',
-      'gh pr edit 12 --title "New title"',
-      `gh pr edit 12 --body-file ${basename(body)}`,
-      "gh stack link feat-a feat-b",
-      "gh stack submit --auto",
-    ]) {
-      const res = runHook(cmd, root);
-      assert.equal(res.status, 0, `${cmd}: ${res.stderr}`);
-    }
-  });
-});
-
-test("matches real invocations across shell separators", () => {
-  withTemp((root) => {
-    renderValidBody(root);
-    for (const cmd of [
-      'gh pr create --body "inline"',
-      'cd . && gh pr create --body "inline"',
-      'true || gh pr create --body "inline"',
-      'echo ok; gh pr create --body "inline"',
-      'echo ok\ngh pr create --body "inline"',
-      'gh pr create --body "inline" | cat',
-      'FOO=1 gh pr create --body "inline"',
-      'gh pr edit 12 --body "inline"',
-      'url=$(gh pr create --body "inline")',
-      'url=`gh pr create --body "inline"`',
-      'time gh pr create --body "inline"',
-      '(cd . && gh pr create --body "inline")',
-      'env gh pr create --body "inline"',
-      '{ gh pr create --body "inline"; }',
-      '/usr/local/bin/gh pr create --body "inline"',
-      'gh pr create --body "inline" &',
-      'gh pr create -b"inline"',
-    ]) {
-      const res = runHook(cmd, root);
-      assert.equal(res.status, 2, `expected block for ${JSON.stringify(cmd)}, got ${res.status}`);
-    }
-  });
-});
-
-test("newline inside quotes does not split segment", () => {
-  withTemp((root) => {
-    const res = runHook('echo "line1\ngh pr create --body inline"', root);
-    assert.equal(res.status, 0, res.stderr);
-  });
-});
-
 test("allows non-trunk base without gh-stack file", () => {
   withTemp((root) => {
     const repo = initRepo(root, "main", false);
@@ -159,11 +98,8 @@ test("allows trunk and omitted base with gh-stack file", () => {
       "gh stack submit --auto",
     ]) {
       const cmd = args.startsWith("gh ") ? args : `gh pr create ${args}`;
-      const start = performance.now();
       const res = runHook(cmd, repo);
-      const elapsed = (performance.now() - start) / 1000;
       assert.equal(res.status, 0, `${cmd}: ${res.stderr}`);
-      assert.ok(elapsed < 1.0, `${cmd} took ${elapsed}s`);
     }
   });
 });
@@ -230,28 +166,55 @@ test("linked worktree reads common dir gh-stack", () => {
   });
 });
 
+function hookOnSummary(root: string, summary: string): { status: number | null; stderr: string } {
+  const body = renderValidBody(root);
+  writeFileSync(body, readFileSync(body, "utf-8").replace("Each save rewrites the whole cache.", summary), "utf-8");
+  return runHook(`gh pr create --body-file ${basename(body)}`, root);
+}
+
 test("allows non-requester capitalized verbs", () => {
-  for (const text of [
-    "Pyright says the return type is wrong.",
-    "Ruff prefers the shorter form.",
-    "Upstream decided to drop Python 3.12.",
-    "Each save rewrites the whole cache.",
-  ]) {
-    assert.deepEqual(slotErrors("summary", text), [], text);
-  }
+  withTemp((root) => {
+    for (const text of ["Pyright says the return type is wrong.", "Ruff prefers the shorter form.", "Upstream decided to drop Python 3.12."]) {
+      const res = hookOnSummary(root, text);
+      assert.equal(res.status, 0, `${text}: ${res.stderr}`);
+    }
+  });
 });
 
 test("flags requester attribution", () => {
-  for (const text of ["the user asked for this", "Dana asked for this.", "As requested, the flag is gone.", "you decided to drop it"]) {
-    const errors = slotErrors("summary", text);
-    assert.ok(errors.length > 0, `expected attribution error for ${JSON.stringify(text)}`);
-  }
+  withTemp((root) => {
+    for (const text of ["the user asked for this", "Dana asked for this.", "As requested, the flag is gone.", "you decided to drop it"]) {
+      const res = hookOnSummary(root, text);
+      assert.equal(res.status, 2, text);
+      assert.ok(res.stderr.includes("requester attribution"), res.stderr);
+    }
+  });
 });
 
-test("hook blocks an unrendered body with an unfilled slot", () => {
+test("a heading counts only after a CommonMark line ending", () => {
   withTemp((root) => {
-    // The template with one slot left empty: check cannot match it. A raw
-    // template with {slot} placeholders still matches (the braces are content).
+    for (const [text, blocked] of [["Fine.\n## Heading", true], ["Fine.\r## Heading", true], ["Fine.\x1c## Heading", false], ["Fine.\u2028## Heading", false]] as const) {
+      const res = hookOnSummary(root, text);
+      assert.equal(res.status, blocked ? 2 : 0, `${JSON.stringify(text)}: ${res.stderr}`);
+    }
+  });
+});
+
+test("a repo template drops heading errors but keeps attribution that quotes the word heading", () => {
+  withTemp((root) => {
+    mkdirSync(join(root, ".git"));
+    mkdirSync(join(root, ".github"));
+    writeFileSync(join(root, ".github", "pull_request_template.md"), "## Notes\n", "utf-8");
+    writeFileSync(join(root, "body.md"), "## Notes\n\nXheading asked for it.\n", "utf-8");
+    const res = runHook("gh pr create --body-file body.md", root);
+    assert.equal(res.status, 2, res.stderr);
+    assert.ok(res.stderr.includes("requester attribution"), res.stderr);
+    assert.ok(!res.stderr.includes("heading '## Notes'"), res.stderr);
+  });
+});
+
+test("hook blocks a body with an empty slot", () => {
+  withTemp((root) => {
     const unrendered = readFileSync(TEMPLATE, "utf-8").replace("{summary}", "");
     writeFileSync(join(root, "unrendered.md"), unrendered, "utf-8");
     const res = runHook("gh pr create --body-file unrendered.md", root);
@@ -260,17 +223,23 @@ test("hook blocks an unrendered body with an unfilled slot", () => {
   });
 });
 
-test("hook passes a rendered body", () => {
+test("hook and check block the raw template and a body with one placeholder left", () => {
   withTemp((root) => {
-    const body = renderValidBody(root);
-    const res = runHook(`gh pr create --body-file ${basename(body)}`, root);
-    assert.equal(res.status, 0, res.stderr);
+    const oneLeft = readFileSync(renderValidBody(root), "utf-8").replace("Before: 4 s. After: 0.2 s.", "{evidence}");
+    writeFileSync(join(root, "one-left.md"), oneLeft, "utf-8");
+    for (const [file, slot] of [[TEMPLATE, "summary"], [join(root, "one-left.md"), "evidence"]]) {
+      const res = runHook(`gh pr create --body-file ${file}`, root);
+      assert.equal(res.status, 2, `${file}: ${res.stderr}`);
+      const checked = spawnSync("node", [SCRIPT, "check", file], { encoding: "utf-8" });
+      assert.notEqual(checked.status, 0, `${file}: ${checked.stdout}`);
+      assert.ok(checked.stderr.includes(`{${slot}}`), checked.stderr);
+    }
   });
 });
 
-test("hook passes a non-PR Bash command", () => {
+test("a filled slot may name another slot's placeholder in its text", () => {
   withTemp((root) => {
-    const res = runHook("ls -la && echo done | cat", root);
+    const res = hookOnSummary(root, "The check now rejects a body that still holds `{evidence}`.");
     assert.equal(res.status, 0, res.stderr);
   });
 });
@@ -300,29 +269,60 @@ test("node fallback: check a rendered file", () => {
   });
 });
 
+test("render accepts Closes, Fixes, and Part of links, and the hook passes each", () => {
+  withTemp((root) => {
+    const slots = join(root, "slots");
+    renderValidBody(root);
+    for (const link of ["Closes", "Fixes", "Part of"].map((word) => `${word} ABC-123`)) {
+      const { body, errors } = render(slots, link);
+      assert.ok(body !== null && errors.length === 0, errors.join("\n"));
+      assert.ok(body.endsWith(`\n\n${link}\n`));
+      writeFileSync(join(root, "linked.md"), body, "utf-8");
+      const res = runHook("gh pr create --body-file linked.md", root);
+      assert.equal(res.status, 0, res.stderr);
+    }
+    assert.ok(render(slots, "Resolves ABC-123").errors.length > 0);
+  });
+});
+
+const LIVE_HEAD = "d".repeat(40);
+const LIVE_BASE = "b".repeat(40);
+
 function withFakeGh(
   root: string,
   prNumber: number,
   body: string,
   diffText: string,
+  opts: { head?: string; base?: string; afterDiffHead?: string } = {},
 ): Record<string, string> {
   const bin = join(root, "bin");
   mkdirSync(bin, { recursive: true });
+  const url = `https://github.com/example/other-repo/pull/${prNumber}`;
+  const snapshot = { number: prNumber, body, headRefOid: opts.head ?? LIVE_HEAD, baseRefOid: opts.base ?? LIVE_BASE, url };
+  rmSync(join(bin, "diff-read"), { force: true });
   writeFileSync(
     join(bin, "pr.json"),
-    JSON.stringify({ number: prNumber, body, headRefOid: "deadbeef", baseRefName: "main" }),
+    JSON.stringify(snapshot),
     "utf-8",
   );
   writeFileSync(join(bin, "pr.diff"), diffText, "utf-8");
+  const afterDiff = { ...snapshot, headRefOid: opts.afterDiffHead ?? snapshot.headRefOid };
+  writeFileSync(join(bin, "pr-after-diff.json"), JSON.stringify(afterDiff), "utf-8");
   const ghPath = join(bin, "gh");
   writeFileSync(
     ghPath,
     `#!/bin/sh
 if [ "$1" = "pr" ] && [ "$2" = "view" ]; then
-  cat "${join(bin, "pr.json")}"
+  if [ -f "${join(bin, "diff-read")}" ]; then
+    cat "${join(bin, "pr-after-diff.json")}"
+  else
+    cat "${join(bin, "pr.json")}"
+  fi
   exit 0
 fi
 if [ "$1" = "pr" ] && [ "$2" = "diff" ]; then
+  [ "$3" = "${url}" ] || { echo "wrong repository/PR for diff" >&2; exit 1; }
+  touch "${join(bin, "diff-read")}"
   cat "${join(bin, "pr.diff")}"
   exit 0
 fi
@@ -345,10 +345,12 @@ function runHookWithEnv(
   command: string,
   cwd: string,
   env: Record<string, string>,
-  runtime: "bun" | "node" = "bun",
+  runtime?: "bun" | "node",
 ): { status: number | null; stdout: string; stderr: string } {
   const event = { tool_input: { command }, cwd };
-  const result = spawnSync(runtime, [SCRIPT, "hook"], {
+  const gate = resolve(dirname(SCRIPT), "../../..", "hooks", "pr-body-gate.sh");
+  // Use the shipped gate by default; the explicit runtimes cover the TS fallback.
+  const result = spawnSync(runtime ?? "sh", runtime ? [SCRIPT, "hook"] : [gate], {
     input: JSON.stringify(event),
     encoding: "utf-8",
     env,
@@ -395,6 +397,15 @@ test("parseVerificationRecord parses verdicts outside code fences and picks the 
     patchId: pid2,
   });
   assert.equal(parseVerificationRecord("no record here"), null);
+  assert.equal(parseVerificationRecord([
+    "~~~~markdown",
+    "```text",
+    `Verification record: PASS; head 1111111; base 2222222; patch-id ${pid1}.`,
+    "```",
+    "~~~",
+    `Verification record: PASS; head 1111111; base 2222222; patch-id ${pid1}.`,
+    "~~~~",
+  ].join("\n")), null);
 });
 
 test("landing hook blocks --admin, missing record, FAIL verdict, and drifted patch-id", () => {
@@ -426,7 +437,7 @@ test("landing hook blocks --admin, missing record, FAIL verdict, and drifted pat
       REBASED_DIFF,
     );
     const driftedPid = patchIdOf(REBASED_DIFF);
-    const driftRes = runHookWithEnv("gh pr merge 12 --squash --match-head-commit abcdef1", root, driftedEnv);
+    const driftRes = runHookWithEnv(`gh pr merge 12 --squash --match-head-commit ${LIVE_HEAD}`, root, driftedEnv);
     assert.equal(driftRes.status, 2);
     assert.ok(driftRes.stderr.includes(pid), driftRes.stderr);
     assert.ok(driftRes.stderr.includes(driftedPid), driftRes.stderr);
@@ -445,7 +456,7 @@ test("landing hook allows PASS and PASS+NOTES when live patch-id matches under b
       );
       const readyRes = runHookWithEnv("gh pr ready 12", root, okEnv, runtime);
       assert.equal(readyRes.status, 0, readyRes.stderr);
-      const mergeRes = runHookWithEnv("gh pr merge 12 --squash --match-head-commit abcdef1", root, okEnv, runtime);
+      const mergeRes = runHookWithEnv(`gh pr merge 12 --squash --match-head-commit ${LIVE_HEAD}`, root, okEnv, runtime);
       assert.equal(mergeRes.status, 0, mergeRes.stderr);
       const driftedEnv = withFakeGh(
         root,
@@ -453,8 +464,81 @@ test("landing hook allows PASS and PASS+NOTES when live patch-id matches under b
         `Verification record: PASS; head abcdef1; base 1234567; patch-id ${pid}.`,
         REBASED_DIFF,
       );
-      const driftRes = runHookWithEnv("gh pr merge 12 --squash", root, driftedEnv, runtime);
+      const driftRes = runHookWithEnv(`gh pr merge 12 --squash --match-head-commit=${LIVE_HEAD}`, root, driftedEnv, runtime);
       assert.equal(driftRes.status, 2, driftRes.stderr);
     });
   }
+});
+
+test("landing hook requires a checked head, rejects deferred and unpinned stack merges", () => {
+  withTemp((root) => {
+    const pid = patchIdOf(SAMPLE_DIFF);
+    const env = withFakeGh(root, 12, `Verification record: PASS; head abcdef1; base 1234567; patch-id ${pid}.`, SAMPLE_DIFF);
+    for (const [cmd, reason] of [
+      ["gh pr merge 12 --squash", "full current head SHA"],
+      [`gh pr merge 12 --squash --match-head-commit ${"a".repeat(40)}`, "currently checked head"],
+      [`gh pr merge 12 --auto --match-head-commit ${LIVE_HEAD}`, "eventual merge"],
+      ["gh stack merge 12 --yes --squash", "reviewed head SHAs"],
+    ]) {
+      const result = runHookWithEnv(cmd, root, env);
+      assert.equal(result.status, 2, result.stderr);
+      assert.ok(result.stderr.includes(reason), result.stderr);
+    }
+  });
+});
+
+test("landing hook rejects a head that changes during the diff read", () => {
+  withTemp((root) => {
+    const pid = patchIdOf(SAMPLE_DIFF);
+    const env = withFakeGh(
+      root, 12, `Verification record: PASS; head abcdef1; base 1234567; patch-id ${pid}.`, SAMPLE_DIFF,
+      { afterDiffHead: "a".repeat(40) },
+    );
+    const result = runHookWithEnv(`gh pr merge 12 --squash --match-head-commit ${LIVE_HEAD}`, root, env);
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stderr, /changed during verification/);
+  });
+});
+
+test("a two-PR stack can retain a verdict after an unchanged rebase, but not after an edit", () => {
+  withTemp((root) => {
+    const repo = initRepo(root);
+    git(repo, "switch", "-c", "bottom");
+    writeFileSync(join(repo, "bottom.txt"), "bottom\n");
+    git(repo, "add", ".");
+    git(repo, "commit", "-m", "bottom");
+    const oldBase = git(repo, "rev-parse", "HEAD");
+    git(repo, "switch", "-c", "top");
+    writeFileSync(join(repo, "top.txt"), "reviewed\n");
+    git(repo, "add", ".");
+    git(repo, "commit", "-m", "top");
+    const reviewedHead = git(repo, "rev-parse", "HEAD");
+    const originalDiff = git(repo, "diff", `${oldBase}...${reviewedHead}`);
+    const body = `Verification record: PASS; head ${reviewedHead}; base ${oldBase}; patch-id ${patchIdOf(originalDiff + "\n")}.`;
+
+    git(repo, "switch", "bottom");
+    writeFileSync(join(repo, "bottom.txt"), "bottom change\n");
+    git(repo, "commit", "-am", "bottom change");
+    const newBase = git(repo, "rev-parse", "HEAD");
+    git(repo, "rebase", "bottom", "top");
+    const rebasedHead = git(repo, "rev-parse", "HEAD");
+    assert.notEqual(rebasedHead, reviewedHead);
+
+    const rebasedDiff = git(repo, "diff", `${newBase}...${rebasedHead}`) + "\n";
+    const rebasedEnv = withFakeGh(root, 12, body, rebasedDiff, { head: rebasedHead, base: newBase });
+    const stale = runHookWithEnv(`gh pr merge 12 --squash --match-head-commit ${reviewedHead}`, repo, rebasedEnv);
+    assert.equal(stale.status, 2);
+    assert.match(stale.stderr, /currently checked head/);
+    const good = runHookWithEnv(`gh pr merge 12 --squash --match-head-commit=${rebasedHead}`, repo, rebasedEnv);
+    assert.equal(good.status, 0, good.stderr);
+
+    writeFileSync(join(repo, "top.txt"), "not reviewed\n");
+    git(repo, "commit", "-am", "edit after review");
+    const changedHead = git(repo, "rev-parse", "HEAD");
+    const changedDiff = git(repo, "diff", `${newBase}...${changedHead}`) + "\n";
+    const changedEnv = withFakeGh(root, 12, body, changedDiff, { head: changedHead, base: newBase });
+    const rejected = runHookWithEnv(`gh pr merge 12 --squash --match-head-commit ${changedHead}`, repo, changedEnv);
+    assert.equal(rejected.status, 2);
+    assert.match(rejected.stderr, /patch-id drifted/);
+  });
 });

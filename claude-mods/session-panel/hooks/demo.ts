@@ -40,7 +40,7 @@ export function demo(now: number): Demo {
       answer: '## Findings\n\n- Desktop panes draw `Box`, `Text`, `Button`, `Svg`, `Code` and `Markdown`.\n- `Svg` with `isInteractive` gets hover and `<title>` tooltips, but no script.\n- The subagents mod draws one SVG card per agent in `hooks/desktop.ts`.',
     },
     {
-      id: 'demo-impl', agentId: 'demo-impl', type: 'swe:daedalus', description: 'Add the shell tab with output tails',
+      id: 'demo-impl', agentId: 'demo-impl', type: 'general-purpose', description: 'Add the shell tab with output tails',
       prompt: 'Implement the Shell tab: one row per Bash call, expandable to the command and the tails of stdout and stderr. Keep control characters out of every drawn string.',
       model: 'claude-sonnet-5-5', isBackground: false, status: 'running', startedAt: at(5 * MIN),
       toolCalls: 23, tokensIn: 131_000, tokensOut: 9_800,
@@ -140,11 +140,11 @@ export function demo(now: number): Demo {
   calls.sort((a, b) => a.startedAt - b.startedAt)
 
   const files: FileTouch[] = [
-    { path: '/Users/kyle/.claude/dev-mods/session-panel/hooks/register.tsx', reads: 4, edits: 6, lastAt: at(10 * MIN) },
-    { path: '/Users/kyle/.claude/dev-mods/session-panel/hooks/svg.ts', reads: 2, edits: 3, lastAt: at(9 * MIN) },
-    { path: '/Users/kyle/.claude/dev-mods/session-panel/hooks/text.ts', reads: 3, edits: 1, lastAt: at(11 * MIN) },
-    { path: '/Users/kyle/code/agent-toolbox/claude-mods/subagents/hooks/desktop.ts', reads: 2, edits: 0, lastAt: at(1.9 * MIN) },
-    { path: '/Users/kyle/code/agent-toolbox/AGENTS.md', reads: 1, edits: 0, lastAt: at(0.4 * MIN) },
+    { path: '/home/demo/.claude/dev-mods/session-panel/hooks/register.tsx', reads: 4, edits: 6, lastAt: at(10 * MIN) },
+    { path: '/home/demo/.claude/dev-mods/session-panel/hooks/svg.ts', reads: 2, edits: 3, lastAt: at(9 * MIN) },
+    { path: '/home/demo/.claude/dev-mods/session-panel/hooks/text.ts', reads: 3, edits: 1, lastAt: at(11 * MIN) },
+    { path: '/home/demo/projects/demo/claude-mods/subagents/hooks/desktop.ts', reads: 2, edits: 0, lastAt: at(1.9 * MIN) },
+    { path: '/home/demo/projects/demo/AGENTS.md', reads: 1, edits: 0, lastAt: at(0.4 * MIN) },
   ]
 
   return { calls, shell, agents, files, usage: { tokensIn: 412_000, tokensOut: 31_500, turns: 7 } }
