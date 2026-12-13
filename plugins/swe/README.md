@@ -276,7 +276,7 @@ The [playbook directory](./skills/swe-mode/playbooks) has the full set.
 | [build-feature](./skills/swe-mode/playbooks/build-feature.md) | New or changed behavior |
 | [investigate-question](./skills/swe-mode/playbooks/investigate-question.md) | A read-only question with a cited answer |
 | [babysit-pr](./skills/swe-mode/playbooks/babysit-pr.md) | Drive a PR or stack to merge-ready |
-| [ship-stack](./skills/swe-mode/playbooks/ship-stack.md) | Verify a green stack, then land it with `gh stack merge` or bottom-up to the ceiling |
+| [ship-stack](./skills/swe-mode/playbooks/ship-stack.md) | Verify a green stack, then land the verified prefix with head-pinned merges |
 | [run-autonomously](./skills/swe-mode/playbooks/run-autonomously.md) | Drive a long task to a checkable exit condition |
 | [plan-multi-phase](./skills/swe-mode/playbooks/plan-multi-phase.md) | Write a plan for work across phases or stacked PRs |
 | [autopilot-full](./skills/swe-mode/playbooks/autopilot-full.md) | A queue of independent PRs, run to merged |

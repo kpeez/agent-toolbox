@@ -19,6 +19,12 @@ Criteria:
 - When the patch adds or changes tests, pick one or two that guard its
   riskiest behavior. In a scratch copy, break that behavior in the production
   code and run the test. A test that still passes is a finding.
+- Blocking bar: any defect in the PR's diff or changed behavior is `blocking`
+  (`FAIL`), never a `(note)`. Examples: a crash, a hang, an unbound variable,
+  a broken offline or HPC path, a wrong commit hash or doc reference, dead code
+  left by a deletion, or a test that still passes when the claimed fix is
+  reverted. Reserve `PASS+NOTES` for out-of-scope pre-existing issues or
+  environment checks you could not reach.
 
 Run read-only commands that exercise the claimed behavior when they exist.
 Name each check you could not run.

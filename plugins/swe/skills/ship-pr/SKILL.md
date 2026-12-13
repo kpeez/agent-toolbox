@@ -230,27 +230,30 @@ the current head commit (`gh pr view <pr> --json headRefOid,baseRefName`).
    and an approving bot review is not a verdict.
 2. `2-key-verdict-to-patch`: Write the verification record in the
    pull-request body's Evidence section: verdict, head SHA, base SHA, and
-   patch-id. Compute the patch-id from the remote state, not from local
-   branches:
+   patch-id. Use the same remote diff as the hook:
 
    ```bash
-   git fetch origin <base> pull/<pr>/head
-   git diff "$(git rev-parse origin/<base>)"...<head-sha> | git patch-id --verbatim
+   gh pr diff <pr> --color=never | git patch-id --verbatim
    ```
 
-   The first field of the output is the patch-id. `--verbatim` keeps
-   whitespace, so an indentation-only change gets a new patch-id.
-3. `3-recheck-before-landing`: Do this just before you mark ready or merge.
-   Fetch, then compute the patch-id again for the current base and head.
-   - Changed: the verdict no longer describes the patch. Get a new verdict.
+   Use the first field. `--verbatim` keeps whitespace. Record the full head
+   and base from `gh pr view <pr> --json headRefOid,baseRefOid`; re-read them
+   after taking the diff and retry if either moved.
+3. `3-recheck-before-landing`: Recompute the remote patch-id just before
+   marking ready or merging.
+   - Changed: get a fresh verdict.
    - Same: the verdict stands. Check mergeability and CI at the current head
      again: `gh pr view <pr> --json mergeable,mergeStateStatus` and
      `gh pr checks <pr> --required`. A green check from an older SHA does not
      count.
-4. `4-mark-ready`: Mark the draft ready (`gh pr ready <pr>`) only when both
+4. `4-mark-ready`: Mark the draft ready (`gh pr ready <pr>`) only when all
    of these hold:
    - The verdict is PASS or PASS+NOTES, and its patch-id equals the current
-     patch-id.
+     patch-id. The swe `PreToolUse` hook enforces this check on `gh pr ready`
+     and `gh pr merge`.
+   - For PASS+NOTES, no note names a defect in the PR's diff or changed
+     behavior. If one does, fix it and get a fresh verdict. Record accepted
+     out-of-scope notes under Evidence before marking ready.
    - Required checks pass at the current head, or the repository runs no CI
      by the test in [ci-checks](references/ci-checks.md) and the report says
      so.
@@ -266,18 +269,16 @@ the current head commit (`gh pr view <pr> --json headRefOid,baseRefName`).
    Merge with the repository's merge method, pinned to the head you
    rechecked:
    `gh pr merge <pr> --<merge|squash|rebase> --match-head-commit <head-sha>`.
-   Never use `--admin` or bypass a branch protection. When a merge
-   condition fails, leave the pull request ready and report which condition
-   failed.
+   Never use `--admin`, `--auto`, or bypass a branch protection. The hook
+   requires the exact current head, even if a patch-preserving rebase kept the
+   verdict valid. When a merge condition fails, report it without merging.
 
-For a stack where every pull request holds a valid verdict and `gh stack` is
-available, mark each draft ready (`gh pr ready <n>`), land the stack with
-`gh stack merge <stack> --yes --squash` (or the repository's merge method),
-and delete the merged remote branches afterward. When only a bottom prefix is
-verified or `gh stack` is unavailable, land only the contiguous run of
-verified pull requests from the bottom, one at a time, through
-[stacked pull requests](references/stacked.md), recomputing the next pull
-request's record after each merge.
+For a stack, follow [stacked pull requests](references/stacked.md) and land the
+verified prefix one PR at a time where supported. The hook blocks bulk
+`gh stack merge`: it has no way to pass the reviewed head SHA for each PR.
+If GitHub requires bulk merging for the registered stack, stop and report
+the limit rather than bypassing the guard. This local hook does not replace
+server-side protections or guarantee the state of a repository merge queue.
 
 Reply with the verdict, patch-id, and landing state.
 

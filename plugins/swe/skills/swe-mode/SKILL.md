@@ -270,8 +270,8 @@ PRs:
   stack, to drive it to merge-ready: its conflicts, review threads, and CI
   ("anything outstanding on X").
 - `ship-stack`: the user asks to land, ship, or merge a green PR or stack:
-  verify it independently, then land the full stack with `gh stack merge` or
-  the contiguous verified run bottom-up.
+  verify it independently, then land the contiguous verified run bottom-up
+  with a head-pinned merge for each PR.
 
 Long runs and sessions:
 

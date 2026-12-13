@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, delimiter, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { render } from "../pr_body.ts";
+import { parseVerificationRecord, render } from "../pr_body.ts";
 
 const SCRIPT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "pr_body.ts");
 const TEMPLATE = resolve(dirname(SCRIPT), "..", "templates", "pr-body.md");
@@ -282,5 +282,263 @@ test("render accepts Closes, Fixes, and Part of links, and the hook passes each"
       assert.equal(res.status, 0, res.stderr);
     }
     assert.ok(render(slots, "Resolves ABC-123").errors.length > 0);
+  });
+});
+
+const LIVE_HEAD = "d".repeat(40);
+const LIVE_BASE = "b".repeat(40);
+
+function withFakeGh(
+  root: string,
+  prNumber: number,
+  body: string,
+  diffText: string,
+  opts: { head?: string; base?: string; afterDiffHead?: string } = {},
+): Record<string, string> {
+  const bin = join(root, "bin");
+  mkdirSync(bin, { recursive: true });
+  const url = `https://github.com/example/other-repo/pull/${prNumber}`;
+  const snapshot = { number: prNumber, body, headRefOid: opts.head ?? LIVE_HEAD, baseRefOid: opts.base ?? LIVE_BASE, url };
+  rmSync(join(bin, "diff-read"), { force: true });
+  writeFileSync(
+    join(bin, "pr.json"),
+    JSON.stringify(snapshot),
+    "utf-8",
+  );
+  writeFileSync(join(bin, "pr.diff"), diffText, "utf-8");
+  const afterDiff = { ...snapshot, headRefOid: opts.afterDiffHead ?? snapshot.headRefOid };
+  writeFileSync(join(bin, "pr-after-diff.json"), JSON.stringify(afterDiff), "utf-8");
+  const ghPath = join(bin, "gh");
+  writeFileSync(
+    ghPath,
+    `#!/bin/sh
+if [ "$1" = "pr" ] && [ "$2" = "view" ]; then
+  if [ -f "${join(bin, "diff-read")}" ]; then
+    cat "${join(bin, "pr-after-diff.json")}"
+  else
+    cat "${join(bin, "pr.json")}"
+  fi
+  exit 0
+fi
+if [ "$1" = "pr" ] && [ "$2" = "diff" ]; then
+  [ "$3" = "${url}" ] || { echo "wrong repository/PR for diff" >&2; exit 1; }
+  touch "${join(bin, "diff-read")}"
+  cat "${join(bin, "pr.diff")}"
+  exit 0
+fi
+echo "unexpected gh call: $*" >&2
+exit 1
+`,
+    "utf-8",
+  );
+  chmodSync(ghPath, 0o755);
+  return { ...process.env, PATH: `${bin}${delimiter}${process.env.PATH ?? ""}` };
+}
+
+function patchIdOf(diffText: string): string {
+  const res = spawnSync("git", ["patch-id", "--verbatim"], { input: diffText, encoding: "utf-8" });
+  assert.equal(res.status, 0, res.stderr);
+  return res.stdout.trim().split(/\s+/)[0];
+}
+
+function runHookWithEnv(
+  command: string,
+  cwd: string,
+  env: Record<string, string>,
+  runtime?: "bun" | "node",
+): { status: number | null; stdout: string; stderr: string } {
+  const event = { tool_input: { command }, cwd };
+  const gate = resolve(dirname(SCRIPT), "../../..", "hooks", "pr-body-gate.sh");
+  // Use the shipped gate by default; the explicit runtimes cover the TS fallback.
+  const result = spawnSync(runtime ?? "sh", runtime ? [SCRIPT, "hook"] : [gate], {
+    input: JSON.stringify(event),
+    encoding: "utf-8",
+    env,
+  });
+  return { status: result.status, stdout: result.stdout, stderr: result.stderr };
+}
+
+const SAMPLE_DIFF = [
+  "diff --git a/a.txt b/a.txt",
+  "index 1111111..2222222 100644",
+  "--- a/a.txt",
+  "+++ b/a.txt",
+  "@@ -1 +1 @@",
+  "-old",
+  "+new",
+  "",
+].join("\n");
+
+const REBASED_DIFF = [
+  "diff --git a/a.txt b/a.txt",
+  "index 1111111..3333333 100644",
+  "--- a/a.txt",
+  "+++ b/a.txt",
+  "@@ -1 +1 @@",
+  "-old",
+  "+rebased",
+  "",
+].join("\n");
+
+test("parseVerificationRecord parses verdicts outside code fences and picks the last one", () => {
+  const pid1 = "a".repeat(40);
+  const pid2 = "b".repeat(40);
+  const body = [
+    "```text",
+    `Verification record: PASS; head 1111111; base 2222222; patch-id ${pid1}.`,
+    "```",
+    `- Verification record: FAIL; head 3333333; base 4444444; patch-id ${pid1}.`,
+    `- Verification record: \`PASS+NOTES\`; head \`ABCDEF1\`; base \`1234567\`; patch-id \`${pid2}\`.`,
+  ].join("\n");
+  assert.deepEqual(parseVerificationRecord(body), {
+    verdict: "PASS+NOTES",
+    head: "abcdef1",
+    base: "1234567",
+    patchId: pid2,
+  });
+  assert.equal(parseVerificationRecord("no record here"), null);
+  assert.equal(parseVerificationRecord([
+    "~~~~markdown",
+    "```text",
+    `Verification record: PASS; head 1111111; base 2222222; patch-id ${pid1}.`,
+    "```",
+    "~~~",
+    `Verification record: PASS; head 1111111; base 2222222; patch-id ${pid1}.`,
+    "~~~~",
+  ].join("\n")), null);
+});
+
+test("landing hook blocks --admin, missing record, FAIL verdict, and drifted patch-id", () => {
+  withTemp((root) => {
+    const pid = patchIdOf(SAMPLE_DIFF);
+    const noRecordEnv = withFakeGh(root, 12, "## Evidence\nNo verdict yet.", SAMPLE_DIFF);
+    assert.equal(runHookWithEnv("gh pr ready 12", root, noRecordEnv).status, 2);
+    assert.equal(runHookWithEnv("gh pr merge 12 --squash", root, noRecordEnv).status, 2);
+    assert.equal(runHookWithEnv("gh pr ready 12 --undo", root, noRecordEnv).status, 0);
+
+    const adminRes = runHookWithEnv("gh pr merge 12 --admin --squash", root, noRecordEnv);
+    assert.equal(adminRes.status, 2);
+    assert.ok(adminRes.stderr.includes("--admin"), adminRes.stderr);
+
+    const failEnv = withFakeGh(
+      root,
+      12,
+      `Verification record: FAIL; head abcdef1; base 1234567; patch-id ${pid}.`,
+      SAMPLE_DIFF,
+    );
+    const failRes = runHookWithEnv("gh pr ready 12", root, failEnv);
+    assert.equal(failRes.status, 2);
+    assert.ok(failRes.stderr.includes("FAIL"), failRes.stderr);
+
+    const driftedEnv = withFakeGh(
+      root,
+      12,
+      `Verification record: PASS; head abcdef1; base 1234567; patch-id ${pid}.`,
+      REBASED_DIFF,
+    );
+    const driftedPid = patchIdOf(REBASED_DIFF);
+    const driftRes = runHookWithEnv(`gh pr merge 12 --squash --match-head-commit ${LIVE_HEAD}`, root, driftedEnv);
+    assert.equal(driftRes.status, 2);
+    assert.ok(driftRes.stderr.includes(pid), driftRes.stderr);
+    assert.ok(driftRes.stderr.includes(driftedPid), driftRes.stderr);
+  });
+});
+
+test("landing hook allows PASS and PASS+NOTES when live patch-id matches under bun and node", () => {
+  const pid = patchIdOf(SAMPLE_DIFF);
+  for (const runtime of ["bun", "node"] as const) {
+    withTemp((root) => {
+      const okEnv = withFakeGh(
+        root,
+        12,
+        `Verification record: PASS+NOTES; head abcdef1; base 1234567; patch-id ${pid}.`,
+        SAMPLE_DIFF,
+      );
+      const readyRes = runHookWithEnv("gh pr ready 12", root, okEnv, runtime);
+      assert.equal(readyRes.status, 0, readyRes.stderr);
+      const mergeRes = runHookWithEnv(`gh pr merge 12 --squash --match-head-commit ${LIVE_HEAD}`, root, okEnv, runtime);
+      assert.equal(mergeRes.status, 0, mergeRes.stderr);
+      const driftedEnv = withFakeGh(
+        root,
+        12,
+        `Verification record: PASS; head abcdef1; base 1234567; patch-id ${pid}.`,
+        REBASED_DIFF,
+      );
+      const driftRes = runHookWithEnv(`gh pr merge 12 --squash --match-head-commit=${LIVE_HEAD}`, root, driftedEnv, runtime);
+      assert.equal(driftRes.status, 2, driftRes.stderr);
+    });
+  }
+});
+
+test("landing hook requires a checked head, rejects deferred and unpinned stack merges", () => {
+  withTemp((root) => {
+    const pid = patchIdOf(SAMPLE_DIFF);
+    const env = withFakeGh(root, 12, `Verification record: PASS; head abcdef1; base 1234567; patch-id ${pid}.`, SAMPLE_DIFF);
+    for (const [cmd, reason] of [
+      ["gh pr merge 12 --squash", "full current head SHA"],
+      [`gh pr merge 12 --squash --match-head-commit ${"a".repeat(40)}`, "currently checked head"],
+      [`gh pr merge 12 --auto --match-head-commit ${LIVE_HEAD}`, "eventual merge"],
+      ["gh stack merge 12 --yes --squash", "reviewed head SHAs"],
+    ]) {
+      const result = runHookWithEnv(cmd, root, env);
+      assert.equal(result.status, 2, result.stderr);
+      assert.ok(result.stderr.includes(reason), result.stderr);
+    }
+  });
+});
+
+test("landing hook rejects a head that changes during the diff read", () => {
+  withTemp((root) => {
+    const pid = patchIdOf(SAMPLE_DIFF);
+    const env = withFakeGh(
+      root, 12, `Verification record: PASS; head abcdef1; base 1234567; patch-id ${pid}.`, SAMPLE_DIFF,
+      { afterDiffHead: "a".repeat(40) },
+    );
+    const result = runHookWithEnv(`gh pr merge 12 --squash --match-head-commit ${LIVE_HEAD}`, root, env);
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stderr, /changed during verification/);
+  });
+});
+
+test("a two-PR stack can retain a verdict after an unchanged rebase, but not after an edit", () => {
+  withTemp((root) => {
+    const repo = initRepo(root);
+    git(repo, "switch", "-c", "bottom");
+    writeFileSync(join(repo, "bottom.txt"), "bottom\n");
+    git(repo, "add", ".");
+    git(repo, "commit", "-m", "bottom");
+    const oldBase = git(repo, "rev-parse", "HEAD");
+    git(repo, "switch", "-c", "top");
+    writeFileSync(join(repo, "top.txt"), "reviewed\n");
+    git(repo, "add", ".");
+    git(repo, "commit", "-m", "top");
+    const reviewedHead = git(repo, "rev-parse", "HEAD");
+    const originalDiff = git(repo, "diff", `${oldBase}...${reviewedHead}`);
+    const body = `Verification record: PASS; head ${reviewedHead}; base ${oldBase}; patch-id ${patchIdOf(originalDiff + "\n")}.`;
+
+    git(repo, "switch", "bottom");
+    writeFileSync(join(repo, "bottom.txt"), "bottom change\n");
+    git(repo, "commit", "-am", "bottom change");
+    const newBase = git(repo, "rev-parse", "HEAD");
+    git(repo, "rebase", "bottom", "top");
+    const rebasedHead = git(repo, "rev-parse", "HEAD");
+    assert.notEqual(rebasedHead, reviewedHead);
+
+    const rebasedDiff = git(repo, "diff", `${newBase}...${rebasedHead}`) + "\n";
+    const rebasedEnv = withFakeGh(root, 12, body, rebasedDiff, { head: rebasedHead, base: newBase });
+    const stale = runHookWithEnv(`gh pr merge 12 --squash --match-head-commit ${reviewedHead}`, repo, rebasedEnv);
+    assert.equal(stale.status, 2);
+    assert.match(stale.stderr, /currently checked head/);
+    const good = runHookWithEnv(`gh pr merge 12 --squash --match-head-commit=${rebasedHead}`, repo, rebasedEnv);
+    assert.equal(good.status, 0, good.stderr);
+
+    writeFileSync(join(repo, "top.txt"), "not reviewed\n");
+    git(repo, "commit", "-am", "edit after review");
+    const changedHead = git(repo, "rev-parse", "HEAD");
+    const changedDiff = git(repo, "diff", `${newBase}...${changedHead}`) + "\n";
+    const changedEnv = withFakeGh(root, 12, body, changedDiff, { head: changedHead, base: newBase });
+    const rejected = runHookWithEnv(`gh pr merge 12 --squash --match-head-commit ${changedHead}`, repo, changedEnv);
+    assert.equal(rejected.status, 2);
+    assert.match(rejected.stderr, /patch-id drifted/);
   });
 });
