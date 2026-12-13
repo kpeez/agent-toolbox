@@ -250,7 +250,8 @@ the current head commit (`gh pr view <pr> --json headRefOid,baseRefName`).
    of these hold:
    - The verdict is PASS or PASS+NOTES, and its patch-id equals the current
      patch-id. The swe `PreToolUse` hook enforces this check on `gh pr ready`
-     and `gh pr merge`.
+     and `gh pr merge`, and on the same actions through `gh api`. It blocks
+     GraphQL ready and merge mutations.
    - For PASS+NOTES, no note names a defect in the PR's diff or changed
      behavior. If one does, fix it and get a fresh verdict. Record accepted
      out-of-scope notes under Evidence before marking ready.
@@ -269,6 +270,8 @@ the current head commit (`gh pr view <pr> --json headRefOid,baseRefName`).
    Merge with the repository's merge method, pinned to the head you
    rechecked:
    `gh pr merge <pr> --<merge|squash|rebase> --match-head-commit <head-sha>`.
+   Where `gh pr` is not available, use
+   `gh api -X PUT repos/<owner>/<repo>/pulls/<pr>/merge -f sha=<head-sha> -f merge_method=<method>`.
    Never use `--admin`, `--auto`, or bypass a branch protection. The hook
    requires the exact current head, even if a patch-preserving rebase kept the
    verdict valid. When a merge condition fails, report it without merging.

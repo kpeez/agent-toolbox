@@ -360,32 +360,121 @@ function blockReason(words: Word[], heredocs: Heredoc[], cwd: string, depth: num
   if (texts[0] === "stack" && texts[1] === "merge") {
     return blockLanding("gh stack merge does not accept reviewed head SHAs. Use head-pinned individual merges where supported.");
   }
-  if (texts[0] === "api") return checkApi(texts.slice(1));
+  if (texts[0] === "api") return checkApi(texts.slice(1), heredocs, cwd);
   return null;
 }
 
 const API_VALUE_FLAGS = new Set(["-X", "--method", "-f", "--raw-field", "-F", "--field", "-H", "--header", "--input", "-q", "--jq", "-t", "--template", "--hostname", "-p", "--preview", "--cache"]);
 const PULLS_ENDPOINT = /^\/?repos\/[^/]+\/[^/]+\/pulls(?:\/[^/?]+)?\/?(?:\?.*)?$/;
+const PULL_LANDING_ENDPOINT =
+  /^((?:https?:\/\/[^/]+(?:\/api\/v3)?\/|\/)?repos\/[^/]+\/[^/]+\/pulls\/[^/?]+)\/(merge|ccr\/ready_for_review|ccr\/auto_merge)\/?(?:\?.*)?$/;
+const LANDING_MUTATION = /\b(?:markPullRequestReadyForReview|mergePullRequest|enablePullRequestAutoMerge|enqueuePullRequest)\b/;
 
-function checkApi(args: string[]): string | null {
+/** The text of a file that `gh api` reads, or null when the hook cannot read it. */
+function readApiFile(path: string, cwd: string): string | null {
+  try {
+    return readFileSync(isAbsolute(path) ? path : join(cwd, path), "utf-8");
+  } catch {
+    return null;
+  }
+}
+
+/** A `--input` body: the raw text and, for a JSON object, its `query`, so escapes cannot hide a name. */
+function inputTexts(raw: string): string[] {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (isRecord(parsed) && typeof parsed.query === "string") return [raw, parsed.query];
+  } catch {
+    // Not JSON: scan the raw text only.
+  }
+  return [raw];
+}
+
+function checkApi(args: string[], heredocs: Heredoc[], cwd: string): string | null {
   let endpoint: string | null = null;
   let method: string | null = null;
+  let hostname: string | null = null;
+  let sha: string | null = null;
   let sendsFields = false;
   let setsBodyOrBase = false;
+  let readsStdin = false;
+  let unreadable = false;
+  const texts: string[] = [];
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     const flag = /^(-[A-Za-z]|--[\w-]+)/.exec(arg)?.[0] ?? "";
     const attached = arg.startsWith("--") ? arg.slice(flag.length + 1) : arg.slice(2);
     const value = API_VALUE_FLAGS.has(arg) ? (args[++i] ?? "") : attached;
     if (["-X", "--method"].includes(flag)) method = value.toUpperCase();
-    else if (["-f", "--raw-field", "-F", "--field", "--input"].includes(flag)) {
+    else if (flag === "--hostname") hostname = value;
+    else if (flag === "--input") {
       sendsFields = true;
-      setsBodyOrBase ||= flag === "--input" || /^(?:body|base)=/.test(value);
+      setsBodyOrBase = true;
+      if (value === "-") readsStdin = true;
+      else {
+        const raw = readApiFile(value, cwd);
+        if (raw === null) unreadable = true;
+        else texts.push(...inputTexts(raw));
+      }
+    }
+    else if (["-f", "--raw-field", "-F", "--field"].includes(flag)) {
+      sendsFields = true;
+      setsBodyOrBase ||= /^(?:body|base)=/.test(value);
+      const eq = value.indexOf("=");
+      const key = eq < 0 ? value : value.slice(0, eq);
+      const fieldValue = eq < 0 ? "" : value.slice(eq + 1);
+      if (key === "sha") sha = fieldValue;
+      const typed = flag === "-F" || flag === "--field";
+      if (typed && fieldValue === "@-") readsStdin = true;
+      else if (typed && fieldValue.startsWith("@")) {
+        const raw = readApiFile(fieldValue.slice(1), cwd);
+        if (raw === null) unreadable = true;
+        else texts.push(raw);
+      }
+      else texts.push(fieldValue);
     }
     else if (!arg.startsWith("-") && endpoint === null) endpoint = arg;
   }
+  if (readsStdin) {
+    if (heredocs.length > 0) texts.push(...heredocs.flatMap((h) => inputTexts(h.body)));
+    else unreadable = true;
+  }
   method ??= sendsFields ? "POST" : "GET";
-  if (endpoint === null || !PULLS_ENDPOINT.test(endpoint)) return null;
+  if (endpoint === null) return null;
+
+  if (endpoint === "graphql") {
+    const mutation = texts.map((t) => LANDING_MUTATION.exec(t)?.[0]).find((m) => m !== undefined);
+    if (mutation !== undefined) {
+      return blockLanding(
+        `gh api graphql runs ${mutation}, which this hook cannot tie to a reviewed head. ` +
+          "Use `gh pr ready`, `gh pr merge --match-head-commit`, or the REST merge route with `-f sha=`.",
+      );
+    }
+    if (unreadable) {
+      return blockLanding(
+        "gh api graphql reads its query from a pipe or a file the hook cannot read, so the hook cannot rule out " +
+          "a ready or merge mutation. Pass the query with `-f query=...`, a readable file, or a heredoc.",
+      );
+    }
+    return null;
+  }
+
+  const landing = PULL_LANDING_ENDPOINT.exec(endpoint);
+  if (landing !== null && method !== "GET") {
+    const [, pull, route] = landing;
+    const command = `gh api ${method} ${endpoint}`;
+    if (route === "ccr/auto_merge") {
+      if (method === "DELETE") return null;
+      return blockLanding(`${command} enables auto-merge, which cannot pin the eventual merge to the reviewed head. Wait for checks and merge directly.`);
+    }
+    if (route === "merge" && !SHA40.test(sha ?? "")) {
+      return blockLanding(`${command} must pass \`-f sha=<full current head SHA>\`.`);
+    }
+    const action = route === "merge" ? "merge" : "ready";
+    return verifyLanding(action, action === "merge" ? sha : null, restPullSource(command, pull, hostname, cwd), cwd);
+  }
+
+  if (!PULLS_ENDPOINT.test(endpoint)) return null;
   if (method !== "POST" && !(method === "PATCH" && setsBodyOrBase)) return null;
   return blockMessage(
     `gh api ${method} ${endpoint} creates or edits a pull request without the body check. ` +
@@ -590,6 +679,92 @@ export function parseVerificationRecord(body: string): VerificationRecord | null
   return found;
 }
 
+type PrState = { number: number; body: string; head: string; base: string; url: string };
+type Fetched<T> = { ok: true; value: T } | { ok: false; detail: string };
+
+/** Where the landing check reads a pull request: `gh pr` porcelain, or the REST API. */
+interface LandingSource {
+  /** The command shown in block messages, such as `gh pr ready`. */
+  command: string;
+  /** How the command names the head it merges, for block messages. */
+  headArg: string;
+  /** Read the pull request; with `pinned`, re-read that same pull request. */
+  view(pinned?: PrState): Fetched<unknown>;
+  parse(raw: unknown): PrState | null;
+  diff(pr: PrState): Fetched<string>;
+}
+
+function fetchGh(args: string[], cwd: string, fallback: string, opts: { json: boolean; timeout: number }): Fetched<unknown> {
+  const res = spawnSync("gh", args, { cwd, encoding: "utf-8", maxBuffer: 64 * 1024 * 1024, timeout: opts.timeout });
+  if (res.status !== 0) {
+    return { ok: false, detail: (res.stderr || res.stdout || "").trim() || fallback };
+  }
+  if (!opts.json) return { ok: true, value: res.stdout };
+  try {
+    return { ok: true, value: JSON.parse(res.stdout) };
+  } catch {
+    return { ok: false, detail: `could not parse \`${fallback.replace(/ failed$/, "")}\` JSON` };
+  }
+}
+
+const SHA40 = /^[0-9a-f]{40}$/i;
+const PR_URL = /^https:\/\/[^\s/]+\/[^\s/]+\/[^\s/]+\/pull\/\d+$/;
+
+function validPr(pr: PrState): PrState | null {
+  return SHA40.test(pr.head) && SHA40.test(pr.base) && PR_URL.test(pr.url) ? pr : null;
+}
+
+function ghPrSource(action: "ready" | "merge", prRef: string | null, repo: string | null, cwd: string): LandingSource {
+  const viewArgs = ["pr", "view"];
+  if (prRef !== null) viewArgs.push(prRef);
+  if (repo !== null) viewArgs.push("--repo", repo);
+  viewArgs.push("--json", "number,body,headRefOid,baseRefOid,url");
+  return {
+    command: `gh pr ${action}`,
+    headArg: "--match-head-commit",
+    view: (pinned) => fetchGh(
+      pinned ? ["pr", "view", pinned.url, "--json", "number,body,headRefOid,baseRefOid,url"] : viewArgs,
+      cwd, "gh pr view failed", { json: true, timeout: 2500 },
+    ),
+    parse: (raw) => {
+      if (!isRecord(raw) || typeof raw.number !== "number" || typeof raw.body !== "string" ||
+          typeof raw.headRefOid !== "string" || typeof raw.baseRefOid !== "string" || typeof raw.url !== "string") {
+        return null;
+      }
+      return validPr({ number: raw.number, body: raw.body, head: raw.headRefOid, base: raw.baseRefOid, url: raw.url });
+    },
+    diff: (pr) => {
+      const res = fetchGh(["pr", "diff", pr.url, "--color=never"], cwd, "gh pr diff failed", { json: false, timeout: 3000 });
+      return res.ok ? { ok: true, value: res.value as string } : res;
+    },
+  };
+}
+
+/** Reads the pull request through `gh api`, the route agents use where `gh pr` is unavailable. */
+function restPullSource(command: string, pullEndpoint: string, hostname: string | null, cwd: string): LandingSource {
+  const host = hostname === null ? [] : ["--hostname", hostname];
+  return {
+    command,
+    headArg: "the sha field",
+    view: () => fetchGh(["api", ...host, pullEndpoint], cwd, "gh api failed", { json: true, timeout: 2500 }),
+    parse: (raw) => {
+      if (!isRecord(raw) || typeof raw.number !== "number" || !(typeof raw.body === "string" || raw.body === null) ||
+          !isRecord(raw.head) || typeof raw.head.sha !== "string" ||
+          !isRecord(raw.base) || typeof raw.base.sha !== "string" || typeof raw.html_url !== "string") {
+        return null;
+      }
+      return validPr({ number: raw.number, body: raw.body ?? "", head: raw.head.sha, base: raw.base.sha, url: raw.html_url });
+    },
+    diff: () => {
+      const res = fetchGh(
+        ["api", ...host, "-H", "Accept: application/vnd.github.diff", pullEndpoint],
+        cwd, "gh api diff failed", { json: false, timeout: 3000 },
+      );
+      return res.ok ? { ok: true, value: res.value as string } : res;
+    },
+  };
+}
+
 const LANDING_VALUE_FLAGS = new Set([
   "--repo",
   "-R",
@@ -647,33 +822,28 @@ function checkLandingSegment(action: "ready" | "merge", args: string[], cwd: str
     if (prRef === null) prRef = word;
   }
 
-  if (action === "merge" && !/^[0-9a-f]{40}$/i.test(expectedHead ?? "")) {
+  if (action === "merge" && !SHA40.test(expectedHead ?? "")) {
     return blockLanding("pass --match-head-commit with the full current head SHA.");
   }
+  return verifyLanding(action, expectedHead, ghPrSource(action, prRef, repo, cwd), cwd);
+}
 
-  const viewArgs = ["pr", "view"];
-  if (prRef !== null) viewArgs.push(prRef);
-  if (repo !== null) viewArgs.push("--repo", repo);
-  viewArgs.push("--json", "number,body,headRefOid,baseRefOid,url");
-  const view = spawnSync("gh", viewArgs, { cwd, encoding: "utf-8", timeout: 2500 });
-  if (view.status !== 0) {
-    const detail = (view.stderr || view.stdout || "").trim() || "gh pr view failed";
-    return blockLanding(`could not inspect pull request before \`gh pr ${action}\`: ${detail}`);
+/**
+ * Allow a ready or merge only when the body's Verification record is PASS or
+ * PASS+NOTES and its patch-id equals the live diff's. A merge must also name
+ * the live head, and the pull request must not move while the check reads it.
+ */
+function verifyLanding(action: "ready" | "merge", expectedHead: string | null, source: LandingSource, cwd: string): string | null {
+  const view = source.view();
+  if (!view.ok) {
+    return blockLanding(`could not inspect pull request before \`${source.command}\`: ${view.detail}`);
   }
-  let pr: unknown;
-  try {
-    pr = JSON.parse(view.stdout);
-  } catch {
-    return blockLanding(`could not parse \`gh pr view\` JSON before \`gh pr ${action}\`.`);
+  const pr = source.parse(view.value);
+  if (pr === null) {
+    return blockLanding(`unexpected pull request response before \`${source.command}\`.`);
   }
-  if (!isRecord(pr) || typeof pr.number !== "number" || typeof pr.body !== "string" ||
-      typeof pr.headRefOid !== "string" || !/^[0-9a-f]{40}$/i.test(pr.headRefOid) ||
-      typeof pr.baseRefOid !== "string" || !/^[0-9a-f]{40}$/i.test(pr.baseRefOid) ||
-      typeof pr.url !== "string" || !/^https:\/\/[^\s/]+\/[^\s/]+\/[^\s/]+\/pull\/\d+$/.test(pr.url)) {
-    return blockLanding(`unexpected \`gh pr view\` response before \`gh pr ${action}\`.`);
-  }
-  if (action === "merge" && expectedHead?.toLowerCase() !== pr.headRefOid.toLowerCase()) {
-    return blockLanding(`PR #${pr.number} head changed; --match-head-commit must equal the currently checked head ${pr.headRefOid}.`);
+  if (action === "merge" && expectedHead?.toLowerCase() !== pr.head.toLowerCase()) {
+    return blockLanding(`PR #${pr.number} head changed; ${source.headArg} must equal the currently checked head ${pr.head}.`);
   }
   const record = parseVerificationRecord(pr.body);
   if (record === null) {
@@ -690,15 +860,13 @@ function checkLandingSegment(action: "ready" | "merge", args: string[], cwd: str
     );
   }
 
-  const diffArgs = ["pr", "diff", pr.url, "--color=never"];
-  const diff = spawnSync("gh", diffArgs, { cwd, encoding: "utf-8", maxBuffer: 64 * 1024 * 1024, timeout: 3000 });
-  if (diff.status !== 0) {
-    const detail = (diff.stderr || diff.stdout || "").trim() || "gh pr diff failed";
-    return blockLanding(`could not compute live patch-id for PR #${pr.number}: ${detail}`);
+  const diff = source.diff(pr);
+  if (!diff.ok) {
+    return blockLanding(`could not compute live patch-id for PR #${pr.number}: ${diff.detail}`);
   }
   const patchIdRes = spawnSync("git", ["patch-id", "--verbatim"], {
     cwd,
-    input: diff.stdout,
+    input: diff.value,
     encoding: "utf-8",
     maxBuffer: 64 * 1024 * 1024,
     timeout: 500,
@@ -708,7 +876,7 @@ function checkLandingSegment(action: "ready" | "merge", args: string[], cwd: str
     return blockLanding(`could not hash diff for PR #${pr.number}: ${detail}`);
   }
   const livePatchId = (patchIdRes.stdout.trim().split(/\s+/)[0] ?? "").toLowerCase();
-  if (!/^[0-9a-f]{40}$/.test(livePatchId)) {
+  if (!SHA40.test(livePatchId)) {
     return blockLanding(`PR #${pr.number} produced no verifiable patch-id (empty diff?).`);
   }
   if (livePatchId !== record.patchId) {
@@ -718,17 +886,9 @@ function checkLandingSegment(action: "ready" | "merge", args: string[], cwd: str
         "A rebase or edit changed the diff; get a fresh independent verdict and update the Verification record before landing.",
     );
   }
-  const confirmed = spawnSync("gh", ["pr", "view", pr.url, "--json", "body,headRefOid,baseRefOid"], {
-    cwd, encoding: "utf-8", timeout: 2500,
-  });
-  let latest: unknown;
-  try {
-    latest = confirmed.status === 0 ? JSON.parse(confirmed.stdout) : null;
-  } catch {
-    latest = null;
-  }
-  if (!isRecord(latest) || latest.headRefOid !== pr.headRefOid ||
-      latest.baseRefOid !== pr.baseRefOid || latest.body !== pr.body) {
+  const again = source.view(pr);
+  const latest = again.ok ? source.parse(again.value) : null;
+  if (latest === null || latest.number !== pr.number || latest.head !== pr.head || latest.base !== pr.base || latest.body !== pr.body) {
     return blockLanding(`PR #${pr.number} changed during verification or could not be rechecked; retry against its current state.`);
   }
   return null;

@@ -308,10 +308,43 @@ function withFakeGh(
   writeFileSync(join(bin, "pr.diff"), diffText, "utf-8");
   const afterDiff = { ...snapshot, headRefOid: opts.afterDiffHead ?? snapshot.headRefOid };
   writeFileSync(join(bin, "pr-after-diff.json"), JSON.stringify(afterDiff), "utf-8");
+  const rest = (pr: typeof snapshot) => JSON.stringify({
+    number: pr.number, body: pr.body, head: { sha: pr.headRefOid }, base: { sha: pr.baseRefOid }, html_url: pr.url,
+  });
+  writeFileSync(join(bin, "rest.json"), rest(snapshot), "utf-8");
+  writeFileSync(join(bin, "rest-after-diff.json"), rest(afterDiff), "utf-8");
+  rmSync(join(bin, "calls.log"), { force: true });
   const ghPath = join(bin, "gh");
   writeFileSync(
     ghPath,
     `#!/bin/sh
+echo "$*" >> "${join(bin, "calls.log")}"
+if [ "$1" = "api" ]; then
+  shift
+  diff=
+  endpoint=
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --hostname) shift ;;
+      -H) shift; [ "$1" = "Accept: application/vnd.github.diff" ] && diff=1 ;;
+      *) endpoint=$1 ;;
+    esac
+    shift
+  done
+  case $endpoint in
+    repos/example/other-repo/pulls/${prNumber}|/repos/example/other-repo/pulls/${prNumber}|"repos/{owner}/{repo}/pulls/${prNumber}") ;;
+    *) echo "wrong endpoint: $endpoint" >&2; exit 1 ;;
+  esac
+  if [ -n "$diff" ]; then
+    touch "${join(bin, "diff-read")}"
+    cat "${join(bin, "pr.diff")}"
+  elif [ -f "${join(bin, "diff-read")}" ]; then
+    cat "${join(bin, "rest-after-diff.json")}"
+  else
+    cat "${join(bin, "rest.json")}"
+  fi
+  exit 0
+fi
 if [ "$1" = "pr" ] && [ "$2" = "view" ]; then
   if [ -f "${join(bin, "diff-read")}" ]; then
     cat "${join(bin, "pr-after-diff.json")}"
@@ -540,5 +573,106 @@ test("a two-PR stack can retain a verdict after an unchanged rebase, but not aft
     const rejected = runHookWithEnv(`gh pr merge 12 --squash --match-head-commit ${changedHead}`, repo, changedEnv);
     assert.equal(rejected.status, 2);
     assert.match(rejected.stderr, /patch-id drifted/);
+  });
+});
+
+const REST_PULL = "repos/example/other-repo/pulls/12";
+
+test("landing hook checks the gh api merge route like gh pr merge", () => {
+  for (const runtime of [undefined, "bun", "node"] as const) {
+    withTemp((root) => {
+      const pid = patchIdOf(SAMPLE_DIFF);
+      const record = `Verification record: PASS; head abcdef1; base 1234567; patch-id ${pid}.`;
+      const okEnv = withFakeGh(root, 12, record, SAMPLE_DIFF);
+      for (const cmd of [
+        `gh api -X PUT ${REST_PULL}/merge -f sha=${LIVE_HEAD} -f merge_method=squash`,
+        `gh api --method=PUT /${REST_PULL}/merge -F sha=${LIVE_HEAD}`,
+        `gh api -X PUT "repos/{owner}/{repo}/pulls/12/merge" -f sha=${LIVE_HEAD}`,
+      ]) {
+        const res = runHookWithEnv(cmd, root, okEnv, runtime);
+        assert.equal(res.status, 0, `${cmd}: ${res.stderr}`);
+      }
+      const driftEnv = withFakeGh(root, 12, record, REBASED_DIFF);
+      const drift = runHookWithEnv(`gh api -X PUT ${REST_PULL}/merge -f sha=${LIVE_HEAD}`, root, driftEnv, runtime);
+      assert.equal(drift.status, 2, drift.stderr);
+      assert.match(drift.stderr, /patch-id drifted/);
+      assert.ok(drift.stderr.includes(pid) && drift.stderr.includes(patchIdOf(REBASED_DIFF)), drift.stderr);
+    });
+  }
+  withTemp((root) => {
+    const pid = patchIdOf(SAMPLE_DIFF);
+    const env = withFakeGh(root, 12, `Verification record: PASS; head abcdef1; base 1234567; patch-id ${pid}.`, SAMPLE_DIFF);
+    for (const [cmd, reason] of [
+      [`gh api -X PUT ${REST_PULL}/merge -f merge_method=squash`, "-f sha=<full current head SHA>"],
+      [`gh api -X PUT ${REST_PULL}/merge -f sha=${LIVE_HEAD.slice(0, 7)}`, "-f sha=<full current head SHA>"],
+      [`gh api -X PUT ${REST_PULL}/merge -f sha=${"a".repeat(40)}`, "currently checked head"],
+      [`gh api -X PUT ${REST_PULL}/ccr/auto_merge -f merge_method=squash`, "auto-merge"],
+    ]) {
+      const res = runHookWithEnv(cmd, root, env);
+      assert.equal(res.status, 2, `${cmd}: ${res.stderr}`);
+      assert.ok(res.stderr.includes(reason), res.stderr);
+    }
+    const noRecord = withFakeGh(root, 12, "## Evidence\nNo verdict yet.", SAMPLE_DIFF);
+    const missing = runHookWithEnv(`gh api -X PUT ${REST_PULL}/merge -f sha=${LIVE_HEAD}`, root, noRecord);
+    assert.equal(missing.status, 2);
+    assert.match(missing.stderr, /no Verification record/);
+    const moved = withFakeGh(root, 12, `Verification record: PASS; head abcdef1; base 1234567; patch-id ${pid}.`, SAMPLE_DIFF,
+      { afterDiffHead: "a".repeat(40) });
+    const race = runHookWithEnv(`gh api -X PUT ${REST_PULL}/merge -f sha=${LIVE_HEAD}`, root, moved);
+    assert.equal(race.status, 2);
+    assert.match(race.stderr, /changed during verification/);
+  });
+});
+
+test("landing hook checks the gh api ready route and leaves reads and undo routes alone", () => {
+  withTemp((root) => {
+    const pid = patchIdOf(SAMPLE_DIFF);
+    const record = `Verification record: PASS+NOTES; head abcdef1; base 1234567; patch-id ${pid}.`;
+    const ready = `gh api -X POST ${REST_PULL}/ccr/ready_for_review`;
+    assert.equal(runHookWithEnv(ready, root, withFakeGh(root, 12, record, SAMPLE_DIFF)).status, 0);
+    const drift = runHookWithEnv(ready, root, withFakeGh(root, 12, record, REBASED_DIFF));
+    assert.equal(drift.status, 2);
+    assert.match(drift.stderr, /patch-id drifted/);
+    const fail = runHookWithEnv(ready, root, withFakeGh(root, 12, record.replace("PASS+NOTES", "FAIL"), SAMPLE_DIFF));
+    assert.equal(fail.status, 2);
+    assert.match(fail.stderr, /FAIL verdict/);
+
+    const env = withFakeGh(root, 12, "## Evidence\nNo verdict yet.", SAMPLE_DIFF);
+    for (const cmd of [
+      `gh api ${REST_PULL}/merge`,
+      `gh api -X DELETE ${REST_PULL}/ccr/auto_merge`,
+      `gh api -X POST ${REST_PULL}/ccr/convert_to_draft`,
+      `gh api ${REST_PULL}`,
+    ]) {
+      const res = runHookWithEnv(cmd, root, env);
+      assert.equal(res.status, 0, `${cmd}: ${res.stderr}`);
+    }
+    assert.throws(() => readFileSync(join(root, "bin", "calls.log")), "no allowed route may call gh");
+  });
+});
+
+test("landing hook blocks GraphQL ready and merge mutations wherever the query comes from", () => {
+  withTemp((root) => {
+    const env = withFakeGh(root, 12, "## Evidence\nNo verdict yet.", SAMPLE_DIFF);
+    const ready = 'mutation { markPullRequestReadyForReview(input: {pullRequestId: "PR_x"}) { clientMutationId } }';
+    writeFileSync(join(root, "ready.graphql"), ready, "utf-8");
+    const escaped = JSON.stringify({ query: ready }).replace("mergePull", "merge\\u0050ull").replace("markPull", "mark\\u0050ull");
+    writeFileSync(join(root, "escaped.json"), escaped, "utf-8");
+    for (const [cmd, reason] of [
+      [`gh api graphql -f query='${ready}'`, "markPullRequestReadyForReview"],
+      [`gh api graphql -f query='mutation { mergePullRequest(input: {pullRequestId: "PR_x"}) { clientMutationId } }'`, "mergePullRequest"],
+      [`gh api graphql -f query='mutation { enablePullRequestAutoMerge(input: {pullRequestId: "PR_x"}) { clientMutationId } }'`, "enablePullRequestAutoMerge"],
+      ["gh api graphql -F query=@ready.graphql", "markPullRequestReadyForReview"],
+      ["gh api graphql --input escaped.json", "markPullRequestReadyForReview"],
+      [`gh api graphql -F query=@- <<'EOF'\n${ready}\nEOF`, "markPullRequestReadyForReview"],
+      ["cat ready.graphql | gh api graphql -F query=@-", "cannot rule out"],
+      ["gh api graphql -F query=@missing.graphql", "cannot rule out"],
+    ]) {
+      const res = runHookWithEnv(cmd, root, env);
+      assert.equal(res.status, 2, `${cmd}: ${res.stderr}`);
+      assert.ok(res.stderr.includes(reason), res.stderr);
+    }
+    const read = runHookWithEnv("gh api graphql -f query='query { viewer { login } }'", root, env);
+    assert.equal(read.status, 0, read.stderr);
   });
 });
