@@ -20,6 +20,8 @@ base branch, default `main`, including the working tree.
 1. Spawn Comment Sicko and pass it the scope. In Claude Code, use the Agent
    tool with `swe:comment-sicko`. In Codex, spawn the `comment-sicko`
    subagent. Do not restate its rules.
+   - In Hermes, call `delegate_task` with `Read <abs-path>/agents/comment-sicko.md`
+     in `context`. Use the absolute path to the installed `swe` plugin.
 2. Inspect its report and diff. Reject application-code edits, scope escapes,
    deletions that an exception protects, misstated `MUST KILL` reasons, and
    flags that treat kept intentional code as guilty. Reshape flags on
