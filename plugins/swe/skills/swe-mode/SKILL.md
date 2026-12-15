@@ -222,6 +222,10 @@ loaded in this session.
 - Delegates are native subagents. Give a code delegate this file's path,
   the step, the file paths, the named data shape, and the success check. A
   reviewer gets the [review brief](../../references/review-brief.md).
+- In Hermes, call `delegate_task` with `tasks: [{goal, context, option}]`.
+  The parent selects `option` from the configured `model_map`. Hermes ignores
+  plugin `agents/` and `rules/`. Pass the role or reference file's absolute path in
+  `context`, for example `Read /home/demo/.hermes/plugins/swe/agents/comment-sicko.md`.
 - Match the model to the job: the strongest model for judgment, prose, and
   the hardest code; a faster one for routine and mechanical work.
 - Fresh subagents by default. A fix round, a retry, or a follow-up goes to a
