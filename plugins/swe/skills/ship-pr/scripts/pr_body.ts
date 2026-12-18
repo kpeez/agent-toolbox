@@ -50,20 +50,52 @@ function isDirectory(path: string): boolean {
   }
 }
 
+type WordPart =
+  | { kind: "lit"; text: string; unquoted: boolean }
+  | { kind: "var"; name: string }
+  | { kind: "exp"; text: string };
+
 interface Word {
   text: string;
   hasExpansion: boolean;
+  parts: WordPart[];
 }
 interface Heredoc {
   body: string;
   quoted: boolean;
+  parts: WordPart[];
 }
 interface SimpleCommand {
   words: Word[];
   heredocs: Heredoc[];
 }
+type ParsedItem =
+  | { kind: "cmd"; words: Word[]; heredocs: Heredoc[] }
+  | { kind: "subshell"; action: "enter" | "exit" };
+type CaseState = "await_in" | "await_pattern" | "in_arm";
 
-const OPERATORS = ["&&", "||", ";;", ";&", "|&", ";", "|", "&", "(", ")"];
+function pushLit(parts: WordPart[], text: string, unquoted: boolean): void {
+  if (text === "" && unquoted) return;
+  const last = parts[parts.length - 1];
+  if (last !== undefined && last.kind === "lit" && last.unquoted === unquoted) {
+    last.text += text;
+    return;
+  }
+  parts.push({ kind: "lit", text, unquoted });
+}
+
+function isUnquotedWord(word: Word, expected?: string): boolean {
+  return (
+    word.parts.length === 1 &&
+    word.parts[0].kind === "lit" &&
+    word.parts[0].unquoted &&
+    (expected === undefined || word.parts[0].text === expected)
+  );
+}
+
+// `and`, `or`, and `not` are fish keywords.
+const RESERVED = new Set(["!", "{", "}", "if", "then", "elif", "else", "fi", "while", "until", "do", "done", "time", "-p", "and", "or", "not"]);
+const OPERATORS = ["&&", "||", ";;&", ";;", ";&", "|&", ";", "|", "&", "(", ")"];
 const REDIRECT = /(?:\d+|\{\w+\})?(?:<<<|<<-|<<|<>|<&|>>|>&|>\||&>>|&>|<|>)/y;
 const WORD_END = new Set([" ", "\t", "\n", ";", "&", "|", "(", ")", "<", ">"]);
 
@@ -71,8 +103,8 @@ class ShellParser {
   pos = 0;
   private pending: { delimiter: string; stripTabs: boolean; heredoc: Heredoc }[] = [];
   readonly src: string;
-  readonly out: SimpleCommand[];
-  constructor(src: string, out: SimpleCommand[]) {
+  readonly out: ParsedItem[];
+  constructor(src: string, out: ParsedItem[]) {
     this.src = src;
     this.out = out;
   }
@@ -80,8 +112,43 @@ class ShellParser {
   list(inSubstitution: boolean): void {
     let command: SimpleCommand = { words: [], heredocs: [] };
     let depth = 0;
+    const caseStack: CaseState[] = [];
+    const syncCase = (): void => {
+      let lead = 0;
+      while (lead < command.words.length && isUnquotedWord(command.words[lead]) && RESERVED.has(command.words[lead].text)) {
+        lead++;
+      }
+      if (lead >= command.words.length) return;
+      if (isUnquotedWord(command.words[lead], "case")) {
+        if (lead + 2 < command.words.length && isUnquotedWord(command.words[lead + 2], "in")) {
+          if (!(lead + 3 < command.words.length && isUnquotedWord(command.words[lead + 3], "esac"))) {
+            caseStack.push("await_pattern");
+          }
+        } else {
+          caseStack.push("await_in");
+        }
+        command = { words: [], heredocs: [] };
+      } else if (caseStack[caseStack.length - 1] === "await_in" && isUnquotedWord(command.words[lead], "in")) {
+        if (lead + 1 < command.words.length && isUnquotedWord(command.words[lead + 1], "esac")) {
+          caseStack.pop();
+        } else {
+          caseStack[caseStack.length - 1] = "await_pattern";
+        }
+        command = { words: [], heredocs: [] };
+      } else if (caseStack.length > 0 && isUnquotedWord(command.words[lead], "esac")) {
+        caseStack.pop();
+        command = { words: [], heredocs: [] };
+      }
+    };
     const flush = (): void => {
-      if (command.words.length > 0 || command.heredocs.length > 0) this.out.push(command);
+      syncCase();
+      if (caseStack[caseStack.length - 1] === "await_pattern") {
+        command = { words: [], heredocs: [] };
+        return;
+      }
+      if (command.words.length > 0 || command.heredocs.length > 0) {
+        this.out.push({ kind: "cmd", words: command.words, heredocs: command.heredocs });
+      }
       command = { words: [], heredocs: [] };
     };
     const src = this.src;
@@ -114,9 +181,28 @@ class ShellParser {
           continue;
         }
         this.pos += op.length;
+        syncCase();
+        const topCase = caseStack[caseStack.length - 1];
+        if (topCase === "await_pattern") {
+          command = { words: [], heredocs: [] };
+          if (op === ")") caseStack[caseStack.length - 1] = "in_arm";
+          continue;
+        }
         flush();
-        if (op === "(") depth++;
-        if (op === ")" && depth-- === 0 && inSubstitution) return;
+        if (op === ";;" || op === ";&" || op === ";;&") {
+          if (topCase === "in_arm") caseStack[caseStack.length - 1] = "await_pattern";
+          continue;
+        }
+        if (op === "(") {
+          this.out.push({ kind: "subshell", action: "enter" });
+          depth++;
+        } else if (op === ")") {
+          if (depth === 0 && inSubstitution) return;
+          if (depth > 0) {
+            depth--;
+            this.out.push({ kind: "subshell", action: "exit" });
+          }
+        }
       }
     }
     flush();
@@ -132,7 +218,7 @@ class ShellParser {
     const target = this.word();
     const op = match[0].replace(/^(?:\d+|\{\w+\})/, "");
     if (op === "<<" || op === "<<-") {
-      const heredoc = { body: "", quoted: /['"\\]/.test(this.src.slice(start, this.pos)) };
+      const heredoc: Heredoc = { body: "", quoted: /['"\\]/.test(this.src.slice(start, this.pos)), parts: [] };
       command.heredocs.push(heredoc);
       this.pending.push({ delimiter: target.text, stripTabs: op === "<<-", heredoc });
     }
@@ -146,11 +232,16 @@ class ShellParser {
         const end = this.src.indexOf("\n", this.pos);
         const line = this.src.slice(this.pos, end < 0 ? this.src.length : end);
         this.pos = end < 0 ? this.src.length : end + 1;
-        if ((stripTabs ? line.replace(/^\t+/, "") : line) === delimiter) break;
-        lines.push(line);
+        const trimmed = stripTabs ? line.replace(/^\t+/, "") : line;
+        if (trimmed === delimiter) break;
+        lines.push(trimmed);
       }
       heredoc.body = lines.join("\n");
-      if (!heredoc.quoted) new ShellParser(heredoc.body, this.out).heredocBody();
+      if (!heredoc.quoted) {
+        heredoc.parts = new ShellParser(heredoc.body, this.out).heredocBody().parts;
+      } else {
+        heredoc.parts = [{ kind: "lit", text: heredoc.body, unquoted: false }];
+      }
     }
     this.pending = [];
   }
@@ -159,38 +250,58 @@ class ShellParser {
     const src = this.src;
     let text = "";
     let hasExpansion = false;
+    const parts: WordPart[] = [];
     if (src[this.pos] === "<" || src[this.pos] === ">") {
       const start = this.pos;
       this.pos += 2;
+      this.out.push({ kind: "subshell", action: "enter" });
       this.list(true);
-      return { text: src.slice(start, this.pos), hasExpansion: true };
+      this.out.push({ kind: "subshell", action: "exit" });
+      const raw = src.slice(start, this.pos);
+      return { text: raw, hasExpansion: true, parts: [{ kind: "exp", text: raw }] };
     }
     while (this.pos < src.length && !WORD_END.has(src[this.pos])) {
       const ch = src[this.pos];
       if (ch === "\\") {
-        if (src[this.pos + 1] !== "\n") text += src[this.pos + 1] ?? "";
+        if (this.pos + 1 >= src.length) {
+          this.pos = src.length;
+          break;
+        }
+        if (src[this.pos + 1] !== "\n") {
+          const escaped = src[this.pos + 1];
+          pushLit(parts, escaped, false);
+          text += escaped;
+        }
         this.pos += 2;
       } else if (ch === "'") {
         const end = src.indexOf("'", this.pos + 1);
-        text += src.slice(this.pos + 1, end < 0 ? src.length : end);
+        const slice = src.slice(this.pos + 1, end < 0 ? src.length : end);
+        pushLit(parts, slice, false);
+        text += slice;
         this.pos = end < 0 ? src.length : end + 1;
       } else if (ch === '"') {
         this.pos++;
         const part = this.quotedString();
         text += part.text;
         hasExpansion ||= part.hasExpansion;
+        for (const p of part.parts) {
+          if (p.kind === "lit") pushLit(parts, p.text, false);
+          else parts.push(p);
+        }
       } else {
-        const expansion = this.consumeExpansionCollectingCommands();
+        const expansion = this.consumeExpansionCollectingCommands(false);
         if (expansion === null) {
+          pushLit(parts, ch, true);
           text += ch;
           this.pos++;
         } else {
-          text += expansion;
+          parts.push(expansion.part);
+          text += expansion.raw;
           hasExpansion = true;
         }
       }
     }
-    return { text, hasExpansion };
+    return { text, hasExpansion, parts };
   }
 
   quotedString(): Word {
@@ -203,29 +314,41 @@ class ShellParser {
 
   private doubleQuotedText(closes: boolean): Word {
     const src = this.src;
+    const escapable = closes ? '$`"\\\n' : '$`\\\n';
     let text = "";
     let hasExpansion = false;
+    const parts: WordPart[] = [];
+    const startPos = this.pos;
     while (this.pos < src.length) {
       const ch = src[this.pos];
       if (closes && ch === '"') {
         this.pos++;
         break;
       }
-      if (ch === "\\" && '$`"\\\n'.includes(src[this.pos + 1] ?? "")) {
-        if (src[this.pos + 1] !== "\n") text += src[this.pos + 1];
+      if (ch === "\\" && escapable.includes(src[this.pos + 1] ?? "")) {
+        if (src[this.pos + 1] !== "\n") {
+          const escaped = src[this.pos + 1];
+          pushLit(parts, escaped, false);
+          text += escaped;
+        }
         this.pos += 2;
         continue;
       }
-      const expansion = this.consumeExpansionCollectingCommands();
+      const expansion = this.consumeExpansionCollectingCommands(true);
       if (expansion === null) {
+        pushLit(parts, ch, false);
         text += ch;
         this.pos++;
       } else {
-        text += expansion;
+        parts.push(expansion.part);
+        text += expansion.raw;
         hasExpansion = true;
       }
     }
-    return { text, hasExpansion };
+    if (closes && parts.length === 0 && this.pos > startPos) {
+      parts.push({ kind: "lit", text: "", unquoted: false });
+    }
+    return { text, hasExpansion, parts };
   }
 
   /** The end of `$(( ... ))` when its parentheses close with `))`, else 0: `$((cmd) )` is a command. */
@@ -238,7 +361,7 @@ class ShellParser {
     return 0;
   }
 
-  private consumeExpansionCollectingCommands(): string | null {
+  private consumeExpansionCollectingCommands(inDoubleQuotes: boolean): { raw: string; part: WordPart } | null {
     const src = this.src;
     const start = this.pos;
     const next = src[start + 1] ?? "";
@@ -246,50 +369,94 @@ class ShellParser {
       let inner = "";
       this.pos++;
       while (this.pos < src.length && src[this.pos] !== "`") {
-        if (src[this.pos] === "\\" && "$`\\".includes(src[this.pos + 1] ?? "")) this.pos++;
-        inner += src[this.pos++];
+        if (src[this.pos] === "\\" && (inDoubleQuotes ? '$`\\"' : "$`\\").includes(src[this.pos + 1] ?? "")) {
+          this.pos++;
+        }
+        if (this.pos < src.length) inner += src[this.pos++];
       }
-      this.pos++;
+      if (this.pos < src.length) this.pos++;
+      this.out.push({ kind: "subshell", action: "enter" });
       new ShellParser(inner, this.out).list(false);
-    } else if (src[start] !== "$") {
-      return null;
-    } else if (src.startsWith("$((", start) && this.arithmeticEnd(start + 3) > 0) {
+      this.out.push({ kind: "subshell", action: "exit" });
+      const raw = src.slice(start, this.pos);
+      return { raw, part: { kind: "exp", text: raw } };
+    }
+    if (src[start] !== "$") return null;
+    if (src.startsWith("$((", start) && this.arithmeticEnd(start + 3) > 0) {
       this.pos = this.arithmeticEnd(start + 3);
-    } else if (next === "(") {
+      const raw = src.slice(start, this.pos);
+      return { raw, part: { kind: "exp", text: raw } };
+    }
+    if (next === "(") {
       this.pos += 2;
+      this.out.push({ kind: "subshell", action: "enter" });
       this.list(true);
-    } else if (next === "{") {
+      this.out.push({ kind: "subshell", action: "exit" });
+      this.pos = Math.min(this.pos, src.length);
+      const raw = src.slice(start, this.pos);
+      return { raw, part: { kind: "exp", text: raw } };
+    }
+    if (next === "{") {
       this.pos += 2;
       while (this.pos < src.length && src[this.pos] !== "}") {
-        if (src[this.pos] === '"') {
+        if (src[this.pos] === "\\" && this.pos + 1 < src.length) {
+          this.pos += 2;
+        } else if (!inDoubleQuotes && src[this.pos] === "'") {
+          const end = src.indexOf("'", this.pos + 1);
+          this.pos = end < 0 ? src.length : end + 1;
+        } else if (src[this.pos] === '"') {
           this.pos++;
           this.quotedString();
-        } else if (this.consumeExpansionCollectingCommands() === null) {
+        } else if (this.consumeExpansionCollectingCommands(inDoubleQuotes) === null) {
           this.pos++;
         }
       }
-      this.pos++;
-    } else if (next === "'") {
-      const end = src.slice(start + 2).search(/(?<!\\)'/);
-      this.pos = end < 0 ? src.length : start + 3 + end;
-    } else if (/[\w@*#?$!-]/.test(next)) {
-      this.pos += /\w/.test(next) ? 1 + /^\w+/.exec(src.slice(start + 1))![0].length : 2;
-    } else {
-      return null;
+      if (this.pos < src.length) this.pos++;
+      const raw = src.slice(start, this.pos);
+      const simpleVar = /^\$\{([A-Za-z_]\w*)\}$/.exec(raw);
+      if (simpleVar) return { raw, part: { kind: "var", name: simpleVar[1] } };
+      return { raw, part: { kind: "exp", text: raw } };
     }
-    this.pos = Math.min(this.pos, src.length);
-    return src.slice(start, this.pos);
+    if (next === "'" && !inDoubleQuotes) {
+      this.pos += 2;
+      while (this.pos < src.length && src[this.pos] !== "'") {
+        if (src[this.pos] === "\\" && this.pos + 1 < src.length) this.pos += 2;
+        else this.pos++;
+      }
+      if (this.pos < src.length) this.pos++;
+      const raw = src.slice(start, this.pos);
+      return { raw, part: { kind: "exp", text: raw } };
+    }
+    if (/[A-Za-z_]/.test(next)) {
+      const name = /^[A-Za-z_]\w*/.exec(src.slice(start + 1))![0];
+      this.pos += 1 + name.length;
+      const raw = src.slice(start, this.pos);
+      return { raw, part: { kind: "var", name } };
+    }
+    if (/[0-9@*#?$!-]/.test(next)) {
+      this.pos += 2;
+      const raw = src.slice(start, this.pos);
+      return { raw, part: { kind: "exp", text: raw } };
+    }
+    return null;
   }
 }
 
-// `and`, `or`, and `not` are fish keywords.
-const RESERVED = new Set(["!", "{", "}", "if", "then", "elif", "else", "fi", "while", "until", "do", "done", "time", "-p", "and", "or", "not"]);
+interface VarEntry {
+  value: string | null;
+  exported: boolean;
+}
+type VarScope = Map<string, VarEntry>;
+interface ResolvedArg {
+  raw: string;
+  value: string | null;
+}
+
 const ASSIGNMENT = /^[A-Za-z_]\w*(?:\[[^\]]*\])?\+?=/;
-const SIMPLE_ASSIGN = /^([A-Za-z_]\w*)=(.*)$/s;
+const UNQUOTED_ASSIGN_HEAD = /^([A-Za-z_]\w*)(?:\[([^\]]*)\])?(\+?=)(.*)$/s;
 const EXPORT_BUILTINS = new Set(["export", "local", "declare", "typeset", "readonly"]);
 const SHELLS = new Set(["bash", "sh", "zsh", "dash", "ksh", "fish", "nu"]);
 const WRAPPER_OPTIONS_WITH_VALUE: Record<string, Set<string>> = {
-  env: new Set(["-u", "-C", "-P", "-S", "--unset", "--chdir"]),
   command: new Set(),
   exec: new Set(["-a"]),
   nohup: new Set(),
@@ -300,30 +467,219 @@ const WRAPPER_OPTIONS_WITH_VALUE: Record<string, Set<string>> = {
 };
 const WRAPPER_POSITIONAL_ARGS_BEFORE_COMMAND: Record<string, number> = { timeout: 1 };
 const DEPTH_LIMIT = 8;
+const UNRESOLVED_TOKEN = "$(__pr_body_unresolved__)";
 
-function parseCommands(src: string): SimpleCommand[] {
-  const out: SimpleCommand[] = [];
+function parseCommands(src: string): ParsedItem[] {
+  const out: ParsedItem[] = [];
   new ShellParser(src, out).list(false);
   return out;
 }
 
-function commandNameIsUnresolved(words: Word[], index: number): boolean {
-  return index >= words.length || words[index].hasExpansion;
+function cloneScope(scope: ReadonlyMap<string, VarEntry>): VarScope {
+  const copy: VarScope = new Map();
+  for (const [k, v] of scope) copy.set(k, { value: v.value, exported: v.exported });
+  return copy;
 }
 
-function expandSimpleVars(text: string, vars: ReadonlyMap<string, string>): string {
-  return text.replace(/\$(?:\{([A-Za-z_]\w*)\}|([A-Za-z_]\w*))/g, (full, braced?: string, bare?: string) => {
-    const key = braced ?? bare ?? "";
-    return vars.get(key) ?? full;
-  });
+function scopeFromChildEnv(childEnv: ReadonlyMap<string, string | null>): VarScope {
+  const scope: VarScope = new Map();
+  for (const [k, v] of childEnv) scope.set(k, { value: v, exported: true });
+  return scope;
 }
 
-function recordSimpleAssignment(word: Word, vars: Map<string, string>): void {
-  const match = SIMPLE_ASSIGN.exec(word.text);
-  if (!match) return;
-  const [, key, rawValue] = match;
-  const value = expandSimpleVars(rawValue, vars);
-  if (!/[`$\n]/.test(value)) vars.set(key, expanduser(value));
+function expandLeadingTilde(parts: readonly WordPart[]): WordPart[] {
+  if (parts.length === 0) return [];
+  const first = parts[0];
+  if (first.kind === "lit" && first.unquoted) {
+    if (first.text === "~" && parts.length === 1) {
+      return [{ kind: "lit", text: homedir(), unquoted: false }];
+    }
+    if (first.text.startsWith("~/")) {
+      return [{ kind: "lit", text: homedir().replace(/\/+$/, "") + first.text.slice(1), unquoted: false }, ...parts.slice(1)];
+    }
+  }
+  return [...parts];
+}
+
+function resolvePartsValue(
+  rawParts: readonly WordPart[],
+  scope: ReadonlyMap<string, VarEntry>,
+  allowTilde: boolean,
+): string | null {
+  const parts = allowTilde ? expandLeadingTilde(rawParts) : rawParts;
+  let out = "";
+  for (const part of parts) {
+    if (part.kind === "lit") {
+      out += part.text;
+    } else if (part.kind === "var") {
+      const entry = scope.get(part.name);
+      if (entry === undefined) continue;
+      if (entry.value === null) return null;
+      out += entry.value;
+    } else {
+      return null;
+    }
+  }
+  return out;
+}
+
+function resolveWordValue(word: Word, scope: ReadonlyMap<string, VarEntry>): string | null {
+  return resolvePartsValue(word.parts, scope, true);
+}
+
+function resolvePartsForScript(parts: readonly WordPart[], scope: ReadonlyMap<string, VarEntry>): string {
+  let out = "";
+  for (const part of parts) {
+    if (part.kind === "lit") {
+      out += part.text;
+    } else if (part.kind === "var") {
+      const entry = scope.get(part.name);
+      if (entry === undefined) continue;
+      out += entry.value === null ? UNRESOLVED_TOKEN : entry.value;
+    } else {
+      out += UNRESOLVED_TOKEN;
+    }
+  }
+  return out;
+}
+
+function isAssignmentWord(word: Word): boolean {
+  const first = word.parts[0];
+  return first !== undefined && first.kind === "lit" && first.unquoted && ASSIGNMENT.test(first.text);
+}
+
+function evaluateAssignmentWord(
+  word: Word,
+  scope: ReadonlyMap<string, VarEntry>,
+): { key: string; indexed: boolean; op: "=" | "+="; value: string | null } | null {
+  const first = word.parts[0];
+  if (first === undefined || first.kind !== "lit" || !first.unquoted) return null;
+  const match = UNQUOTED_ASSIGN_HEAD.exec(first.text);
+  if (!match) return null;
+  const [, key, subscript, rawOp, tail] = match;
+  const op = rawOp === "+=" ? "+=" : "=";
+  const rhsParts: WordPart[] = [];
+  if (tail !== "") rhsParts.push({ kind: "lit", text: tail, unquoted: true });
+  rhsParts.push(...word.parts.slice(1));
+  return { key, indexed: subscript !== undefined, op, value: resolvePartsValue(rhsParts, scope, true) };
+}
+
+function applyAssignmentToScope(
+  scope: VarScope,
+  key: string,
+  op: "=" | "+=",
+  value: string | null,
+  indexed: boolean,
+  exportFlag?: boolean,
+): void {
+  const prev = scope.get(key);
+  const exported = exportFlag ?? prev?.exported ?? false;
+  if (indexed || value === null) {
+    scope.set(key, { value: null, exported });
+    return;
+  }
+  if (op === "+=") {
+    if (prev !== undefined && prev.value === null) {
+      scope.set(key, { value: null, exported });
+      return;
+    }
+    scope.set(key, { value: (prev?.value ?? "") + value, exported });
+    return;
+  }
+  scope.set(key, { value, exported });
+}
+
+function handleExportBuiltin(name: string, args: Word[], scope: VarScope): void {
+  let exportFlag: boolean | undefined = name === "export" ? true : undefined;
+  let onlyOperands = false;
+  for (const arg of args) {
+    const resolved = resolveWordValue(arg, scope);
+    const flagText = resolved ?? arg.text;
+    if (!onlyOperands && resolved === "--") {
+      onlyOperands = true;
+      continue;
+    }
+    if (!onlyOperands && resolved !== null && /^[+-][A-Za-z]+$/.test(flagText)) {
+      if (name === "export") {
+        if (flagText.startsWith("-") && flagText.includes("n")) exportFlag = false;
+      } else {
+        if (flagText.startsWith("-") && flagText.includes("x")) exportFlag = true;
+        if (flagText.startsWith("+") && flagText.includes("x")) exportFlag = false;
+      }
+      continue;
+    }
+    const unquotedAssign = evaluateAssignmentWord(arg, scope);
+    if (unquotedAssign !== null) {
+      applyAssignmentToScope(
+        scope,
+        unquotedAssign.key,
+        unquotedAssign.op,
+        unquotedAssign.value,
+        unquotedAssign.indexed,
+        exportFlag,
+      );
+      continue;
+    }
+    if (resolved !== null) {
+      const quotedAssign = /^([A-Za-z_]\w*)(\+?=)(.*)$/s.exec(resolved);
+      if (quotedAssign) {
+        const [, key, rawOp, val] = quotedAssign;
+        applyAssignmentToScope(scope, key, rawOp === "+=" ? "+=" : "=", val, false, exportFlag);
+        continue;
+      }
+      if (/^[A-Za-z_]\w*$/.test(resolved)) {
+        const prev = scope.get(resolved);
+        if (exportFlag === true) {
+          scope.set(resolved, { value: prev !== undefined ? prev.value : "", exported: true });
+        } else if (exportFlag === false && prev !== undefined) {
+          scope.set(resolved, { value: prev.value, exported: false });
+        }
+      }
+      continue;
+    }
+    const rawKey = /^([A-Za-z_]\w*)(?:\[[^\]]*\])?\+?=/.exec(arg.text)?.[1];
+    if (rawKey) applyAssignmentToScope(scope, rawKey, "=", null, false, exportFlag);
+  }
+}
+
+function handleUnsetBuiltin(args: Word[], scope: VarScope): void {
+  let varsMode = true;
+  let onlyNames = false;
+  for (const arg of args) {
+    const text = resolveWordValue(arg, scope);
+    if (!onlyNames && text === "--") {
+      onlyNames = true;
+      continue;
+    }
+    if (!onlyNames && text !== null && text.startsWith("-") && text.length > 1) {
+      if (text.includes("f") && !text.includes("v")) varsMode = false;
+      if (text.includes("v")) varsMode = true;
+      continue;
+    }
+    if (!varsMode) continue;
+    if (text === null) scope.clear();
+    else scope.delete(text.replace(/\[.*\]$/, ""));
+  }
+}
+
+function runParsed(src: string, cwd: string, depth: number, scope: VarScope): string | null {
+  if (depth > DEPTH_LIMIT) return null;
+  const stack: VarScope[] = [scope];
+  for (const item of parseCommands(src)) {
+    if (item.kind === "subshell") {
+      if (item.action === "enter") stack.push(cloneScope(stack[stack.length - 1]));
+      else if (stack.length > 1) stack.pop();
+      continue;
+    }
+    const current = stack[stack.length - 1];
+    const childEnv = new Map<string, string | null>();
+    for (const [k, v] of current) {
+      if (v.exported) childEnv.set(k, v.value);
+    }
+    const reason = blockReason(item.words, item.heredocs, cwd, depth, current, childEnv, false);
+    if (reason !== null) return reason;
+  }
+  return null;
 }
 
 function blockReason(
@@ -331,51 +687,179 @@ function blockReason(
   heredocs: Heredoc[],
   cwd: string,
   depth: number,
-  vars: Map<string, string>,
+  scope: VarScope,
+  childEnv: Map<string, string | null>,
+  isWrapped: boolean,
 ): string | null {
-  const cmdVars = new Map(vars);
   let i = 0;
-  while (i < words.length && (RESERVED.has(words[i].text) || ASSIGNMENT.test(words[i].text))) {
-    if (ASSIGNMENT.test(words[i].text)) recordSimpleAssignment(words[i], cmdVars);
+  const assignWords: Word[] = [];
+  while (
+    i < words.length &&
+    ((isUnquotedWord(words[i]) && RESERVED.has(words[i].text)) || isAssignmentWord(words[i]))
+  ) {
+    if (isAssignmentWord(words[i])) assignWords.push(words[i]);
     i++;
   }
   if (i === words.length) {
-    for (const [k, v] of cmdVars) vars.set(k, v);
+    if (!isWrapped) {
+      for (const word of assignWords) {
+        const parsed = evaluateAssignmentWord(word, scope);
+        if (parsed !== null) {
+          applyAssignmentToScope(scope, parsed.key, parsed.op, parsed.value, parsed.indexed);
+        }
+      }
+    }
     return null;
   }
-  if (commandNameIsUnresolved(words, i) || depth > DEPTH_LIMIT) return null;
+  const prefixBindings = new Map<string, string | null>();
+  for (const word of assignWords) {
+    const parsed = evaluateAssignmentWord(word, scope);
+    if (parsed === null) continue;
+    let nextVal: string | null = parsed.value;
+    if (parsed.indexed) {
+      nextVal = null;
+    } else if (parsed.op === "+=" && nextVal !== null) {
+      const baseVal = scope.get(parsed.key)?.value;
+      nextVal = baseVal === null ? null : (baseVal ?? "") + nextVal;
+    }
+    prefixBindings.set(parsed.key, nextVal);
+    childEnv.set(parsed.key, nextVal);
+  }
+  if (depth > DEPTH_LIMIT) return null;
+  const cmdWord = words[i];
+  const resolvedCmd = cmdWord.hasExpansion ? resolveWordValue(cmdWord, scope) : cmdWord.text;
+  if (resolvedCmd === null || resolvedCmd === "") return null;
   // nu runs an external command written `^gh`.
-  const name = (words[i].text.split("/").pop() as string).replace(/^\^/, "");
+  const name = (resolvedCmd.split("/").pop() as string).replace(/^\^/, "");
   const args = words.slice(i + 1);
-  const nested = (src: string, inherited: ReadonlyMap<string, string> = cmdVars): string | null => {
-    const subVars = new Map(inherited);
-    for (const command of parseCommands(src)) {
-      const reason = blockReason(command.words, command.heredocs, cwd, depth + 1, subVars);
-      if (reason !== null) return reason;
-    }
-    return null;
-  };
-  if (name === "for" || name === "select" || name === "case") return null;
-  if (EXPORT_BUILTINS.has(name)) {
-    for (const arg of args) {
-      if (!arg.text.startsWith("-")) recordSimpleAssignment(arg, vars);
+  if (name === "case") return null;
+  if (name === "for" || name === "select") {
+    const loopVar = args[0] && isUnquotedWord(args[0]) ? args[0].text : null;
+    if (loopVar !== null && /^[A-Za-z_]\w*$/.test(loopVar)) {
+      const hasIn = args[1] !== undefined && isUnquotedWord(args[1], "in");
+      const items = hasIn ? args.slice(2) : [];
+      const singleVal = hasIn && items.length === 1 ? resolveWordValue(items[0], scope) : null;
+      applyAssignmentToScope(scope, loopVar, "=", singleVal, false);
     }
     return null;
   }
-  if (name === "command" && /^-[vV]/.test(args[0]?.text ?? "")) return null;
-  if (name in WRAPPER_OPTIONS_WITH_VALUE) {
-    const takesValue = WRAPPER_OPTIONS_WITH_VALUE[name];
+  if (!isWrapped && EXPORT_BUILTINS.has(name)) {
+    handleExportBuiltin(name, args, scope);
+    return null;
+  }
+  if (!isWrapped && name === "unset") {
+    handleUnsetBuiltin(args, scope);
+    return null;
+  }
+  if (name === "command" && /^-[vV]/.test(resolveWordValue(args[0], scope) ?? args[0]?.text ?? "")) return null;
+  if (name === "env") {
     let j = 0;
-    while (j < args.length && args[j].text.startsWith("-")) {
-      const text = args[j].text;
+    while (j < args.length) {
+      const resolved = resolveWordValue(args[j], scope);
+      const text = resolved ?? args[j].text;
       if (text === "--") {
         j++;
         break;
       }
-      const split = name === "env" ? /^(?:-S|--split-string=?)(.*)$/s.exec(text) : null;
+      if (text === "-" || text === "-i" || text === "--ignore-environment") {
+        childEnv.clear();
+        j++;
+        continue;
+      }
+      if (text === "-u" || text === "--unset") {
+        const target = args[j + 1] ? resolveWordValue(args[j + 1], scope) : "";
+        if (target === null) childEnv.clear();
+        else childEnv.delete(target);
+        j += 2;
+        continue;
+      }
+      if (text.startsWith("--unset=")) {
+        if (resolved === null) childEnv.clear();
+        else childEnv.delete(resolved.slice("--unset=".length));
+        j++;
+        continue;
+      }
+      if (text === "-C" || text === "-P" || text === "--chdir") {
+        j += 2;
+        continue;
+      }
+      if (text.startsWith("--chdir=")) {
+        j++;
+        continue;
+      }
+      const rawForSplit = resolvePartsForScript(args[j].parts, scope);
+      const split = /^(?:-S|--split-string=?)(.*)$/s.exec(rawForSplit);
       if (split) {
-        const rest = args.slice(j + 1).map((w) => w.text);
-        return nested((split[1] === "" ? rest : [split[1], ...rest]).join(" "), cmdVars);
+        const rest = args.slice(j + 1).map((w) => resolvePartsForScript(w.parts, scope));
+        const joined = (split[1] === "" ? rest : [split[1], ...rest]).join(" ");
+        return runParsed(joined, cwd, depth + 1, scopeFromChildEnv(childEnv));
+      }
+      if (text.startsWith("-") && text.length > 1) {
+        let consumedNext = false;
+        const flags = text.slice(1);
+        for (let k = 0; k < flags.length; k++) {
+          const ch = flags[k];
+          if (ch === "i") {
+            childEnv.clear();
+          } else if (ch === "u") {
+            const attached = flags.slice(k + 1);
+            if (attached !== "") {
+              if (resolved === null) childEnv.clear();
+              else childEnv.delete(attached);
+            } else {
+              const target = args[j + 1] ? resolveWordValue(args[j + 1], scope) : "";
+              if (target === null) childEnv.clear();
+              else childEnv.delete(target);
+              consumedNext = true;
+            }
+            break;
+          } else if (ch === "C" || ch === "P") {
+            if (flags.slice(k + 1) === "") consumedNext = true;
+            break;
+          }
+        }
+        j += consumedNext ? 2 : 1;
+        continue;
+      }
+      break;
+    }
+    while (j < args.length) {
+      const unquotedAssign = evaluateAssignmentWord(args[j], scope);
+      if (unquotedAssign !== null && !unquotedAssign.indexed && unquotedAssign.op === "=") {
+        childEnv.set(unquotedAssign.key, unquotedAssign.value);
+        j++;
+        continue;
+      }
+      const resolved = resolveWordValue(args[j], scope);
+      if (resolved !== null) {
+        const eq = /^([A-Za-z_]\w*)=(.*)$/s.exec(resolved);
+        if (eq) {
+          childEnv.set(eq[1], eq[2]);
+          j++;
+          continue;
+        }
+      } else {
+        const rawEq = /^([A-Za-z_]\w*)=/.exec(args[j].text);
+        if (rawEq) {
+          childEnv.set(rawEq[1], null);
+          j++;
+          continue;
+        }
+      }
+      break;
+    }
+    if (j >= args.length) return null;
+    return blockReason(args.slice(j), heredocs, cwd, depth + 1, scope, childEnv, true);
+  }
+  if (name in WRAPPER_OPTIONS_WITH_VALUE) {
+    const takesValue = WRAPPER_OPTIONS_WITH_VALUE[name];
+    let j = 0;
+    while (j < args.length) {
+      const text = resolveWordValue(args[j], scope) ?? args[j].text;
+      if (!text.startsWith("-")) break;
+      if (text === "--") {
+        j++;
+        break;
       }
       j += takesValue.has(text) ? 2 : 1;
     }
@@ -384,32 +868,57 @@ function blockReason(
       heredocs,
       cwd,
       depth + 1,
-      cmdVars,
+      scope,
+      childEnv,
+      true,
     );
   }
-  if (name === "eval") return nested(args.map((w) => expandSimpleVars(w.text, vars)).join(" "), vars);
+  if (name === "eval") {
+    const script = args.map((w) => resolvePartsForScript(w.parts, scope)).join(" ");
+    if (prefixBindings.size === 0) return runParsed(script, cwd, depth + 1, scope);
+    const saved = new Map<string, VarEntry | undefined>();
+    for (const [k, v] of prefixBindings) {
+      saved.set(k, scope.get(k));
+      scope.set(k, { value: v, exported: true });
+    }
+    const reason = runParsed(script, cwd, depth + 1, scope);
+    for (const [k, prev] of saved) {
+      if (prev === undefined) scope.delete(k);
+      else scope.set(k, prev);
+    }
+    return reason;
+  }
   if (SHELLS.has(name)) {
+    const childScope = scopeFromChildEnv(childEnv);
     let runsString = false;
     for (let j = 0; j < args.length; j++) {
-      const text = args[j].text;
+      const text = resolveWordValue(args[j], scope) ?? args[j].text;
       if (/^[-+][oO]$/.test(text) || text === "--rcfile" || text === "--init-file") j++;
       else if (/^-[A-Za-z]*c/.test(text) || text === "--command" || text === "--commands") runsString = true;
       else if (text === "--" || !/^[-+]/.test(text)) {
-        const script = text === "--" ? (args[j + 1]?.text ?? "") : text;
-        return runsString ? nested(expandSimpleVars(script, vars), cmdVars) : null;
+        const scriptWord = text === "--" ? args[j + 1] : args[j];
+        if (!runsString || !scriptWord) return null;
+        return runParsed(resolvePartsForScript(scriptWord.parts, scope), cwd, depth + 1, childScope);
       }
     }
-    return runsString ? null : nested(heredocs.map((h) => h.body).join("\n"), cmdVars);
+    if (runsString) return null;
+    const heredocScript = heredocs
+      .map((h) => (h.quoted ? h.body : resolvePartsForScript(h.parts, scope)))
+      .join("\n");
+    return runParsed(heredocScript, cwd, depth + 1, childScope);
   }
   if (name !== "gh") return null;
-  const texts = args.map((w) => w.text);
-  if (texts[0] === "pr" && ["create", "new", "edit"].includes(texts[1])) {
-    return checkPrSegment(texts[1] === "edit" ? "edit" : "create", texts.slice(2), cwd, vars);
+  const resolvedArgs: ResolvedArg[] = args.map((w) => ({ raw: w.text, value: resolveWordValue(w, scope) }));
+  const first = resolvedArgs[0]?.value ?? resolvedArgs[0]?.raw;
+  const second = resolvedArgs[1]?.value ?? resolvedArgs[1]?.raw;
+  if (first === "pr" && (second === "create" || second === "new" || second === "edit")) {
+    return checkPrSegment(second === "edit" ? "edit" : "create", resolvedArgs.slice(2), cwd);
   }
-  if (texts[0] === "pr" && (texts[1] === "ready" || texts[1] === "merge")) {
-    return checkLandingSegment(texts[1], texts.slice(2), cwd);
+  const texts = resolvedArgs.map((a) => a.value ?? a.raw);
+  if (first === "pr" && (second === "ready" || second === "merge")) {
+    return checkLandingSegment(second, texts.slice(2), cwd);
   }
-  if (texts[0] === "stack" && texts[1] === "merge") {
+  if (first === "stack" && second === "merge") {
     return blockLanding(
       "gh stack merge does not accept reviewed head SHAs. " +
         "Land each verified PR bottom-up with " +
@@ -417,7 +926,7 @@ function blockReason(
         "(or `gh pr merge <n> --squash --match-head-commit <verified_head>` for a single non-stacked PR).",
     );
   }
-  if (texts[0] === "api") return checkApi(texts.slice(1));
+  if (first === "api") return checkApi(texts.slice(1));
   return null;
 }
 
@@ -451,12 +960,7 @@ function checkApi(args: string[]): string | null {
 }
 
 function checkCommand(command: string, cwd: string): string | null {
-  const vars = new Map<string, string>();
-  for (const simple of parseCommands(command)) {
-    const reason = blockReason(simple.words, simple.heredocs, cwd, 0, vars);
-    if (reason !== null) return reason;
-  }
-  return null;
+  return runParsed(command, cwd, 0, new Map());
 }
 
 function extractBase(args: string[]): string | null {
@@ -601,12 +1105,6 @@ export function check(body: string): string[] {
   const errors: string[] = [];
   for (const name of names) errors.push(...slotErrors(name, groups[name] ?? ""));
   return errors;
-}
-
-function expanduser(path: string): string {
-  if (path === "~") return homedir();
-  if (path.startsWith("~/")) return join(homedir(), path.slice(2));
-  return path;
 }
 
 function blockMessage(reason: string): string {
@@ -834,12 +1332,11 @@ const PR_VALUE_FLAGS = new Set([
 ]);
 
 function checkPrSegment(
-  action: string,
-  args: string[],
+  action: "create" | "edit",
+  args: ResolvedArg[],
   cwd: string,
-  vars: ReadonlyMap<string, string>,
 ): string | null {
-  const base = extractBase(args);
+  const base = extractBase(args.map((a) => a.value ?? a.raw));
   if (base !== null && repoUsesGhStack(cwd) && !repoTrunks(cwd).has(base)) {
     return (
       `PR base blocked by ship-pr: this repo uses gh-stack, so --base ${JSON.stringify(base)} is not allowed. ` +
@@ -847,11 +1344,12 @@ function checkPrSegment(
       "then update each PR body with `gh pr edit <n> --body-file <rendered>`.\n"
     );
   }
-  let bodyFile: string | null = null;
+  let bodyFile: ResolvedArg | null = null;
   let isDraft = false;
   let onlyPositionals = false;
   for (let i = 0; i < args.length; i++) {
-    const word = args[i];
+    const arg = args[i];
+    const word = arg.value ?? arg.raw;
     if (!onlyPositionals && word === "--") {
       onlyPositionals = true;
       continue;
@@ -883,11 +1381,18 @@ function checkPrSegment(
       continue;
     }
     if (word.startsWith("--body-file=")) {
-      bodyFile = word.slice("--body-file=".length);
+      bodyFile = {
+        raw: arg.raw.slice("--body-file=".length),
+        value: arg.value === null ? null : arg.value.slice("--body-file=".length),
+      };
       continue;
     }
     if (word.startsWith("-F") && word.length > 2) {
-      bodyFile = word.startsWith("-F=") ? word.slice(3) : word.slice(2);
+      const prefixLen = word.startsWith("-F=") ? 3 : 2;
+      bodyFile = {
+        raw: arg.raw.slice(prefixLen),
+        value: arg.value === null ? null : arg.value.slice(prefixLen),
+      };
       continue;
     }
     if (PR_VALUE_FLAGS.has(word) && i + 1 < args.length) {
@@ -897,11 +1402,16 @@ function checkPrSegment(
   if (bodyFile === null) {
     return action === "create" ? blockMessage("gh pr create needs --body-file from `pr_body.ts render`.") : null;
   }
-  if (bodyFile === "-") {
+  if (bodyFile.value === null) {
+    return blockMessage(
+      `cannot resolve dynamic --body-file path ${JSON.stringify(bodyFile.raw)} before running the command. ` +
+        "Render to a concrete path first and pass --body-file <rendered>.",
+    );
+  }
+  if (bodyFile.value === "-") {
     return blockMessage("--body-file - reads stdin, which this hook cannot check. Pass the rendered file.");
   }
-  const expanded = expanduser(expandSimpleVars(bodyFile, vars));
-  const path = isAbsolute(expanded) ? expanded : join(cwd, expanded);
+  const path = isAbsolute(bodyFile.value) ? bodyFile.value : join(cwd, bodyFile.value);
   if (!isFile(path)) {
     return blockMessage(`body file ${path} does not exist yet. Run \`pr_body.ts render\` first.`);
   }
