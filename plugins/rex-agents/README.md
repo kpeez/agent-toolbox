@@ -15,7 +15,8 @@ Hooks do the work, so it does not depend on what the agent remembers:
   exit status as before, and permission rules still see the original command.
 - A pane whose close fails stays; the SessionEnd hook retries the close when
   the session ends.
-- A session in a Rex pane starts with the `using-rex` skill in context.
+- A session in a Rex pane starts with a two-line pointer to `using-rex` and
+  `drive-agent`.
 - A subagent is told to leave panes and sessions alone.
 
 | Skill | What it does |
@@ -52,8 +53,8 @@ agy plugin install https://github.com/kpeez/agent-toolbox/tree/main/plugins/rex-
 
 The hooks need `bun`, or Node 22.18 or later, and `rex`, on PATH. Without a
 runtime, each hook that starts shows a hook error that names the fix. Outside
-Rex (`REX_SESSION` unset), the hooks make no change, and the Bash hook starts
-no runtime.
+Rex (`REX_SESSION` unset), and on foreground Bash calls inside Rex, the Bash
+hook gate exits in `sh` without starting a TypeScript runtime.
 
 ## Mirror settings
 
