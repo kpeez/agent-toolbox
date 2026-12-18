@@ -1,6 +1,6 @@
 # Make it yours
 
-This page shows how you adapt swe to your own projects and habits. It covers lessons from one session, fixes that stop a repeated mistake, new skills, tests for a skill change, and your own fork of the plugin.
+This page shows how you adapt swe to your own projects and habits. It covers lessons from one session, fixes that stop a repeated mistake, audits that prune agent-facing prose, new skills, tests for a skill change, and your own fork of the plugin.
 
 Start smaller than you think. You do not need many skills on day one. Prompt plainly, watch where agents fail, and add a skill or a check when the same failure comes up a second time.
 
@@ -35,6 +35,16 @@ correct reads the current correction, recent commits and reverts, review comment
 correct also keeps a rule-to-enforcer table. In this repository the table is [docs/agent-rule-enforcers.md](../../../docs/agent-rule-enforcers.md), and a line in `AGENTS.md` points to it. Each row names the rule, the past mistakes, the level, the enforcer, and the command that runs it. When you correct a mistake whose rule is already in the table, correct checks that the enforcer still exists and still fails. An enforcer that stopped working counts as a repeat, so the fix moves to a higher level. In a project with no table, correct creates one in a docs file and adds one `AGENTS.md` line that points to it.
 
 reflect and correct split the work. reflect improves skills from one session. correct changes the repository so that a mistake class cannot come back.
+
+## Prune agent-facing prose with no-prose
+
+```text
+/swe:no-prose
+```
+
+[no-prose](../skills/no-prose/SKILL.md) audits unstructured agent-facing Markdown in scope (`AGENTS.md`, `CLAUDE.md`, `.agents/skills/**`, `.claude/rules/**`, `.claude/skills/**`, and architecture docs). It encodes mechanically enforceable claims as code, types, lints, or tests, and deletes claims that code or existing checks already enforce. When prose survives, it runs a three-arm blinded ablation under [evaluate-agent-change](../skills/swe-mode/playbooks/evaluate-agent-change.md) and deletes any text that misses the pre-registered prune threshold.
+
+correct and no-prose split the work. correct starts from repeated agent mistakes and encodes fixes. no-prose audits existing docs, rules, and skills top-down and deletes prose that fails blinded ablation.
 
 ## Author a skill through the playbook
 

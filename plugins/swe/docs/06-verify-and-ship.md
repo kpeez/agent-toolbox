@@ -90,9 +90,9 @@ A counterexample in model terms convinces you. The person who owns the behavior,
 /swe:statechart what the user sees when they edit a note offline
 ```
 
-The [`statechart`](../skills/statechart/SKILL.md) skill checks a TLA+ model of how a system moves between states and draws it as a Mermaid statechart. The system can be a product flow, a protocol, or a service. The labels use the words of the person who reads the chart. The chart comes from the checked model, so the two cannot drift apart. Each rule of the reader, such as "you never see Synced while you are offline", becomes an invariant. The chart marks each state that breaks a rule, and the report gives the shortest path to it in the reader's words. Before the handoff, the agent reproduces each bug path in the real code, so a modeling error does not reach the reader as a bug.
+The [`statechart`](../skills/statechart/SKILL.md) skill checks a TLA+ model of how a system moves between states and draws it as a Mermaid statechart. The system can be a product flow, a protocol, or a service. The labels use the words of the person who reads the chart. The chart comes from the checked model, so the two cannot drift apart. Each rule of the reader, such as "you never see Synced while you are offline", becomes an invariant. The chart marks each state that breaks a rule, and the report gives the shortest path to it in the reader's words. Before the handoff, the agent reproduces each bug path in the real code, so a modeling error does not reach the reader as a bug. `statechart` also compiles a Lean 4 (`v4.34.1`) theorem into a lemma dependency flowchart (`lemmas.mmd`) and a proof tree (`proof.mmd`), flagging unproven gaps, failing steps, unchecked native code, and custom axioms.
 
-The command is TypeScript. It runs on Node 22.18 (22.x) or 23.6 and later, Bun 1.1.5 or later, or Deno 2.0 or later. The first run installs TLC and Java with mise and needs the network. Charts render with Pele.
+The command is TypeScript. It runs on Node 22.18 (22.x) or 23.6 and later, Bun 1.1.5 or later, or Deno 2.0 or later. The first TLA+ run installs TLC and Java with mise, and the first Lean 4 run resolves `LEAN_SYSROOT`, `PATH`, or a pinned `mise` install for `v4.34.1`. Charts render with Pele.
 
 ## Match a UI to a baseline
 

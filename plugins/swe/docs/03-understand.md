@@ -2,7 +2,7 @@
 
 This page shows you how to make the agent understand the code, and you, before it edits anything. Agents usually fail in one of two ways. They misread what you want, or they lack the context to do the work right. [Put up to five things in a prompt](../README.md#put-up-to-five-things-in-a-prompt) handles the first. This page handles the second.
 
-swe gives you several ways in. `how` explains what the code does now. `why` finds the reasons it has this shape. `recall` and `ketchup` rebuild context you lost. `in-your-own-words`, `go-deeper`, and `wait-what` check that you and the agent mean the same thing. Each one makes the agent explain itself in words you can check.
+swe gives you several ways in. `how` explains what the code does now. `why` finds the reasons it has this shape. `recall` and `ketchup` rebuild context you lost. `in-your-own-words`, `go-deeper`, `reframe`, and `wait-what` check that you and the agent mean the same thing. Each one makes the agent explain itself in words you can check.
 
 ## Start with a read-only investigation
 
@@ -95,6 +95,16 @@ For a noisy report, such as a long thread or a vague bug, make the restatement t
 [`go-deeper`](../skills/go-deeper/SKILL.md) answers four questions before the work starts. What would a top expert do here that you did not ask for? What raw material would they start from? Which methods and tools would they use? What check, outside the agent and you, shows the result is right? It gives those answers and the rewritten task in five lines or fewer, then does the rewritten task. It rejects additions that only make the task bigger. When a choice has an experiment that can settle it, the rewritten task asks the agent to prototype the options and recommend one from what it observed. Product and preference choices stay with you. When an answer depends on a preference only you can set, it asks you in rounds, each question with its recommended answer, until no decision is open.
 
 You seldom type it. The SessionStart hook and the router run it on every new task, and skip chat, quick facts, and fully specified mechanical edits. lab and uni have their own identical copy, so each plugin works alone.
+
+## Learn the expert words with reframe
+
+When you cannot name what you want to build, type:
+
+```text
+/swe:reframe the settings page saves some fields right away and others only on submit, and people lose edits
+```
+
+[`reframe`](../skills/reframe/SKILL.md) starts from your own files, code, and description. When your words could describe more than one problem, it lists the two or three candidate problems with the sign that tells each apart and picks the most likely one. Then it gives 8 to 12 expert terms ranked by how much each changes what you build, each with a checked link to a real project or paper. It borrows terms from 2 or 3 neighboring fields, says where each analogy breaks, and rewrites your description with the new words.
 
 ## Avoid skipping this page
 

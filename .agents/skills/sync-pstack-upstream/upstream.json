@@ -1,7 +1,7 @@
 {
   "repo": "https://github.com/cursor/plugins",
   "path": "pstack",
-  "commit": "e1cc03121a0e71129a4fb730d7c5528a0a3e43c8",
+  "commit": "8519d086ddfcc39141ee186d63fb30f27e30f4fb",
   "items": [
     {
       "upstream": ".cursor-plugin/plugin.json",
@@ -281,6 +281,13 @@
       "class": "modified",
       "local": [
         "plugins/swe/skills/no-comments/SKILL.md"
+      ]
+    },
+    {
+      "upstream": "skills/no-prose/SKILL.md",
+      "class": "modified",
+      "local": [
+        "plugins/swe/skills/no-prose/SKILL.md"
       ]
     },
     {
@@ -695,6 +702,14 @@
       ]
     },
     {
+      "upstream": "skills/reframe/SKILL.md",
+      "class": "modified",
+      "local": [
+        "plugins/swe/skills/reframe/SKILL.md",
+        "plugins/swe/docs/03-understand.md"
+      ]
+    },
+    {
       "upstream": "skills/setup-pstack/",
       "class": "dropped"
     },
@@ -723,10 +738,11 @@
     },
     {
       "upstream": "skills/statechart/SKILL.md",
-      "class": "copied",
+      "class": "modified",
       "local": [
         "plugins/swe/skills/statechart/SKILL.md"
-      ]
+      ],
+      "note": "/swe:statechart handle, argument-hint, and .agents/scratch/<branch-slug>/ path"
     },
     {
       "upstream": "skills/statechart/references/render.md",
@@ -831,6 +847,174 @@
       "class": "copied",
       "local": [
         "plugins/swe/skills/statechart/scripts/ir.ts"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/janitor.ts",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/janitor.ts"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/kill.ts",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/kill.ts"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/lean/Extract.lean",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/lean/Extract.lean"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/lean/backends/lemma-chart.ts",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/lean/backends/lemma-chart.ts"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/lean/backends/mermaid.ts",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/lean/backends/mermaid.ts"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/lean/backends/proof-chart.ts",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/lean/backends/proof-chart.ts"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/lean/backends/report.ts",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/lean/backends/report.ts"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/lean/frontends/facts.ts",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/lean/frontends/facts.ts"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/lean/frontends/view.ts",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/lean/frontends/view.ts"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/lean/ir.ts",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/lean/ir.ts"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/lean/passes/attribute.ts",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/lean/passes/attribute.ts"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/lean/passes/blocks.ts",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/lean/passes/blocks.ts"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/lean/passes/budget.ts",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/lean/passes/budget.ts"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/lean/passes/check.ts",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/lean/passes/check.ts"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/lean/passes/contract.ts",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/lean/passes/contract.ts"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/lean/passes/fold.ts",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/lean/passes/fold.ts"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/lean/passes/inline.ts",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/lean/passes/inline.ts"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/lean/passes/mark.ts",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/lean/passes/mark.ts"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/lean/passes/reduce.ts",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/lean/passes/reduce.ts"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/lean/passes/trust.ts",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/lean/passes/trust.ts"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/lean/passes/view-lemmas.ts",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/lean/passes/view-lemmas.ts"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/lean/pipeline.ts",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/lean/pipeline.ts"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/lean/run.ts",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/lean/run.ts"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/lean/toolchain.ts",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/lean/toolchain.ts"
       ]
     },
     {
@@ -3523,6 +3707,468 @@
       "class": "copied",
       "local": [
         "plugins/swe/skills/statechart/scripts/test/labels.ts"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-attribute.test.ts",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-attribute.test.ts"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-cli.test.ts",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-cli.test.ts"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/BranchFold/BranchFold.lean",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/BranchFold/BranchFold.lean"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/BranchFold/expected.exit",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/BranchFold/expected.exit"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/BranchFold/facts.json",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/BranchFold/facts.json"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/BranchFold/lemmas.mmd",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/BranchFold/lemmas.mmd"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/BranchFold/proof.mmd",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/BranchFold/proof.mmd"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/BranchFold/report.md",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/BranchFold/report.md"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/Clean/Clean.lean",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/Clean/Clean.lean"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/Clean/expected.exit",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/Clean/expected.exit"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/Clean/facts.json",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/Clean/facts.json"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/Clean/lemmas.mmd",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/Clean/lemmas.mmd"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/Clean/proof.mmd",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/Clean/proof.mmd"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/Clean/report.md",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/Clean/report.md"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/CustomAxiom/CustomAxiom.lean",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/CustomAxiom/CustomAxiom.lean"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/CustomAxiom/expected.exit",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/CustomAxiom/expected.exit"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/CustomAxiom/facts.json",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/CustomAxiom/facts.json"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/CustomAxiom/lemmas.mmd",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/CustomAxiom/lemmas.mmd"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/CustomAxiom/proof.mmd",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/CustomAxiom/proof.mmd"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/CustomAxiom/report.md",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/CustomAxiom/report.md"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/EquationArms/EquationArms.lean",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/EquationArms/EquationArms.lean"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/EquationArms/expected.exit",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/EquationArms/expected.exit"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/EquationArms/facts.json",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/EquationArms/facts.json"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/EquationArms/lemmas.mmd",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/EquationArms/lemmas.mmd"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/EquationArms/proof.mmd",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/EquationArms/proof.mmd"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/EquationArms/report.md",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/EquationArms/report.md"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/ErrorTactic/ErrorTactic.lean",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/ErrorTactic/ErrorTactic.lean"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/ErrorTactic/expected.exit",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/ErrorTactic/expected.exit"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/ErrorTactic/facts.json",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/ErrorTactic/facts.json"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/ErrorTactic/lemmas.mmd",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/ErrorTactic/lemmas.mmd"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/ErrorTactic/proof.mmd",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/ErrorTactic/proof.mmd"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/ErrorTactic/report.md",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/ErrorTactic/report.md"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/InlineSubproof/InlineSubproof.lean",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/InlineSubproof/InlineSubproof.lean"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/InlineSubproof/expected.exit",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/InlineSubproof/expected.exit"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/InlineSubproof/facts.json",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/InlineSubproof/facts.json"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/InlineSubproof/lemmas.mmd",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/InlineSubproof/lemmas.mmd"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/InlineSubproof/proof.mmd",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/InlineSubproof/proof.mmd"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/InlineSubproof/report.md",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/InlineSubproof/report.md"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/Mutual/Mutual.lean",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/Mutual/Mutual.lean"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/Mutual/expected.exit",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/Mutual/expected.exit"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/Mutual/facts.json",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/Mutual/facts.json"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/Mutual/lemmas.mmd",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/Mutual/lemmas.mmd"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/Mutual/proof.mmd",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/Mutual/proof.mmd"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/Mutual/report.md",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/Mutual/report.md"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/NativeDecide/NativeDecide.lean",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/NativeDecide/NativeDecide.lean"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/NativeDecide/expected.exit",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/NativeDecide/expected.exit"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/NativeDecide/facts.json",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/NativeDecide/facts.json"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/NativeDecide/lemmas.mmd",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/NativeDecide/lemmas.mmd"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/NativeDecide/proof.mmd",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/NativeDecide/proof.mmd"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/NativeDecide/report.md",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/NativeDecide/report.md"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/TermMode/TermMode.lean",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/TermMode/TermMode.lean"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/TermMode/expected.exit",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/TermMode/expected.exit"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/TermMode/facts.json",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/TermMode/facts.json"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/TermMode/lemmas.mmd",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/TermMode/lemmas.mmd"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/TermMode/report.md",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/TermMode/report.md"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/WithSorry/WithSorry.lean",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/WithSorry/WithSorry.lean"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/WithSorry/expected.exit",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/WithSorry/expected.exit"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/WithSorry/facts.json",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/WithSorry/facts.json"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/WithSorry/lemmas.mmd",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/WithSorry/lemmas.mmd"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/WithSorry/proof.mmd",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/WithSorry/proof.mmd"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-corpus/WithSorry/report.md",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-corpus/WithSorry/report.md"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-deps.test.ts",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-deps.test.ts"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-live.test.ts",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-live.test.ts"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-render.test.ts",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-render.test.ts"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-steps.test.ts",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-steps.test.ts"
+      ]
+    },
+    {
+      "upstream": "skills/statechart/scripts/test/lean-view.test.ts",
+      "class": "copied",
+      "local": [
+        "plugins/swe/skills/statechart/scripts/test/lean-view.test.ts"
       ]
     },
     {
