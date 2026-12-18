@@ -1053,7 +1053,7 @@
       "requirement": "conditional",
       "scope": "root",
       "scorer": "recorded",
-      "source_text": "uni: Before you act on a new task of any kind, run `uni:go-deeper` on it, unless it is chat, a quick factual answer, a fully specified mechanical edit, or go-deeper already ran for it.",
+      "source_text": "uni: Before you act on a new learning, course, study, or tutoring task, run `uni:go-deeper` on it, unless it is chat, a quick factual answer, a fully specified mechanical edit, or go-deeper already ran for it.",
       "subject": "go-deeper"
     },
     {
@@ -3924,7 +3924,7 @@
           "1-check-and-choose",
           "2-fix-the-spec",
           "3-start-clean",
-          "4-run-the-builder",
+          "4-run-the-worker",
           "5-review-the-round",
           "6-close-gaps",
           "7-report"
@@ -8529,7 +8529,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "1-snapshot-and-audit: Record `df -h /`, then run `bash <plugin-root>/scripts/worktree_audit.sh [-b origin/<branch>] [repo-path]` ([worktree_audit.sh](../../../scripts/worktree_audit.sh)). Pass `-b` when PRs target a branch other than `origin/HEAD`. It reads paths from `git worktree list`, never hand-typed. Run it in the background, because the session scan is slow. (build-the-lever, encode-lessons-in-structure)",
+      "source_text": "1-snapshot-and-audit: Record `df -h /`, then run `bash <plugin-root>/scripts/worktree_audit.sh [-b origin/<branch>] [repo-path]` ([worktree_audit.sh](../../../scripts/worktree_audit.sh)). Pass `-b` when PRs target a branch other than `origin/HEAD`. It discovers worktree paths automatically, never hand-typed. Run it in the background, because the session scan is slow. (build-the-lever, encode-lessons-in-structure)",
       "subject": "clean-worktrees"
     },
     {
@@ -8554,7 +8554,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "1-snapshot-and-audit: Record `df -h /`, then run `bash <plugin-root>/scripts/worktree_audit.sh [-b origin/<branch>] [repo-path]` ([worktree_audit.sh](../../../scripts/worktree_audit.sh)). Pass `-b` when PRs target a branch other than `origin/HEAD`. It reads paths from `git worktree list`, never hand-typed. Run it in the background, because the session scan is slow. (build-the-lever, encode-lessons-in-structure)",
+      "source_text": "1-snapshot-and-audit: Record `df -h /`, then run `bash <plugin-root>/scripts/worktree_audit.sh [-b origin/<branch>] [repo-path]` ([worktree_audit.sh](../../../scripts/worktree_audit.sh)). Pass `-b` when PRs target a branch other than `origin/HEAD`. It discovers worktree paths automatically, never hand-typed. Run it in the background, because the session scan is slow. (build-the-lever, encode-lessons-in-structure)",
       "subject": "clean-worktrees"
     },
     {
@@ -10545,7 +10545,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "1-locate-prior-trail: Read the work's tracker issue and its comments first; with no tracker, read the pull request's comments, where the handoff posts its state. Then read the scratch decision log at `.agents/scratch/<branch-slug>/decisions.jsonl` when it exists. When the user names a prior note or file, read it too. Then find the prior session in Atuin threads when Atuin captures them: search once for each path that `git worktree list` prints (`atuin_threads_search` with `cwd` set to the path), and once with `cwd` set to the main checkout's parent folder and `limit` 20, keeping threads whose directory is the main checkout's path followed by `.` or `/`, which finds removed worktrees. Then read the hit with `atuin_threads_read`. When Atuin is not available or finds nothing, use a session transcript of this project only (Claude Code `~/.claude/projects/<project-slug>/*.jsonl`, Codex `~/.codex/sessions/`, or the recall skill's `transcripts.ts`), a cloud session, or a pushed branch. Never read transcripts of unrelated projects. Read the last messages, then scan back for the decision points. Parse a long transcript in a subagent and keep only the reduced timeline. (handoff, log-decisions, recall, guard-the-context-window)",
+      "source_text": "1-locate-prior-trail: Read the work's tracker issue and its comments first; with no tracker, read the pull request's comments, where the handoff posts its state. Then read the scratch decision log at `.agents/scratch/<branch-slug>/decisions.jsonl` when it exists. When the user names a prior note or file, read it too. Then find the prior session in Atuin threads when Atuin captures them: search once for each `items[].worktree.path` that `wt list --minimal --format json` prints (`atuin_threads_search` with `cwd` set to the path), and once with `cwd` set to the main checkout's parent folder and `limit` 20, keeping threads whose directory is the main checkout's path followed by `.` or `/`, which finds removed worktrees. Then read the hit with `atuin_threads_read`. When Atuin is not available or finds nothing, use a session transcript of this project only (Claude Code `~/.claude/projects/<project-slug>/*.jsonl`, Codex `~/.codex/sessions/`, or the recall skill's `transcripts.ts`), a cloud session, or a pushed branch. Never read transcripts of unrelated projects. Read the last messages, then scan back for the decision points. Parse a long transcript in a subagent and keep only the reduced timeline. (handoff, log-decisions, recall, guard-the-context-window)",
       "subject": "pick-up-session"
     },
     {
@@ -10570,7 +10570,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "1-locate-prior-trail: Read the work's tracker issue and its comments first; with no tracker, read the pull request's comments, where the handoff posts its state. Then read the scratch decision log at `.agents/scratch/<branch-slug>/decisions.jsonl` when it exists. When the user names a prior note or file, read it too. Then find the prior session in Atuin threads when Atuin captures them: search once for each path that `git worktree list` prints (`atuin_threads_search` with `cwd` set to the path), and once with `cwd` set to the main checkout's parent folder and `limit` 20, keeping threads whose directory is the main checkout's path followed by `.` or `/`, which finds removed worktrees. Then read the hit with `atuin_threads_read`. When Atuin is not available or finds nothing, use a session transcript of this project only (Claude Code `~/.claude/projects/<project-slug>/*.jsonl`, Codex `~/.codex/sessions/`, or the recall skill's `transcripts.ts`), a cloud session, or a pushed branch. Never read transcripts of unrelated projects. Read the last messages, then scan back for the decision points. Parse a long transcript in a subagent and keep only the reduced timeline. (handoff, log-decisions, recall, guard-the-context-window)",
+      "source_text": "1-locate-prior-trail: Read the work's tracker issue and its comments first; with no tracker, read the pull request's comments, where the handoff posts its state. Then read the scratch decision log at `.agents/scratch/<branch-slug>/decisions.jsonl` when it exists. When the user names a prior note or file, read it too. Then find the prior session in Atuin threads when Atuin captures them: search once for each `items[].worktree.path` that `wt list --minimal --format json` prints (`atuin_threads_search` with `cwd` set to the path), and once with `cwd` set to the main checkout's parent folder and `limit` 20, keeping threads whose directory is the main checkout's path followed by `.` or `/`, which finds removed worktrees. Then read the hit with `atuin_threads_read`. When Atuin is not available or finds nothing, use a session transcript of this project only (Claude Code `~/.claude/projects/<project-slug>/*.jsonl`, Codex `~/.codex/sessions/`, or the recall skill's `transcripts.ts`), a cloud session, or a pushed branch. Never read transcripts of unrelated projects. Read the last messages, then scan back for the decision points. Parse a long transcript in a subagent and keep only the reduced timeline. (handoff, log-decisions, recall, guard-the-context-window)",
       "subject": "pick-up-session"
     },
     {
@@ -10595,7 +10595,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "1-locate-prior-trail: Read the work's tracker issue and its comments first; with no tracker, read the pull request's comments, where the handoff posts its state. Then read the scratch decision log at `.agents/scratch/<branch-slug>/decisions.jsonl` when it exists. When the user names a prior note or file, read it too. Then find the prior session in Atuin threads when Atuin captures them: search once for each path that `git worktree list` prints (`atuin_threads_search` with `cwd` set to the path), and once with `cwd` set to the main checkout's parent folder and `limit` 20, keeping threads whose directory is the main checkout's path followed by `.` or `/`, which finds removed worktrees. Then read the hit with `atuin_threads_read`. When Atuin is not available or finds nothing, use a session transcript of this project only (Claude Code `~/.claude/projects/<project-slug>/*.jsonl`, Codex `~/.codex/sessions/`, or the recall skill's `transcripts.ts`), a cloud session, or a pushed branch. Never read transcripts of unrelated projects. Read the last messages, then scan back for the decision points. Parse a long transcript in a subagent and keep only the reduced timeline. (handoff, log-decisions, recall, guard-the-context-window)",
+      "source_text": "1-locate-prior-trail: Read the work's tracker issue and its comments first; with no tracker, read the pull request's comments, where the handoff posts its state. Then read the scratch decision log at `.agents/scratch/<branch-slug>/decisions.jsonl` when it exists. When the user names a prior note or file, read it too. Then find the prior session in Atuin threads when Atuin captures them: search once for each `items[].worktree.path` that `wt list --minimal --format json` prints (`atuin_threads_search` with `cwd` set to the path), and once with `cwd` set to the main checkout's parent folder and `limit` 20, keeping threads whose directory is the main checkout's path followed by `.` or `/`, which finds removed worktrees. Then read the hit with `atuin_threads_read`. When Atuin is not available or finds nothing, use a session transcript of this project only (Claude Code `~/.claude/projects/<project-slug>/*.jsonl`, Codex `~/.codex/sessions/`, or the recall skill's `transcripts.ts`), a cloud session, or a pushed branch. Never read transcripts of unrelated projects. Read the last messages, then scan back for the decision points. Parse a long transcript in a subagent and keep only the reduced timeline. (handoff, log-decisions, recall, guard-the-context-window)",
       "subject": "pick-up-session"
     },
     {
@@ -10620,7 +10620,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "1-locate-prior-trail: Read the work's tracker issue and its comments first; with no tracker, read the pull request's comments, where the handoff posts its state. Then read the scratch decision log at `.agents/scratch/<branch-slug>/decisions.jsonl` when it exists. When the user names a prior note or file, read it too. Then find the prior session in Atuin threads when Atuin captures them: search once for each path that `git worktree list` prints (`atuin_threads_search` with `cwd` set to the path), and once with `cwd` set to the main checkout's parent folder and `limit` 20, keeping threads whose directory is the main checkout's path followed by `.` or `/`, which finds removed worktrees. Then read the hit with `atuin_threads_read`. When Atuin is not available or finds nothing, use a session transcript of this project only (Claude Code `~/.claude/projects/<project-slug>/*.jsonl`, Codex `~/.codex/sessions/`, or the recall skill's `transcripts.ts`), a cloud session, or a pushed branch. Never read transcripts of unrelated projects. Read the last messages, then scan back for the decision points. Parse a long transcript in a subagent and keep only the reduced timeline. (handoff, log-decisions, recall, guard-the-context-window)",
+      "source_text": "1-locate-prior-trail: Read the work's tracker issue and its comments first; with no tracker, read the pull request's comments, where the handoff posts its state. Then read the scratch decision log at `.agents/scratch/<branch-slug>/decisions.jsonl` when it exists. When the user names a prior note or file, read it too. Then find the prior session in Atuin threads when Atuin captures them: search once for each `items[].worktree.path` that `wt list --minimal --format json` prints (`atuin_threads_search` with `cwd` set to the path), and once with `cwd` set to the main checkout's parent folder and `limit` 20, keeping threads whose directory is the main checkout's path followed by `.` or `/`, which finds removed worktrees. Then read the hit with `atuin_threads_read`. When Atuin is not available or finds nothing, use a session transcript of this project only (Claude Code `~/.claude/projects/<project-slug>/*.jsonl`, Codex `~/.codex/sessions/`, or the recall skill's `transcripts.ts`), a cloud session, or a pushed branch. Never read transcripts of unrelated projects. Read the last messages, then scan back for the decision points. Parse a long transcript in a subagent and keep only the reduced timeline. (handoff, log-decisions, recall, guard-the-context-window)",
       "subject": "pick-up-session"
     },
     {

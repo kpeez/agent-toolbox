@@ -123,7 +123,7 @@ test("line continuations are checked as one command", () => {
     assert.equal(retarget.status, 2, retarget.stderr);
     const inline = runHook("gh pr edit 12 \\\n  --body 'x'", repo);
     assert.equal(inline.status, 2, inline.stderr);
-    const valid = runHook(`gh pr create \\\n  --base main \\\n  --body-file ${basename(body)}`, repo);
+    const valid = runHook(`gh pr create \\\n  --draft \\\n  --base main \\\n  --body-file ${basename(body)}`, repo);
     assert.equal(valid.status, 0, valid.stderr);
   });
 });
@@ -169,7 +169,7 @@ test("linked worktree reads common dir gh-stack", () => {
 function hookOnSummary(root: string, summary: string): { status: number | null; stderr: string } {
   const body = renderValidBody(root);
   writeFileSync(body, readFileSync(body, "utf-8").replace("Each save rewrites the whole cache.", summary), "utf-8");
-  return runHook(`gh pr create --body-file ${basename(body)}`, root);
+  return runHook(`gh pr create --draft --body-file ${basename(body)}`, root);
 }
 
 test("allows non-requester capitalized verbs", () => {
@@ -278,7 +278,7 @@ test("render accepts Closes, Fixes, and Part of links, and the hook passes each"
       assert.ok(body !== null && errors.length === 0, errors.join("\n"));
       assert.ok(body.endsWith(`\n\n${link}\n`));
       writeFileSync(join(root, "linked.md"), body, "utf-8");
-      const res = runHook("gh pr create --body-file linked.md", root);
+      const res = runHook("gh pr create --draft --body-file linked.md", root);
       assert.equal(res.status, 0, res.stderr);
     }
     assert.ok(render(slots, "Resolves ABC-123").errors.length > 0);
@@ -478,7 +478,7 @@ test("landing hook requires a checked head, rejects deferred and unpinned stack 
       ["gh pr merge 12 --squash", "full current head SHA"],
       [`gh pr merge 12 --squash --match-head-commit ${"a".repeat(40)}`, "currently checked head"],
       [`gh pr merge 12 --auto --match-head-commit ${LIVE_HEAD}`, "eventual merge"],
-      ["gh stack merge 12 --yes --squash", "reviewed head SHAs"],
+      ["gh stack merge 12 --yes --squash", "merge-async"],
     ]) {
       const result = runHookWithEnv(cmd, root, env);
       assert.equal(result.status, 2, result.stderr);
@@ -540,5 +540,97 @@ test("a two-PR stack can retain a verdict after an unchanged rebase, but not aft
     const rejected = runHookWithEnv(`gh pr merge 12 --squash --match-head-commit ${changedHead}`, repo, changedEnv);
     assert.equal(rejected.status, 2);
     assert.match(rejected.stderr, /patch-id drifted/);
+  });
+});
+
+test("gh pr create and gh pr new require --draft or -d, while gh pr edit does not", () => {
+  withTemp((root) => {
+    const body = basename(renderValidBody(root));
+    for (const blocked of [
+      `gh pr create --body-file ${body}`,
+      `gh pr new --body-file ${body}`,
+      `gh pr create --draft=false --body-file ${body}`,
+      `gh pr create -t -d --body-file ${body}`,
+    ]) {
+      const res = runHook(blocked, root);
+      assert.equal(res.status, 2, `${blocked}: ${res.stderr}`);
+      assert.match(res.stderr, /Pass --draft/);
+    }
+    for (const allowed of [
+      `gh pr create --draft --body-file ${body}`,
+      `gh pr create -d --body-file ${body}`,
+      `gh pr new -dw -F ${body}`,
+      `gh pr edit 12 --body-file ${body}`,
+    ]) {
+      const res = runHook(allowed, root);
+      assert.equal(res.status, 0, `${allowed}: ${res.stderr}`);
+    }
+  });
+});
+
+test("expands simple VAR=path assignments for --body-file across commands and shells", () => {
+  withTemp((root) => {
+    const sub = join(root, "scratch", "pr");
+    mkdirSync(sub, { recursive: true });
+    renderValidBody(sub);
+    for (const cmd of [
+      'D=scratch/pr && gh pr create --draft --body-file "$D/body.md"',
+      'D=scratch && P="$D/pr" && gh pr create --draft --body-file "${P}/body.md"',
+      'export D=scratch/pr; gh pr edit 12 --body-file "$D/body.md"',
+      'D=scratch/pr bash -c \'gh pr create --draft --body-file "$D/body.md"\'',
+    ]) {
+      const res = runHook(cmd, root);
+      assert.equal(res.status, 0, `${cmd}: ${res.stderr}`);
+    }
+    const prefixOnly = runHook('D=scratch/pr gh pr create --draft --body-file "$D/body.md"', root);
+    assert.equal(prefixOnly.status, 2);
+  });
+});
+
+test("normalizes UTF-8 BOM and Unicode line separators in slots and rendered bodies", () => {
+  withTemp((root) => {
+    const slots = join(root, "slots");
+    mkdirSync(slots, { recursive: true });
+    writeFileSync(join(slots, "summary.md"), "\ufeffCache writes\u2028stay atomic\u2029on crash.\n", "utf-8");
+    writeFileSync(join(slots, "evidence.md"), "\ufeffBefore: 4 s.\u2028After: 0.2 s.\n", "utf-8");
+    writeFileSync(join(slots, "reversible.md"), "\ufeffyes\n", "utf-8");
+    writeFileSync(join(slots, "blast_radius.md"), "local\n", "utf-8");
+    const { body, errors } = render(slots, null);
+    assert.ok(body !== null && errors.length === 0, errors.join("\n"));
+    assert.ok(!/[\ufeff\u2028\u2029]/.test(body));
+    const bomBody = join(root, "bom-body.md");
+    writeFileSync(bomBody, `\ufeff${body}`, "utf-8");
+    const checked = spawnSync("node", [SCRIPT, "check", bomBody], { encoding: "utf-8" });
+    assert.equal(checked.status, 0, checked.stderr);
+    const hooked = runHook(`gh pr create --draft --body-file ${basename(bomBody)}`, root);
+    assert.equal(hooked.status, 0, hooked.stderr);
+  });
+});
+
+test("rejects private home and scratch paths in prose and fenced code blocks", () => {
+  withTemp((root) => {
+    const usersRoot = `/${"Users"}/alice`;
+    const homeRoot = `/${"home"}/alice`;
+    for (const leaked of [
+      `Verified in ${usersRoot}/code/repo/out.log.`,
+      `Verified in ${homeRoot}/repo/out.log.`,
+      "Saved draft at .agents/scratch/feat-a/body.md.",
+      `\`\`\`text\nPASS ${usersRoot}/code/repo\n\`\`\``,
+      "```text\nlog: .agents/scratch/feat-a/run.log\n```",
+    ]) {
+      const slots = join(root, "bad-slots");
+      mkdirSync(slots, { recursive: true });
+      writeFileSync(join(slots, "summary.md"), "Updates parser.\n", "utf-8");
+      writeFileSync(join(slots, "evidence.md"), `${leaked}\n`, "utf-8");
+      writeFileSync(join(slots, "reversible.md"), "yes\n", "utf-8");
+      writeFileSync(join(slots, "blast_radius.md"), "local\n", "utf-8");
+      const rendered = render(slots, null);
+      assert.equal(rendered.body, null, leaked);
+      assert.ok(rendered.errors.some((e) => e.includes("private local path")), rendered.errors.join("\n"));
+
+      const res = hookOnSummary(root, leaked);
+      assert.equal(res.status, 2, leaked);
+      assert.match(res.stderr, /private local path/);
+    }
   });
 });

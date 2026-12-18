@@ -53,14 +53,14 @@ export function demo(now: number): Demo {
       ],
     },
     {
-      id: 'demo-child', agentId: 'demo-child', parentAgentId: 'demo-impl', type: 'swe:explorer', name: 'ansi-scout',
+      id: 'demo-child', agentId: 'demo-child', parentAgentId: 'demo-impl', type: 'Explore', name: 'ansi-helper',
       description: 'Find how other mods strip ANSI codes', prompt: 'Look for helpers that remove escape sequences from command output.',
       model: 'claude-haiku-5-5', isBackground: false, status: 'running', startedAt: at(9 * MIN),
       toolCalls: 6, tokensIn: 22_400, tokensOut: 610,
       trace: [step('c1', 'Grep', 'Grep \\x1b\\[', 9.3 * MIN), step('c2', 'Read', 'Read text.ts', 11 * MIN, 'running')],
     },
     {
-      id: 'demo-review', agentId: 'demo-review', type: 'swe:reviewer', description: 'Review the timeline drawing for overflow',
+      id: 'demo-review', agentId: 'demo-review', type: 'general-purpose', description: 'Review the timeline drawing for overflow',
       prompt: 'Review `timelineSvg` for spans that overflow the plot and for labels that collide at narrow widths.',
       model: 'claude-opus-5-5', isBackground: true, status: 'failed', startedAt: at(3.8 * MIN), endedAt: at(4.9 * MIN),
       toolCalls: 4, tokensIn: 30_100, tokensOut: 420,

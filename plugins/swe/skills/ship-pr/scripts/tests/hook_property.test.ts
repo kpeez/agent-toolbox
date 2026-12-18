@@ -18,7 +18,10 @@ function violatesSimplifiedRuleForGeneratedCalls(argv: string[]): boolean {
     if (rest.some((a) => a === "--fill" || a.startsWith("--body=") || a === "--body" || /^-b/.test(a))) return true;
     const i = rest.indexOf("--body-file");
     if (i < 0) return action !== "edit";
-    return rest[i + 1] !== "body.md";
+    const file = rest[i + 1] ?? "";
+    if (file !== "body.md" && file !== "./body.md") return true;
+    if ((action === "create" || action === "new") && !rest.includes("--draft") && !rest.includes("-d")) return true;
+    return false;
   }
   if (group === "api" && /\/pulls(\/\d+)?$/.test(action)) {
     // Fields without -X make a POST, which creates a PR.
@@ -56,7 +59,9 @@ function generator(seed: number, binDir: string): () => string {
     "gh pr create --fill",
     "gh pr create",
     "gh pr create --body-file body.md",
-    "gh pr create --body-file missing.md",
+    "gh pr create --draft --body-file body.md",
+    "gh pr create -d --body-file body.md",
+    "gh pr create --draft --body-file missing.md",
     "gh pr edit 12 --body-file body.md",
     "gh pr edit 12 --title t",
     "gh pr view 12",
@@ -148,6 +153,8 @@ const REGRESSIONS = [
   '"g"h pr create --body x',
   "g\\h pr create --body x",
   "g\\\nh pr create --body x",
+  'D=. && gh pr create --draft --body-file "$D/body.md"',
+  'D=. && gh pr create --body-file "$D/body.md"',
 ];
 
 function run(cmd: string, args: string[], options: { cwd: string; env?: NodeJS.ProcessEnv; input?: string }) {
@@ -183,6 +190,7 @@ function otherShellCorpus(shell: "nu" | "fish"): string[] {
     "gh pr edit 12 --body x",
     "gh pr create --fill",
     "gh pr create --body-file body.md",
+    "gh pr create --draft --body-file body.md",
     "gh pr edit 12 --title t",
     "gh api repos/o/r/pulls -f title=t",
     "gh api repos/o/r/pulls/12 -X PATCH -f state=closed",

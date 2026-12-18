@@ -164,7 +164,7 @@ Every read can also happen through Bash (`cat`, `sed`). The scorer records a Bas
 | playbook `diagnose-runtime` | 1-capture-live-signal, 2-reduce-to-smoking-gun, 3-prove-mechanism, 4-map-to-source, 5-note-throughput | 1 | 0 |
 | playbook `diagnose-trace` | 1-identify-format, 2-make-it-queryable, 3-narrow-to-cause, 4-attribute-to-source, 5-confirm-with-pair, 6-note-throughput | 2 | 0 |
 | playbook `evaluate-agent-change` | 1-frame-variant, 2-preregister-criteria, 3-freeze-configuration, 4-sanitize-environments, 5-blind-the-candidate, 6-run-all-arms, 7-blind-the-judge, 8-verify-chain-from-transcripts, 9-read-every-output, 10-report-with-spread | 1 | 0 |
-| skill `external-agents` | questions: 1-check-the-harness, 2-choose-models, 3-frame-the-questions, 4-write-the-briefs, 5-run-the-workers, 6-verify-the-answers, 7-check-for-changes-and-clean-up, 8-report; delegate: 1-check-and-choose, 2-fix-the-spec, 3-start-clean, 4-run-the-builder, 5-review-the-round, 6-close-gaps, 7-report | 1 | 0 |
+| skill `external-agents` | questions: 1-check-the-harness, 2-choose-models, 3-frame-the-questions, 4-write-the-briefs, 5-run-the-workers, 6-verify-the-answers, 7-check-for-changes-and-clean-up, 8-report; delegate: 1-check-and-choose, 2-fix-the-spec, 3-start-clean, 4-run-the-worker, 5-review-the-round, 6-close-gaps, 7-report | 1 | 0 |
 | skill `figure-it-out` | 1-read-principles, 2-frame-the-run, 3-design-the-playbook, 4-run-the-loop, 5-keep-the-audit-trail, 6-verify-and-hand-back | 1 | 0 |
 | playbook `fix-bug` | 1-reproduce-failure, 2-binary-search-cause, 3-confirm-mechanism, 4-sweep-for-pattern, 5-plan-fix, 6-decide-regression-test, 7-commit-failing-repro, 8-apply-smallest-fix, 9-verify-original-repro, 10-encode-bug-class, 11-check-blast-radius, 12-clean-the-diff, 13-update-obsolete-docs, 14-publish-draft-pr | 4 | 0 |
 | skill `handoff` | 1-find-the-record, 2-update-the-issue, 3-close-the-log, 4-seed-the-next-session | 1 | 0 |
@@ -725,7 +725,7 @@ Every read can also happen through Bash (`cat`, `sed`). The scorer records a Bas
 | swe | go-deeper | recorded | swe: Before you act on a new task of any kind, run `swe:go-deeper` on it, unless it is chat, a quick factual answer, a fully specified mechanical edit, or go-deeper already ran for it. |
 | swe | swe-mode | recorded | Before you act on a new software task, load the `swe:swe-mode` skill and follow the playbook or skill it routes to. |
 | swe | writing | recorded | Write replies to the user and agent-facing text in ASD-STE100 Simplified Technical English (the `writing` skill). |
-| uni | go-deeper | recorded | uni: Before you act on a new task of any kind, run `uni:go-deeper` on it, unless it is chat, a quick factual answer, a fully specified mechanical edit, or go-deeper already ran for it. |
+| uni | go-deeper | recorded | uni: Before you act on a new learning, course, study, or tutoring task, run `uni:go-deeper` on it, unless it is chat, a quick factual answer, a fully specified mechanical edit, or go-deeper already ran for it. |
 
 ## Hidden skills that nothing reaches
 

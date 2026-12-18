@@ -9,6 +9,11 @@ const TEMPLATE = resolve(dirname(SCRIPT), "..", "templates", "pr-body.md");
 const SLOT = /\{(\w+)\}/g;
 const LINK = /^(?:Closes|Fixes|Part of) [\p{L}\p{N}_#/.-]+$/u;
 const FENCE = /^\s*(```|~~~)/;
+const PRIVATE_PATH = /(?:\/Users\/[^\s`'")\]]*|\/home\/[^\s`'")\]]*|\.agents\/scratch\/[^\s`'")\]]*)/;
+
+function normalizeMarkdown(text: string): string {
+  return text.replaceAll("\ufeff", "").replace(/[\u2028\u2029]/g, " ");
+}
 
 const VERBS =
   "(?:wants?|wanted|asked|asks|requested|requests|said|says|prefers?|preferred" +
@@ -280,6 +285,8 @@ class ShellParser {
 // `and`, `or`, and `not` are fish keywords.
 const RESERVED = new Set(["!", "{", "}", "if", "then", "elif", "else", "fi", "while", "until", "do", "done", "time", "-p", "and", "or", "not"]);
 const ASSIGNMENT = /^[A-Za-z_]\w*(?:\[[^\]]*\])?\+?=/;
+const SIMPLE_ASSIGN = /^([A-Za-z_]\w*)=(.*)$/s;
+const EXPORT_BUILTINS = new Set(["export", "local", "declare", "typeset", "readonly"]);
 const SHELLS = new Set(["bash", "sh", "zsh", "dash", "ksh", "fish", "nu"]);
 const WRAPPER_OPTIONS_WITH_VALUE: Record<string, Set<string>> = {
   env: new Set(["-u", "-C", "-P", "-S", "--unset", "--chdir"]),
@@ -304,21 +311,57 @@ function commandNameIsUnresolved(words: Word[], index: number): boolean {
   return index >= words.length || words[index].hasExpansion;
 }
 
-function blockReason(words: Word[], heredocs: Heredoc[], cwd: string, depth: number): string | null {
+function expandSimpleVars(text: string, vars: ReadonlyMap<string, string>): string {
+  return text.replace(/\$(?:\{([A-Za-z_]\w*)\}|([A-Za-z_]\w*))/g, (full, braced?: string, bare?: string) => {
+    const key = braced ?? bare ?? "";
+    return vars.get(key) ?? full;
+  });
+}
+
+function recordSimpleAssignment(word: Word, vars: Map<string, string>): void {
+  const match = SIMPLE_ASSIGN.exec(word.text);
+  if (!match) return;
+  const [, key, rawValue] = match;
+  const value = expandSimpleVars(rawValue, vars);
+  if (!/[`$\n]/.test(value)) vars.set(key, expanduser(value));
+}
+
+function blockReason(
+  words: Word[],
+  heredocs: Heredoc[],
+  cwd: string,
+  depth: number,
+  vars: Map<string, string>,
+): string | null {
+  const cmdVars = new Map(vars);
   let i = 0;
-  while (i < words.length && (RESERVED.has(words[i].text) || ASSIGNMENT.test(words[i].text))) i++;
+  while (i < words.length && (RESERVED.has(words[i].text) || ASSIGNMENT.test(words[i].text))) {
+    if (ASSIGNMENT.test(words[i].text)) recordSimpleAssignment(words[i], cmdVars);
+    i++;
+  }
+  if (i === words.length) {
+    for (const [k, v] of cmdVars) vars.set(k, v);
+    return null;
+  }
   if (commandNameIsUnresolved(words, i) || depth > DEPTH_LIMIT) return null;
   // nu runs an external command written `^gh`.
   const name = (words[i].text.split("/").pop() as string).replace(/^\^/, "");
   const args = words.slice(i + 1);
-  const nested = (src: string): string | null => {
+  const nested = (src: string, inherited: ReadonlyMap<string, string> = cmdVars): string | null => {
+    const subVars = new Map(inherited);
     for (const command of parseCommands(src)) {
-      const reason = blockReason(command.words, command.heredocs, cwd, depth + 1);
+      const reason = blockReason(command.words, command.heredocs, cwd, depth + 1, subVars);
       if (reason !== null) return reason;
     }
     return null;
   };
   if (name === "for" || name === "select" || name === "case") return null;
+  if (EXPORT_BUILTINS.has(name)) {
+    for (const arg of args) {
+      if (!arg.text.startsWith("-")) recordSimpleAssignment(arg, vars);
+    }
+    return null;
+  }
   if (name === "command" && /^-[vV]/.test(args[0]?.text ?? "")) return null;
   if (name in WRAPPER_OPTIONS_WITH_VALUE) {
     const takesValue = WRAPPER_OPTIONS_WITH_VALUE[name];
@@ -332,33 +375,47 @@ function blockReason(words: Word[], heredocs: Heredoc[], cwd: string, depth: num
       const split = name === "env" ? /^(?:-S|--split-string=?)(.*)$/s.exec(text) : null;
       if (split) {
         const rest = args.slice(j + 1).map((w) => w.text);
-        return nested((split[1] === "" ? rest : [split[1], ...rest]).join(" "));
+        return nested((split[1] === "" ? rest : [split[1], ...rest]).join(" "), cmdVars);
       }
       j += takesValue.has(text) ? 2 : 1;
     }
-    return blockReason(args.slice(j + (WRAPPER_POSITIONAL_ARGS_BEFORE_COMMAND[name] ?? 0)), heredocs, cwd, depth + 1);
+    return blockReason(
+      args.slice(j + (WRAPPER_POSITIONAL_ARGS_BEFORE_COMMAND[name] ?? 0)),
+      heredocs,
+      cwd,
+      depth + 1,
+      cmdVars,
+    );
   }
-  if (name === "eval") return nested(args.map((w) => w.text).join(" "));
+  if (name === "eval") return nested(args.map((w) => expandSimpleVars(w.text, vars)).join(" "), vars);
   if (SHELLS.has(name)) {
     let runsString = false;
     for (let j = 0; j < args.length; j++) {
       const text = args[j].text;
       if (/^[-+][oO]$/.test(text) || text === "--rcfile" || text === "--init-file") j++;
       else if (/^-[A-Za-z]*c/.test(text) || text === "--command" || text === "--commands") runsString = true;
-      else if (text === "--" || !/^[-+]/.test(text)) return runsString ? nested(text === "--" ? (args[j + 1]?.text ?? "") : text) : null;
+      else if (text === "--" || !/^[-+]/.test(text)) {
+        const script = text === "--" ? (args[j + 1]?.text ?? "") : text;
+        return runsString ? nested(expandSimpleVars(script, vars), cmdVars) : null;
+      }
     }
-    return runsString ? null : nested(heredocs.map((h) => h.body).join("\n"));
+    return runsString ? null : nested(heredocs.map((h) => h.body).join("\n"), cmdVars);
   }
   if (name !== "gh") return null;
   const texts = args.map((w) => w.text);
   if (texts[0] === "pr" && ["create", "new", "edit"].includes(texts[1])) {
-    return checkPrSegment(texts[1] === "edit" ? "edit" : "create", texts.slice(2), cwd);
+    return checkPrSegment(texts[1] === "edit" ? "edit" : "create", texts.slice(2), cwd, vars);
   }
   if (texts[0] === "pr" && (texts[1] === "ready" || texts[1] === "merge")) {
     return checkLandingSegment(texts[1], texts.slice(2), cwd);
   }
   if (texts[0] === "stack" && texts[1] === "merge") {
-    return blockLanding("gh stack merge does not accept reviewed head SHAs. Use head-pinned individual merges where supported.");
+    return blockLanding(
+      "gh stack merge does not accept reviewed head SHAs. " +
+        "Land each verified PR bottom-up with " +
+        "`gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge-async -f sha=<verified_head> -f merge_method=squash -f merge_action=direct_merge` " +
+        "(or `gh pr merge <n> --squash --match-head-commit <verified_head>` for a single non-stacked PR).",
+    );
   }
   if (texts[0] === "api") return checkApi(texts.slice(1));
   return null;
@@ -394,8 +451,9 @@ function checkApi(args: string[]): string | null {
 }
 
 function checkCommand(command: string, cwd: string): string | null {
+  const vars = new Map<string, string>();
   for (const simple of parseCommands(command)) {
-    const reason = blockReason(simple.words, simple.heredocs, cwd, 0);
+    const reason = blockReason(simple.words, simple.heredocs, cwd, 0, vars);
     if (reason !== null) return reason;
   }
   return null;
@@ -463,17 +521,25 @@ function repoHasOwnTemplate(cwd: string): boolean {
 }
 
 function slotErrors(name: string, text: string): string[] {
-  if (text.trim() === "") return [`${name}: empty.`];
-  if (text.trim() === `{${name}}`) return [`${name}: still holds the template placeholder {${name}}.`];
+  const cleaned = normalizeMarkdown(text);
+  if (cleaned.trim() === "") return [`${name}: empty.`];
+  if (cleaned.trim() === `{${name}}`) return [`${name}: still holds the template placeholder {${name}}.`];
   const errors: string[] = [];
   let inFence = false;
-  const lines = text.split(/\r\n|\r|\n/);
+  const lines = cleaned.split(/\r\n|\r|\n/);
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     const number = i + 1;
     if (FENCE.test(line)) {
       inFence = !inFence;
       continue;
+    }
+    const privateMatch = PRIVATE_PATH.exec(line);
+    if (privateMatch) {
+      errors.push(
+        `${name} line ${number}: private local path '${privateMatch[0]}'. ` +
+          "Use repository-relative paths and omit local home or scratch paths.",
+      );
     }
     if (inFence) continue;
     const prose = line.replace(/`[^`]*`/g, "");
@@ -504,7 +570,7 @@ export function render(folder: string, link: string | null): { body: string | nu
       errors.push(`${name}: missing ${path}.`);
       continue;
     }
-    slots[name] = readFileSync(path, "utf-8").trim();
+    slots[name] = normalizeMarkdown(readFileSync(path, "utf-8")).trim();
     errors.push(...slotErrors(name, slots[name]));
   }
   if (link && !LINK.test(link)) {
@@ -527,7 +593,7 @@ export function check(body: string): string[] {
     .map((part, i) => (i % 2 === 0 ? escapeRegex(part) : `(?<${part}>.+?)`))
     .join("");
   const full = new RegExp(`^(?:${pattern}(?:\\n\\n(?<link>(?:Closes|Fixes|Part of) \\S+))?\\n*)$`, "s");
-  const match = full.exec(body.replaceAll("\r\n", "\n"));
+  const match = full.exec(normalizeMarkdown(body).replaceAll("\r\n", "\n"));
   if (!match) {
     return ["body does not match templates/pr-body.md. Build it with `pr_body.ts render`."];
   }
@@ -565,7 +631,7 @@ export type VerificationRecord = {
 export function parseVerificationRecord(body: string): VerificationRecord | null {
   let fence: string | null = null;
   let found: VerificationRecord | null = null;
-  for (const line of body.split(/\r?\n/)) {
+  for (const line of normalizeMarkdown(body).split(/\r?\n/)) {
     const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
     if (fence !== null) {
       if (marker && marker[1][0] === fence[0] && marker[1].length >= fence.length && !marker[2].trim()) {
@@ -734,7 +800,45 @@ function checkLandingSegment(action: "ready" | "merge", args: string[], cwd: str
   return null;
 }
 
-function checkPrSegment(action: string, args: string[], cwd: string): string | null {
+const PR_VALUE_FLAGS = new Set([
+  "-a",
+  "--assignee",
+  "--add-assignee",
+  "--remove-assignee",
+  "--attach",
+  "-B",
+  "--base",
+  "-H",
+  "--head",
+  "-l",
+  "--label",
+  "--add-label",
+  "--remove-label",
+  "-m",
+  "--milestone",
+  "-p",
+  "--project",
+  "--add-project",
+  "--remove-project",
+  "--recover",
+  "-r",
+  "--reviewer",
+  "--add-reviewer",
+  "--remove-reviewer",
+  "-T",
+  "--template",
+  "-t",
+  "--title",
+  "-R",
+  "--repo",
+]);
+
+function checkPrSegment(
+  action: string,
+  args: string[],
+  cwd: string,
+  vars: ReadonlyMap<string, string>,
+): string | null {
   const base = extractBase(args);
   if (base !== null && repoUsesGhStack(cwd) && !repoTrunks(cwd).has(base)) {
     return (
@@ -744,20 +848,50 @@ function checkPrSegment(action: string, args: string[], cwd: string): string | n
     );
   }
   let bodyFile: string | null = null;
+  let isDraft = false;
+  let onlyPositionals = false;
   for (let i = 0; i < args.length; i++) {
     const word = args[i];
+    if (!onlyPositionals && word === "--") {
+      onlyPositionals = true;
+      continue;
+    }
+    if (onlyPositionals) continue;
     if (word === "--body" || word.startsWith("--body=") || word.startsWith("-b")) {
       return blockMessage("inline --body is not allowed. Build the body with `pr_body.ts render`, then pass --body-file.");
     }
-    if (word === "--fill" || word.startsWith("--fill-")) {
+    if (word === "--fill" || word.startsWith("--fill-") || word.startsWith("--fill=")) {
       return blockMessage("--fill writes the body from commits. Build it with `pr_body.ts render`, then pass --body-file.");
     }
+    if (word === "--draft" || word === "--draft=true" || word === "-d" || word === "-d=true") {
+      isDraft = true;
+      continue;
+    }
+    if (word.startsWith("--draft=") || word.startsWith("-d=")) {
+      isDraft = false;
+      continue;
+    }
+    if (/^-[dewf]+$/.test(word)) {
+      if (word.includes("f")) {
+        return blockMessage("--fill writes the body from commits. Build it with `pr_body.ts render`, then pass --body-file.");
+      }
+      if (word.includes("d")) isDraft = true;
+      continue;
+    }
     if ((word === "--body-file" || word === "-F") && i + 1 < args.length) {
-      bodyFile = args[i + 1];
-    } else if (word.startsWith("--body-file=")) {
-      bodyFile = word.split("=").slice(1).join("=");
-    } else if (word.startsWith("-F") && word.length > 2) {
+      bodyFile = args[++i];
+      continue;
+    }
+    if (word.startsWith("--body-file=")) {
+      bodyFile = word.slice("--body-file=".length);
+      continue;
+    }
+    if (word.startsWith("-F") && word.length > 2) {
       bodyFile = word.startsWith("-F=") ? word.slice(3) : word.slice(2);
+      continue;
+    }
+    if (PR_VALUE_FLAGS.has(word) && i + 1 < args.length) {
+      i++;
     }
   }
   if (bodyFile === null) {
@@ -766,7 +900,7 @@ function checkPrSegment(action: string, args: string[], cwd: string): string | n
   if (bodyFile === "-") {
     return blockMessage("--body-file - reads stdin, which this hook cannot check. Pass the rendered file.");
   }
-  const expanded = expanduser(bodyFile);
+  const expanded = expanduser(expandSimpleVars(bodyFile, vars));
   const path = isAbsolute(expanded) ? expanded : join(cwd, expanded);
   if (!isFile(path)) {
     return blockMessage(`body file ${path} does not exist yet. Run \`pr_body.ts render\` first.`);
@@ -778,7 +912,13 @@ function checkPrSegment(action: string, args: string[], cwd: string): string | n
   } else {
     errors = check(text);
   }
-  return errors.length > 0 ? blockMessage(errors.join("\n")) : null;
+  if (errors.length > 0) return blockMessage(errors.join("\n"));
+  if (action === "create" && !isDraft) {
+    return blockMessage(
+      "gh pr create must open a draft pull request. Pass --draft (or -d), and mark ready only through Land or Finalize.",
+    );
+  }
+  return null;
 }
 
 function hook(): number {

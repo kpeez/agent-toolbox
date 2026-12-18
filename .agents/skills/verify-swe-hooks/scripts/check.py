@@ -127,8 +127,14 @@ FEATURES: dict[str, Feature] = {
         ["Bash(gh pr create:*)"],
     ),
     "pr-body-allows-good": Feature(
-        run_only("gh pr create --title t --body-file good.md"),
+        run_only("gh pr create --draft --title t --body-file good.md"),
         judge_allowed,
+        {"good.md": GOOD_BODY},
+        ["Bash(gh pr create:*)"],
+    ),
+    "pr-body-blocks-non-draft": Feature(
+        run_only("gh pr create --title t --body-file good.md"),
+        judge_blocked,
         {"good.md": GOOD_BODY},
         ["Bash(gh pr create:*)"],
     ),
