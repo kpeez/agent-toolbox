@@ -666,6 +666,69 @@ test("honors POSIX quoting, escapes, export scope, unset, env, subshells, eval, 
   });
 });
 
+test("isolates pipeline stages, background lists, shell functions, and variable-mutating builtins", () => {
+  withTemp((root) => {
+    const goodDir = join(root, "good");
+    mkdirSync(goodDir, { recursive: true });
+    renderValidBody(goodDir);
+    const gateEnv = process.env as Record<string, string>;
+
+    for (const blocked of [
+      'D=good | gh pr create --draft --body-file "$D/body.md"',
+      'D=good |& gh pr create --draft --body-file "$D/body.md"',
+      '{ D=good; } | { cat >/dev/null; gh pr create --draft --body-file "$D/body.md"; }',
+      'if true; then D=good; fi | gh pr create --draft --body-file "$D/body.md"',
+      'D=missing; D=good | true; gh pr create --draft --body-file "$D/body.md"',
+      'D=good && true & wait; gh pr create --draft --body-file "$D/body.md"',
+      'f() { D=good; }; gh pr create --draft --body-file "$D/body.md"',
+      'function f { D=good; }; gh pr create --draft --body-file "$D/body.md"',
+      'function f() { D=good; }; gh pr create --draft --body-file "$D/body.md"',
+      'f() { gh pr create --body x; }',
+      'D=good; f() { gh pr create --draft --body-file "$D/body.md"; }; D=missing; f',
+      'D=good; f() { D=missing; }; f; gh pr create --draft --body-file "$D/body.md"',
+      'D=good; f() { declare -g D=missing; }; f; gh pr create --draft --body-file "$D/body.md"',
+      'D=good; read -r D <<< missing; gh pr create --draft --body-file "$D/body.md"',
+      'D=good; read -ra D <<< missing; gh pr create --draft --body-file "$D/body.md"',
+      'REPLY=good; read -r <<< missing; gh pr create --draft --body-file "$REPLY/body.md"',
+      'D=good; printf -v D missing; gh pr create --draft --body-file "$D/body.md"',
+      'D=good; builtin printf -v D missing; gh pr create --draft --body-file "$D/body.md"',
+      'D=good; command unset D; gh pr create --draft --body-file "$D/body.md"',
+      'D=good; mapfile -t D <<< missing; gh pr create --draft --body-file "$D/body.md"',
+      'D=good; readarray -n 1 -t D <<< missing; gh pr create --draft --body-file "$D/body.md"',
+      'MAPFILE=good; mapfile -t <<< missing; gh pr create --draft --body-file "$MAPFILE/body.md"',
+      'D=good; OPTIND=1; getopts "a:" D -a missing; gh pr create --draft --body-file "$D/body.md"',
+      'D=good; (( D = 0 )); gh pr create --draft --body-file "$D/body.md"',
+      'D=good; echo $(( D = 0 )); gh pr create --draft --body-file "$D/body.md"',
+      'D=good; let "D = 0"; gh pr create --draft --body-file "$D/body.md"',
+      'D=good; D=(missing); gh pr create --draft --body-file "$D/body.md"',
+      'D=good; . ./setup.sh; gh pr create --draft --body-file "$D/body.md"',
+      'D=good; source ./setup.sh; gh pr create --draft --body-file "$D/body.md"',
+      'source ./setup.sh; gh pr create --draft --body-file "$D/body.md"',
+      'coproc { D=good; }; gh pr create --draft --body-file "$D/body.md"',
+      'for D in {good,missing}; do gh pr create --draft --body-file "$D/body.md"; done',
+      'for D in g*; do gh pr create --draft --body-file "$D/body.md"; done',
+      'D=good; declare -n R=D; R=missing; gh pr create --draft --body-file "$D/body.md"',
+    ]) {
+      const res = runHookWithEnv(blocked, root, gateEnv);
+      assert.equal(res.status, 2, `expected block for ${blocked}`);
+    }
+
+    for (const allowed of [
+      '{ D=good; gh pr create --draft --body-file "$D/body.md"; } | cat',
+      'D=good; true & wait; gh pr create --draft --body-file "$D/body.md"',
+      'D=good; f() { D=missing; }; gh pr create --draft --body-file "$D/body.md"',
+      'D=good; f() { local D=missing; }; f; gh pr create --draft --body-file "$D/body.md"',
+      'D=good; f() { declare D=missing; }; f; gh pr create --draft --body-file "$D/body.md"',
+      'D=good; f() { ( D=missing ); }; f; gh pr create --draft --body-file "$D/body.md"',
+      'set -a; D=good; bash -c \'gh pr create --draft --body-file "$D/body.md"\'',
+      'source ./setup.sh; D=good; gh pr create --draft --body-file "$D/body.md"',
+    ]) {
+      const res = runHookWithEnv(allowed, root, gateEnv);
+      assert.equal(res.status, 0, `${allowed}: ${res.stderr}`);
+    }
+  });
+});
+
 test("normalizes UTF-8 BOM and Unicode line separators in slots and rendered bodies", () => {
   withTemp((root) => {
     const slots = join(root, "slots");
