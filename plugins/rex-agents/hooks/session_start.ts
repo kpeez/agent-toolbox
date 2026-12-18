@@ -1,17 +1,8 @@
-import { readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isMain } from "../scripts/is_main.ts";
 
-const SKILL = resolve(dirname(fileURLToPath(import.meta.url)), "..", "skills", "using-rex");
-
-function stripFrontmatter(text: string): string {
-  if (text.startsWith("---\n")) {
-    const end = text.indexOf("\n---\n", 4);
-    if (end !== -1) return text.slice(end + 5).replace(/^\n+/, "");
-  }
-  return text;
-}
+const SKILL = resolve(dirname(fileURLToPath(import.meta.url)), "..", "skills", "using-rex", "SKILL.md");
 
 function isHeadless(): boolean {
   return process.env.CLAUDE_CODE_ENTRYPOINT === "sdk-cli";
@@ -19,8 +10,10 @@ function isHeadless(): boolean {
 
 function main(): number {
   if (!process.env.REX_SESSION || isHeadless()) return 0;
-  console.log(`Skill folder: ${SKILL}\n`);
-  console.log(stripFrontmatter(readFileSync(join(SKILL, "SKILL.md"), "utf8")));
+  console.log(
+    "rex-agents: Session runs in Rex. In auto or bypassPermissions mode, background Bash calls (>1.5 s) open a floating Rex pane automatically, so open no pane for them.\n" +
+      `Before you open, watch, label, or wait on a Rex pane, start a multi-minute or remote job, or move a session, load rex-agents:using-rex (${SKILL}). To drive another agent session in a pane, load rex-agents:drive-agent.`,
+  );
   return 0;
 }
 

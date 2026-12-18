@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,7 +17,6 @@ for (const [k, v] of Object.entries(process.env)) {
 }
 
 const locate = (rt: string): string => spawnSync("sh", ["-c", 'command -v "$0"', rt], { encoding: "utf8" }).stdout.trim();
-const flagsFor = (rt: string): string[] => (basename(rt) === "node" ? ["--disable-warning=ExperimentalWarning"] : []);
 
 function event(
   command = "make test",
@@ -59,9 +58,11 @@ function runHook(
   rt = process.execPath,
   path = sb.path,
 ): Record<string, unknown> | null {
-  const r = spawnSync(rt, [...flagsFor(rt), join(HOOKS, "mirror_hook.ts")], {
+  const rtDir = mkdtempSync(join(sb.tmp, "rt-"));
+  symlinkSync(rt, join(rtDir, basename(rt)));
+  const r = spawnSync("sh", [join(HOOKS, "mirror-gate.sh")], {
     input: JSON.stringify(e),
-    env: { ...NO_REX, PATH: path, ...env },
+    env: { ...NO_REX, PATH: `${rtDir}:${path}`, ...env },
     encoding: "utf8",
     timeout: 30_000,
   });
@@ -351,6 +352,7 @@ for (const [rt, withTimeout] of [["bun", true], ["node", false]] as Array<[strin
 
 test("node runs session_start.ts", () => {
   const hook = join(HOOKS, "session_start.ts");
+  const skillPath = join(PLUGIN, "skills", "using-rex", "SKILL.md");
   const r = spawnSync("node", [hook], {
     input: "{}",
     env: { ...NO_REX, REX_SESSION: "session:x" },
@@ -358,9 +360,11 @@ test("node runs session_start.ts", () => {
     timeout: 30_000,
   });
   assert.equal(r.status, 0);
-  assert.ok(r.stdout.startsWith("Skill folder: "));
-  assert.ok(r.stdout.includes("# Using the Rex terminal"));
-  assert.ok(!r.stdout.includes("---\nname: using-rex"));
+  const lines = r.stdout.trimEnd().split("\n");
+  assert.equal(lines.length, 2, r.stdout);
+  assert.ok(lines[0].startsWith("rex-agents: Session runs in Rex."));
+  assert.ok(lines[1].includes(`rex-agents:using-rex (${skillPath})`));
+  assert.ok(lines[1].includes("rex-agents:drive-agent"));
   const outside = spawnSync("node", [hook], { input: "{}", env: NO_REX, encoding: "utf8", timeout: 30_000 });
   assert.equal(outside.status, 0);
   assert.equal(outside.stdout, "");
@@ -372,6 +376,34 @@ test("node runs session_start.ts", () => {
   });
   assert.equal(sdk.status, 0);
   assert.equal(sdk.stdout, "");
+});
+
+test("mirror-gate.sh starts no runtime on foreground Bash calls or outside Rex", () => {
+  const gate = join(HOOKS, "mirror-gate.sh");
+  const noRuntimeEnv = { ...NO_REX, PATH: "/usr/bin:/bin" };
+  for (const [payload, env] of [
+    [event("make test", false), { ...noRuntimeEnv, REX_SESSION: "session:x" }],
+    [event("make test", null), { ...noRuntimeEnv, REX_SESSION: "session:x" }],
+    [event("make test", true), noRuntimeEnv],
+  ] as const) {
+    const r = spawnSync("sh", [gate], {
+      input: JSON.stringify(payload),
+      env,
+      encoding: "utf8",
+      timeout: 10_000,
+    });
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(r.stdout, "");
+    assert.equal(r.stderr, "");
+  }
+  const matched = spawnSync("sh", [gate], {
+    input: JSON.stringify(event("make test", true)),
+    env: { ...noRuntimeEnv, REX_SESSION: "session:x" },
+    encoding: "utf8",
+    timeout: 10_000,
+  });
+  assert.equal(matched.status, 1);
+  assert.match(matched.stderr, /install bun, or Node 22\.18 or later/);
 });
 
 test("node runs subagent_start.ts", () => {
