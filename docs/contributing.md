@@ -57,11 +57,12 @@ changing them to suit agy changes which model Claude Code runs.
 ## Checks
 
 The `checks` workflow also runs the tech-tree model check and the statechart
-tests with the statechart skill's pinned TLC and Java. To run the statechart
-tests with TLC locally, run `uv run .github/scripts/statechart_tlc.py`. It
-installs both with mise and prints the `TLA2TOOLS` and `JAVA` values. Set
-them, then run `npm test` in `plugins/swe/skills/statechart/scripts`. Without
-`TLA2TOOLS`, the TLC tests skip.
+tests with the statechart skill's pinned TLC, Java, and Lean 4. To run the
+statechart tests locally, run `uv run .github/scripts/statechart_tlc.py` and
+`uv run .github/scripts/statechart_lean.py`. They install the pinned tools with
+mise and print `TLA2TOOLS`, `JAVA`, and `LEAN_SYSROOT`. Set those variables,
+then run `npm test` in `plugins/swe/skills/statechart/scripts`. Without
+`TLA2TOOLS` or `LEAN_SYSROOT`, the live TLC or Lean 4 tests skip.
 
 The mod tests import `claude-code/testing`, so `bun test` and `node --test`
 cannot run them. Run `claude plugin test claude-mods/<mod>` for each mod.

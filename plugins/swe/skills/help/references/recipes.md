@@ -8,6 +8,7 @@ Codex, type `$swe:` in place of `/swe:`.
 - `/swe:swe-mode read <thread>. restate the underlying issue in your own words, in plain english.`
 - `/swe:in-your-own-words <long or messy ask>`
 - `/swe:go-deeper <your task>`
+- `/swe:reframe <what you are building, in your own words>`
 - `/swe:swe-mode investigate why <symptom>. give me what we know, what data you used, and your best hypotheses. don't change any code yet.`
 - `/swe:how <subsystem>. then /swe:why to find out why it broke recently.`
 - `/swe:recall my work on <topic> from last week, then read <issue>.`
@@ -31,6 +32,7 @@ Codex, type `$swe:` in place of `/swe:`.
 
 - `/swe:create-formal-verification-skill prove <property> holds in <module>, even when <steps> interleave or retry.` After merges or refactors in that code: `/swe:maintain-formal-verification-skill`.
 - `/swe:blast-radius the whole branch. don't change anything yet.`
+- `/swe:no-prose <dir or repo>` audits agent-facing Markdown, encodes enforceable rules in code and checks, and prunes the rest by blinded ablation.
 - `/swe:swarm check every package under <dir> against its check script. one worker per package. one report.`
 - `/swe:swe-mode open the pr. small ordered commits, evidence in the description.`
 - `/swe:swe-mode babysit this pr. get it green.` For status only: `/swe:swe-mode check on pr <number>. anything outstanding?`

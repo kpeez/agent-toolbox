@@ -101,7 +101,7 @@ New here? Ask `/swe:help` which skill fits, or read the
 
 - [`plugins/swe/THIRD_PARTY_NOTICES`](./plugins/swe/THIRD_PARTY_NOTICES) holds the pstack MIT license and the list of files that `swe` copies or adapts from it.
 - The `swe` router, its playbooks and principles, and most `swe` skills adapt
-  Lauren Tan's [pstack](https://github.com/cursor/plugins/tree/e1cc03121a0e71129a4fb730d7c5528a0a3e43c8/pstack).
+  Lauren Tan's [pstack](https://github.com/cursor/plugins/tree/8519d086ddfcc39141ee186d63fb30f27e30f4fb/pstack).
   The [swe guide](./plugins/swe/docs/README.md) follows the layout of the pstack guide.
 - Many `swe` skills, and `uni/skills/teach`, adapt Matt Pocock's
   [skills](https://github.com/mattpocock/skills).

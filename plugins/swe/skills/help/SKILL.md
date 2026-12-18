@@ -81,6 +81,7 @@ and give one example prompt.
 | Do any nontrivial software task with rigor | [swe-mode](../swe-mode/SKILL.md) |
 | Check that the agent understood the goal before it starts | [in-your-own-words](../in-your-own-words/SKILL.md) |
 | Make a task deeper, not bigger, before it starts | [go-deeper](../go-deeper/SKILL.md) |
+| Learn the expert words for what they are building, with checked citations and a rewritten description | [reframe](../reframe/SKILL.md) |
 | Settle open plan or design decisions in an interview | [interview-user](../interview-user/SKILL.md) |
 | Get a walkthrough of how a subsystem works, from one read-only subagent | [how](../how/SKILL.md) |
 | Know why code is shaped this way, from commits and PR discussions | [why](../why/SKILL.md) |
@@ -103,7 +104,7 @@ and give one example prompt.
 | Give agents a scripted way to drive the app | [verification-skill](../verification-skill/SKILL.md) |
 | Formally verify a race, invariant, or other property that tests rarely reach | [create-formal-verification-skill](../create-formal-verification-skill/SKILL.md) |
 | Bring a formal verification back in line after the code it covers changed, and tell drift from a bug | [maintain-formal-verification-skill](../maintain-formal-verification-skill/SKILL.md) |
-| Show a PM or designer what the user sees as a chart checked by a TLA+ model, with the shortest path to each state that breaks a rule | [statechart](../statechart/SKILL.md) |
+| Show a TLA+ model or a Lean 4 proof as Mermaid charts, with the shortest path to each rule break or unproven gap | [statechart](../statechart/SKILL.md) |
 | Vet a performance number before reporting it | [benchmark-checklist](../benchmark-checklist/SKILL.md) |
 | Run a large, cross-cutting, or multi-day fix, feature, or refactor, or work that no playbook fits | [figure-it-out](../figure-it-out/SKILL.md) |
 | Keep a decision log during a run | [log-decisions](../log-decisions/SKILL.md) |
@@ -111,6 +112,7 @@ and give one example prompt.
 | Open, fix, or land a PR, including its conflicts | [ship-pr](../ship-pr/SKILL.md) |
 | Turn what a session taught into skill edits | [reflect](../reflect/SKILL.md) |
 | Stop agents from repeating a mistake in this repo | [correct](../correct/SKILL.md) |
+| Audit agent-facing prose, replace enforceable rules with code and checks, and prune the rest by blinded ablation | [no-prose](../no-prose/SKILL.md) |
 | Find their way around swe | `/swe:help` |
 
 If a skill folder next to this one is missing from the table, read its
@@ -134,6 +136,9 @@ Close calls:
   condition.
 - `swarm` fans out native subagents. `external-agents` runs workers
   on another agent CLI, such as OpenCode or Antigravity.
+- `correct` starts from repeated agent mistakes and encodes fixes. `no-prose`
+  audits existing docs, rules, and skills top-down and deletes prose that fails
+  blinded ablation.
 
 ## Playbooks and principles
 
@@ -182,6 +187,8 @@ one-line steers. Page `10-recipes-and-pitfalls.md` has more pitfalls.
 - `reflect` after a session turns its lessons into skill edits the user
   approves.
 - `correct` fixes a repeated mistake at the highest level that works.
+- `no-prose` audits agent-facing Markdown, replaces enforceable rules with code
+  and checks, and prunes the rest by blinded ablation.
 - "write a skill for <workflow>" under `/swe:swe-mode` runs the
   `author-skill` playbook. The `evaluate-agent-change` playbook tests a skill
   change blind.

@@ -2,8 +2,8 @@ Third-party notices for the swe plugin
 
 The swe plugin copies and adapts files from pstack by Lauren Tan.
 
-Upstream: https://github.com/cursor/plugins/tree/e1cc03121a0e71129a4fb730d7c5528a0a3e43c8/pstack
-Pinned commit: e1cc03121a0e71129a4fb730d7c5528a0a3e43c8
+Upstream: https://github.com/cursor/plugins/tree/8519d086ddfcc39141ee186d63fb30f27e30f4fb/pstack
+Pinned commit: 8519d086ddfcc39141ee186d63fb30f27e30f4fb
 
 pstack license, copied verbatim from pstack/LICENSE at the pinned commit:
 
@@ -66,6 +66,7 @@ Local files copied or modified from pstack, as recorded in
 - plugins/swe/skills/log-decisions/SKILL.md
 - plugins/swe/skills/maintain-formal-verification-skill/SKILL.md
 - plugins/swe/skills/no-comments/SKILL.md
+- plugins/swe/skills/no-prose/SKILL.md
 - plugins/swe/skills/principle-attack-the-premise/SKILL.md
 - plugins/swe/skills/principle-boundary-discipline/SKILL.md
 - plugins/swe/skills/principle-build-the-lever/SKILL.md
@@ -93,6 +94,7 @@ Local files copied or modified from pstack, as recorded in
 - plugins/swe/skills/recall/SKILL.md
 - plugins/swe/skills/recall/scripts/transcripts.ts
 - plugins/swe/skills/reflect/SKILL.md
+- plugins/swe/skills/reframe/SKILL.md
 - plugins/swe/skills/ship-pr/SKILL.md
 - plugins/swe/skills/ship-pr/references/bot-triage.md
 - plugins/swe/skills/ship-pr/references/pr-body.md
@@ -112,6 +114,30 @@ Local files copied or modified from pstack, as recorded in
 - plugins/swe/skills/statechart/scripts/frontends/verdict.ts
 - plugins/swe/skills/statechart/scripts/frontends/view.ts
 - plugins/swe/skills/statechart/scripts/ir.ts
+- plugins/swe/skills/statechart/scripts/janitor.ts
+- plugins/swe/skills/statechart/scripts/kill.ts
+- plugins/swe/skills/statechart/scripts/lean/Extract.lean
+- plugins/swe/skills/statechart/scripts/lean/backends/lemma-chart.ts
+- plugins/swe/skills/statechart/scripts/lean/backends/mermaid.ts
+- plugins/swe/skills/statechart/scripts/lean/backends/proof-chart.ts
+- plugins/swe/skills/statechart/scripts/lean/backends/report.ts
+- plugins/swe/skills/statechart/scripts/lean/frontends/facts.ts
+- plugins/swe/skills/statechart/scripts/lean/frontends/view.ts
+- plugins/swe/skills/statechart/scripts/lean/ir.ts
+- plugins/swe/skills/statechart/scripts/lean/passes/attribute.ts
+- plugins/swe/skills/statechart/scripts/lean/passes/blocks.ts
+- plugins/swe/skills/statechart/scripts/lean/passes/budget.ts
+- plugins/swe/skills/statechart/scripts/lean/passes/check.ts
+- plugins/swe/skills/statechart/scripts/lean/passes/contract.ts
+- plugins/swe/skills/statechart/scripts/lean/passes/fold.ts
+- plugins/swe/skills/statechart/scripts/lean/passes/inline.ts
+- plugins/swe/skills/statechart/scripts/lean/passes/mark.ts
+- plugins/swe/skills/statechart/scripts/lean/passes/reduce.ts
+- plugins/swe/skills/statechart/scripts/lean/passes/trust.ts
+- plugins/swe/skills/statechart/scripts/lean/passes/view-lemmas.ts
+- plugins/swe/skills/statechart/scripts/lean/pipeline.ts
+- plugins/swe/skills/statechart/scripts/lean/run.ts
+- plugins/swe/skills/statechart/scripts/lean/toolchain.ts
 - plugins/swe/skills/statechart/scripts/package.json
 - plugins/swe/skills/statechart/scripts/passes/annotate.ts
 - plugins/swe/skills/statechart/scripts/passes/label.ts
@@ -496,6 +522,72 @@ Local files copied or modified from pstack, as recorded in
 - plugins/swe/skills/statechart/scripts/test/grid/sany.out
 - plugins/swe/skills/statechart/scripts/test/java.ts
 - plugins/swe/skills/statechart/scripts/test/labels.ts
+- plugins/swe/skills/statechart/scripts/test/lean-attribute.test.ts
+- plugins/swe/skills/statechart/scripts/test/lean-cli.test.ts
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/BranchFold/BranchFold.lean
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/BranchFold/expected.exit
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/BranchFold/facts.json
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/BranchFold/lemmas.mmd
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/BranchFold/proof.mmd
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/BranchFold/report.md
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/Clean/Clean.lean
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/Clean/expected.exit
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/Clean/facts.json
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/Clean/lemmas.mmd
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/Clean/proof.mmd
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/Clean/report.md
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/CustomAxiom/CustomAxiom.lean
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/CustomAxiom/expected.exit
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/CustomAxiom/facts.json
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/CustomAxiom/lemmas.mmd
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/CustomAxiom/proof.mmd
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/CustomAxiom/report.md
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/EquationArms/EquationArms.lean
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/EquationArms/expected.exit
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/EquationArms/facts.json
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/EquationArms/lemmas.mmd
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/EquationArms/proof.mmd
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/EquationArms/report.md
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/ErrorTactic/ErrorTactic.lean
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/ErrorTactic/expected.exit
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/ErrorTactic/facts.json
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/ErrorTactic/lemmas.mmd
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/ErrorTactic/proof.mmd
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/ErrorTactic/report.md
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/InlineSubproof/InlineSubproof.lean
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/InlineSubproof/expected.exit
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/InlineSubproof/facts.json
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/InlineSubproof/lemmas.mmd
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/InlineSubproof/proof.mmd
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/InlineSubproof/report.md
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/Mutual/Mutual.lean
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/Mutual/expected.exit
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/Mutual/facts.json
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/Mutual/lemmas.mmd
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/Mutual/proof.mmd
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/Mutual/report.md
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/NativeDecide/NativeDecide.lean
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/NativeDecide/expected.exit
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/NativeDecide/facts.json
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/NativeDecide/lemmas.mmd
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/NativeDecide/proof.mmd
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/NativeDecide/report.md
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/TermMode/TermMode.lean
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/TermMode/expected.exit
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/TermMode/facts.json
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/TermMode/lemmas.mmd
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/TermMode/report.md
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/WithSorry/WithSorry.lean
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/WithSorry/expected.exit
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/WithSorry/facts.json
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/WithSorry/lemmas.mmd
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/WithSorry/proof.mmd
+- plugins/swe/skills/statechart/scripts/test/lean-corpus/WithSorry/report.md
+- plugins/swe/skills/statechart/scripts/test/lean-deps.test.ts
+- plugins/swe/skills/statechart/scripts/test/lean-live.test.ts
+- plugins/swe/skills/statechart/scripts/test/lean-render.test.ts
+- plugins/swe/skills/statechart/scripts/test/lean-steps.test.ts
+- plugins/swe/skills/statechart/scripts/test/lean-view.test.ts
 - plugins/swe/skills/statechart/scripts/test/messages.test.ts
 - plugins/swe/skills/statechart/scripts/test/pipeline.test.ts
 - plugins/swe/skills/statechart/scripts/test/plain-tlc.test.ts

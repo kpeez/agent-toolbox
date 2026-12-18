@@ -46,6 +46,8 @@ Do not record a skipped wording change.
 | `ketchup-video` | Imported on owner approval. Class `copied`. | `d0990d4` |
 | `statechart` TypeScript compiler (cursor/plugins#977) | Full tree imported with the test corpus, on owner approval. It replaces the 26 `.mjs` scripts. Class `copied`. | `ef381fe` |
 | `poteto-mode/worker.md` (cursor/plugins#1249) | Imported on owner approval as `swe-mode/worker.md`. Upstream's reason: the rules live in skills a started agent does not load, so they reach it only through its brief. Its PR rules point at `ship-pr` (draft first, the body template), not upstream's ready PRs and six headings. Class `modified`. | `b130007` |
+| `statechart` Lean 4 proof compiler (cursor/plugins#1366) | Imported on owner approval (`janitor.ts`, `kill.ts`, `scripts/lean/`, `test/lean-*.test.ts`, and `test/lean-corpus/`). Class `copied`, while `statechart/SKILL.md` moved to `modified` for `/swe:statechart` and `.agents/scratch/`. | `8519d08` |
+| `reframe` and `no-prose` (cursor/plugins#1324, cursor/plugins#1326, cursor/plugins#1422) | Adapted on owner approval in ASD-STE100 with cross-client paths, `agents/openai.yaml`, and links to `correct` and `evaluate-agent-change`. Class `modified`. | `8519d08` |
 
 ## Deleted swe content
 
@@ -70,6 +72,7 @@ Do not record a skipped wording change.
 | `interrogate`: adversaries keep only findings a run proves (cursor/plugins#986) | swe dropped `interrogate`. The review brief also serves prose and design reviews, where a run cannot prove a finding. | `ef381fe` |
 | `poteto-mode`: `run_in_background: true` on a steer or resume (cursor/plugins#986) | Claude Code runs subagents in the background by default. Codex has no such flag. | `ef381fe` |
 | Model defaults: Opus 5.5 first, Fable 5.2 only on request or after two failures, a cap at xhigh, `-fast` slugs, and another vendor for a second opinion (cursor/plugins#1236, cursor/plugins#1249) | swe skills name no model or vendor. | `b130007` |
+| Gemini panel seat routing to `gemini-4-neon-xhigh` (cursor/plugins#1283, cursor/plugins#1284) | swe skills name no model or vendor. | `8519d08` |
 
 ## Different defaults
 

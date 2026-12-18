@@ -185,6 +185,20 @@ Leave the how out. Say what to achieve, and let the agent find a better path
 than the one you would pick. Hold back your theory of the cause at first,
 because a stated guess narrows the search to where you pointed.
 
+When you cannot name what you want to build yet, run
+[`/swe:reframe`](./skills/reframe/SKILL.md) on your own description and files
+first:
+
+```text
+/swe:reframe the settings page saves some fields right away and others only on submit, and people lose edits.
+```
+
+The agent gives 8 to 12 expert terms ranked by how much each changes what you
+build, each tied to your description and to a real cited project whose link it
+checked. It also borrows terms from 2 or 3 neighboring fields, states where each
+analogy breaks, and rewrites your description with the new words. Send the
+rewrite to `/swe:swe-mode`.
+
 ### Follow up short
 
 When the conversation already holds the context, a follow-up can be one
@@ -346,10 +360,12 @@ them, such as `/swe:how`.
 | [`/swe:figure-it-out <task>`](./skills/figure-it-out/SKILL.md) | No playbook fits, and you want a bespoke one |
 | [`/swe:create-formal-verification-skill [area or bug]`](./skills/create-formal-verification-skill/SKILL.md) | Tests cannot reach the case that breaks a race, retry, state machine, or parser |
 | [`/swe:maintain-formal-verification-skill [verify skill or area]`](./skills/maintain-formal-verification-skill/SKILL.md) | Code that a formal verification covers changed without a recheck |
-| [`/swe:statechart [behavior or spec]`](./skills/statechart/SKILL.md) | Someone must see how a system moves between states, such as a product flow, a protocol, or a service, as a chart checked by a TLA+ model, with the shortest path to each state that breaks a rule |
+| [`/swe:statechart [behavior or spec]`](./skills/statechart/SKILL.md) | Someone must see how a TLA+ model moves between states or how a Lean 4 proof works, drawn as Mermaid with the shortest path to each rule break or unproven gap |
 | [`/swe:benchmark-checklist <number and how you measured it>`](./skills/benchmark-checklist/SKILL.md) | You measured a number and want it vetted before you report it |
 | [`/swe:go-deeper <task>`](./skills/go-deeper/SKILL.md) | You want a task made deeper, not bigger: expert moves, raw sources, real methods, and an outside check. It also runs on its own at the start of a new task |
+| [`/swe:reframe <what you are building>`](./skills/reframe/SKILL.md) | You cannot name what you are building yet and want the expert terms, checked citations, neighboring analogies, and a rewritten description |
 | [`/swe:no-comments [path or diff]`](./skills/no-comments/SKILL.md) | You want comments that do not explain a non-obvious why removed |
+| [`/swe:no-prose [dir or path]`](./skills/no-prose/SKILL.md) | You want agent-facing Markdown audited, enforceable rules replaced by code and checks, and surviving prose pruned by blinded ablation |
 | [`/swe:ketchup`](./skills/ketchup/SKILL.md) | You come back after time away and want to catch up |
 | [`/swe:ketchup-video`](./skills/ketchup-video/SKILL.md) | You want the catch-up as a short subtitled video of slides, with the waiting calls as text under it |
 | [`/swe:recall [topic]`](./skills/recall/SKILL.md) | You want recent context rebuilt from chat history and the tracker issue |

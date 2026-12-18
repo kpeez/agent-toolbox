@@ -8858,7 +8858,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "10-report-with-spread: Report each metric with run count and interval. Small-n gates are harm gates only. (explain-the-number)",
+      "source_text": "10-report-with-spread: Report each metric with run count and interval, or `pass^k`. Small-n gates are harm gates only. (explain-the-number)",
       "subject": "evaluate-agent-change"
     },
     {
@@ -8883,7 +8883,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "2-preregister-criteria: Write each metric and pass threshold before any run. (explain-the-number)",
+      "source_text": "2-preregister-criteria: Freeze the variants, tasks, deterministic checks, exclusion rule, and promote threshold before any run. (explain-the-number)",
       "subject": "evaluate-agent-change"
     },
     {
@@ -8908,7 +8908,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "6-run-all-arms: Run all arms in parallel with the same cases and run count, each in its own directory. (swarm)",
+      "source_text": "6-run-all-arms: Run all arms in parallel in isolated directories. Run at least 2 independent trials per cell when variance could flip the verdict, and mark gaps inside noise inconclusive. (swarm)",
       "subject": "evaluate-agent-change"
     },
     {
@@ -8933,7 +8933,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "7-blind-the-judge: Run one judge on a different model with the rubric and sanitized labels only. Hide arm identity, skill names, and router text. (swarm)",
+      "source_text": "7-blind-the-judge: Run deterministic checks first. When subjective criteria remain, run one judge from another model vendor with the subjective rubric and sanitized labels only, hiding arm identity, skill names, and router text. (swarm)",
       "subject": "evaluate-agent-change"
     },
     {
