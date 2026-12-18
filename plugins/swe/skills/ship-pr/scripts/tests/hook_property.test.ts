@@ -12,13 +12,18 @@ const SEED = 20261122;
 const GATE = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "hooks", "pr-body-gate.sh");
 const HOOK = ["sh", GATE];
 
+const VALID_BODY_FILES = new Set(["body.md", "./body.md", "good/body.md", "./good/body.md"]);
+
 function violatesSimplifiedRuleForGeneratedCalls(argv: string[]): boolean {
   const [group, action, ...rest] = argv;
   if (group === "pr" && (action === "create" || action === "new" || action === "edit")) {
     if (rest.some((a) => a === "--fill" || a.startsWith("--body=") || a === "--body" || /^-b/.test(a))) return true;
     const i = rest.indexOf("--body-file");
     if (i < 0) return action !== "edit";
-    return rest[i + 1] !== "body.md";
+    const file = rest[i + 1] ?? "";
+    if (!VALID_BODY_FILES.has(file)) return true;
+    if ((action === "create" || action === "new") && !rest.includes("--draft") && !rest.includes("-d")) return true;
+    return false;
   }
   if (group === "api" && /\/pulls(\/\d+)?$/.test(action)) {
     // Fields without -X make a POST, which creates a PR.
@@ -56,7 +61,12 @@ function generator(seed: number, binDir: string): () => string {
     "gh pr create --fill",
     "gh pr create",
     "gh pr create --body-file body.md",
-    "gh pr create --body-file missing.md",
+    "gh pr create --draft --body-file body.md",
+    "gh pr create -d --body-file body.md",
+    "gh pr create --draft --body-file missing.md",
+    'gh pr create --draft --body-file "$D/body.md"',
+    "gh pr create --draft --body-file '$D/body.md'",
+    'gh pr create --draft --body-file "\\$D/body.md"',
     "gh pr edit 12 --body-file body.md",
     "gh pr edit 12 --title t",
     "gh pr view 12",
@@ -109,6 +119,10 @@ function generator(seed: number, binDir: string): () => string {
       () => `bash -e -c ${singleQuote(a)}`,
       () => `eval ${singleQuote(a)}`,
       () => `bash <<'RUN${depth}'\n${a}\nRUN${depth}`,
+      () => `D=good\n${a}`,
+      () => `export D=good\n${a}`,
+      () => `export D=good\nunset D\n${a}`,
+      () => `D=missing\n${a}`,
       // `<<` in arithmetic is a shift, not a heredoc.
       () => `x=$(( 1 << 3 ))\n${a}`,
       () => `cat > note.md <<'NOTE${depth}'\nThen run \`${a}\` by hand.\nNOTE${depth}`,
@@ -148,6 +162,38 @@ const REGRESSIONS = [
   '"g"h pr create --body x',
   "g\\h pr create --body x",
   "g\\\nh pr create --body x",
+  'D=. && gh pr create --draft --body-file "$D/body.md"',
+  'D=. && gh pr create --body-file "$D/body.md"',
+  "D=good && gh pr create --draft --body-file '$D/body.md'",
+  'D=good && gh pr create --draft --body-file "\\$D/body.md"',
+  'D=good && bash -c \'gh pr create --draft --body-file "$D/body.md"\'',
+  'export D=good && bash -c \'gh pr create --draft --body-file "$D/body.md"\'',
+  'D=good && export D && bash -c \'gh pr create --draft --body-file "$D/body.md"\'',
+  'export D=good && export -n D && bash -c \'gh pr create --draft --body-file "$D/body.md"\'',
+  'export D=good && env -u D bash -c \'gh pr create --draft --body-file "$D/body.md"\'',
+  'export D=good && env -i PATH="$PATH" GH_LOG="$GH_LOG" bash -c \'gh pr create --draft --body-file "$D/body.md"\'',
+  'D=good && unset D && gh pr create --draft --body-file "$D/body.md"',
+  'D=missing && bash -c \'D=good && gh pr create --draft --body-file "$D/body.md"\'',
+  'D=good && bash -c "gh pr create --draft --body-file \\"$D/body.md\\""',
+  'D=good && eval \'gh pr create --draft --body-file "$D/body.md"\'',
+  '( D=good ) && gh pr create --draft --body-file "$D/body.md"',
+  'D=good && bash <<\'EOF\'\ngh pr create --draft --body-file "$D/body.md"\nEOF',
+  'D=good && bash <<EOF\ngh pr create --draft --body-file "$D/body.md"\nEOF',
+  'D=good | gh pr create --draft --body-file "$D/body.md"',
+  '{ D=good; } | { cat >/dev/null; gh pr create --draft --body-file "$D/body.md"; }',
+  '{ D=good; gh pr create --draft --body-file "$D/body.md"; } | cat',
+  'D=missing; D=good | true; gh pr create --draft --body-file "$D/body.md"',
+  'D=good && true & wait; gh pr create --draft --body-file "$D/body.md"',
+  'D=good; true & wait; gh pr create --draft --body-file "$D/body.md"',
+  'f() { D=good; }; gh pr create --draft --body-file "$D/body.md"',
+  'function f { D=good; }; gh pr create --draft --body-file "$D/body.md"',
+  'D=good; f() { D=missing; }; gh pr create --draft --body-file "$D/body.md"',
+  'D=good; f() { D=missing; }; f; gh pr create --draft --body-file "$D/body.md"',
+  'D=good; f() { local D=missing; }; f; gh pr create --draft --body-file "$D/body.md"',
+  'D=good; read -r D <<< missing; gh pr create --draft --body-file "$D/body.md"',
+  'D=good; printf -v D missing; gh pr create --draft --body-file "$D/body.md"',
+  'D=good; OPTIND=1; getopts "a:" D -a missing; gh pr create --draft --body-file "$D/body.md"',
+  'D=good; (( D = 0 )); gh pr create --draft --body-file "$D/body.md"',
 ];
 
 function run(cmd: string, args: string[], options: { cwd: string; env?: NodeJS.ProcessEnv; input?: string }) {
@@ -183,6 +229,7 @@ function otherShellCorpus(shell: "nu" | "fish"): string[] {
     "gh pr edit 12 --body x",
     "gh pr create --fill",
     "gh pr create --body-file body.md",
+    "gh pr create --draft --body-file body.md",
     "gh pr edit 12 --title t",
     "gh api repos/o/r/pulls -f title=t",
     "gh api repos/o/r/pulls/12 -X PATCH -f state=closed",
@@ -221,6 +268,8 @@ async function agreement(corpus: string[], shells: string[] = []): Promise<{ fai
     const { body } = render(join(work, "slots"), null);
     assert.ok(body !== null);
     writeFileSync(join(work, "body.md"), body);
+    mkdirSync(join(work, "good"), { recursive: true });
+    writeFileSync(join(work, "good", "body.md"), body);
 
     const failures: string[] = [];
     let blocking = 0;

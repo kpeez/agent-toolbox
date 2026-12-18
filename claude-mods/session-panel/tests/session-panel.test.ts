@@ -67,7 +67,7 @@ for (const surface of ['terminal', 'desktop'] as const) {
 
     await $.agent.spawn({
       tool_use_id: 'call-1', prompt: 'Find the **failing** test', description: 'Find the failing test',
-      subagentType: 'swe:explorer', provider: { plugin: 'swe', tier: 'user' }, parentModel: 'claude-test',
+      subagentType: 'Explore', provider: { plugin: 'core', tier: 'core' }, parentModel: 'claude-test',
       background: false, fork: false,
     })
     // A subagent's call carries its loop id, an envelope key the typed input leaves out.
@@ -86,7 +86,7 @@ for (const surface of ['terminal', 'desktop'] as const) {
     expect(await ui.find({ type: 'Text', text: ' · 1 tool call' })).toBeDefined()
     expect(await ui.find({ type: 'Markdown', text: 'It is `sprite.test.ts`.' })).toBeDefined()
     if (surface === 'desktop') {
-      const card = await findByProp(ui, 'Svg', 'alt', /^swe:explorer: Find the failing test/)
+      const card = await findByProp(ui, 'Svg', 'alt', /^Explore: Find the failing test/)
       expect(card).toBeDefined()
       expect(String(card?.props.source)).toContain('1.5k in · 200 out')
       expect(String(card?.props.source)).not.toContain('tool call')

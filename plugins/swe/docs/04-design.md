@@ -60,7 +60,7 @@ In Claude Code, when you type `/swe:swarm`, ask for a workflow, or turn on ultra
 /swe:external-agents find every caller of parse_config under src/ and say which ones ignore its error. one worker per package.
 ```
 
-`external-agents` runs three to five workers on another agent CLI, OpenCode or Antigravity (`agy`), and checks every answer in the code before it reports. Name the CLI in your prompt; with no name, it uses OpenCode. There is no runner script: the lead starts each worker with the command in the CLI's reference. An agy worker runs its commands in agy's OS sandbox with no network. OpenCode has no sandbox. Its scout cannot edit files or run shell commands, so it reads the lead's current directory, including uncommitted changes. Other questions workers use a throwaway worktree. In Claude Code auto mode, see [host-permissions.md](../skills/external-agents/references/host-permissions.md) first.
+`external-agents` runs three to five workers on another agent CLI, OpenCode or Antigravity (`agy`), and checks every answer in the code before it reports. Name the CLI in your prompt. With no name, it uses OpenCode. There is no runner script, because the lead starts each worker with the command in the CLI's reference. An `agy` worker runs its commands in `agy`'s OS sandbox with no network. OpenCode has no sandbox, so every questions worker runs inside a throwaway `wt` worktree that the lead removes after the run. In Claude Code auto mode, see [host-permissions.md](../skills/external-agents/references/host-permissions.md) first.
 
 For a large task, hand one worker a whole spec:
 
@@ -68,12 +68,12 @@ For a large task, hand one worker a whole spec:
 /swe:external-agents give antigravity the spec in docs/specs/csv-import.md to implement, then review it
 ```
 
-In delegate mode, the lead starts from a clean base. An OpenCode builder commits on the task branch; the lead commits an agy worker's changes after each round. The lead reviews each commit against the spec and runs the checks itself. For gaps, it resumes the worker's session with only the findings. After three review rounds, the lead finishes any gaps or brings them to the user. The report lists requirements, rounds, commits, checks, and the branch.
+In delegate mode, the lead starts from a clean task worktree. An OpenCode delegate commits on the task branch, while the lead commits an `agy` worker's changes after each round. The lead reviews each commit against the spec and runs the checks itself. For gaps, it resumes the worker's session with only the findings. After three review rounds, the lead finishes any gaps or brings them to the user. The report lists requirements, rounds, commits, checks, and the branch.
 
 Each CLI has a reference in [references/](../skills/external-agents/references/):
 
-- [OpenCode](../skills/external-agents/references/opencode.md): needs OpenCode 2.x (`@opencode/cli`) and the `scout` and `builder` agents. Each role uses its fallback list in `~/.config/swe/opencode.json`, or its agent's configured model when the list is absent.
-- [Antigravity](../skills/external-agents/references/antigravity.md): needs `agy`, signed in once in an interactive session. The workers use your agy model unless you name model slugs.
+- [OpenCode](../skills/external-agents/references/opencode.md) needs OpenCode 2.x (`@opencode/cli`). Workers run on OpenCode's default agent using its configured default model unless you name model IDs.
+- [Antigravity](../skills/external-agents/references/antigravity.md) needs `agy`, signed in once in an interactive session. The workers use your `agy` model unless you name model slugs.
 
 Providers can keep your prompts, so use the skill only on code you agree to send to them.
 

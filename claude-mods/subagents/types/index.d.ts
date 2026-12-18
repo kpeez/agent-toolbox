@@ -5,7 +5,7 @@ export type AgentRun = {
   id: string
   agentId?: string
   parentAgentId?: string
-  /** The agent definition it runs as: `Explore`, `swe:reviewer`, `fork`. */
+  /** The agent definition it runs as: `Explore`, `general-purpose`, `fork`. */
   type: string
   /** The address `Agent({ name })` gave it, when it has one. */
   name?: string

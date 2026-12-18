@@ -107,7 +107,7 @@ Get explicit approval of the complete `program.md`, including the calibration
 plan when one is needed. New rules require a new approved program. Then:
 
 1. Create the single worktree:
-   `git worktree add ../<repo>-autoresearch-<tag> -b autoresearch/<tag>`.
+   `wt switch --create autoresearch/<tag> --path ../<repo>-autoresearch-<tag> --no-cd`.
 2. Record `git -C <worktree> status --short --untracked-files=all` before any
    baseline or calibration. Stop if it contains unexpected state.
 3. Recheck the approved paths. Create directories as needed, write the

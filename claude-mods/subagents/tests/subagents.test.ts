@@ -25,8 +25,8 @@ test('the pane follows a subagent from spawn to its last tool call to done', asy
     tool_use_id: 'call-1',
     prompt: 'Find the failing test',
     description: 'Find the failing test',
-    subagentType: 'swe:explorer',
-    provider: { plugin: 'swe', tier: 'user' },
+    subagentType: 'Explore',
+    provider: { plugin: 'engine', tier: 'core' },
     parentModel: 'claude-test',
     background: false,
     fork: false,
@@ -37,7 +37,7 @@ test('the pane follows a subagent from spawn to its last tool call to done', asy
   const terminal = await $.ui.mount({ ...PANE, surface: 'terminal' })
   expect(await terminal.find({ type: 'Text', text: '1 running · 0 finished' })).toBeDefined()
   expect(await terminal.find({ type: 'Raster', key: 'sprite-agent-21' })).toBeDefined()
-  expect(await terminal.find({ type: 'Text', text: /^swe:explorer \d+:\d\d$/ })).toBeDefined()
+  expect(await terminal.find({ type: 'Text', text: /^Explore \d+:\d\d$/ })).toBeDefined()
   expect(await terminal.find({ type: 'Text', text: 'Find the failing test' })).toBeDefined()
   expect(await terminal.find({ type: 'Text', text: '● Read sprite.ts' })).toBeDefined()
   await terminal.unmount()
@@ -45,7 +45,7 @@ test('the pane follows a subagent from spawn to its last tool call to done', asy
   const desktop = await $.ui.mount({ ...PANE, surface: 'desktop' })
   expect(await desktop.find({ type: 'Text', text: '1 running · 0 finished' })).toBeDefined()
   const card = await desktop.find({ type: 'Svg' })
-  expect(card?.props.alt).toBe('swe:explorer: Find the failing test, Read sprite.ts')
+  expect(card?.props.alt).toBe('Explore: Find the failing test, Read sprite.ts')
   expect(String(card?.props.source)).toContain('class="bob"')
   await desktop.unmount()
 
@@ -59,13 +59,13 @@ test('the pane follows a subagent from spawn to its last tool call to done', asy
   })
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
   expect(await ui.find({ type: 'Text', text: '0 running · 1 finished' })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: 'swe:explorer 1:05' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: 'Explore 1:05' })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: '✓ done · 1 tool call' })).toBeDefined()
   await ui.unmount()
 
   const done = await $.ui.mount({ ...PANE, surface: 'desktop' })
   const finished = await done.find({ type: 'Svg' })
-  expect(finished?.props.alt).toBe('swe:explorer: Find the failing test, ✓ done · 1 tool call')
+  expect(finished?.props.alt).toBe('Explore: Find the failing test, ✓ done · 1 tool call')
   expect(String(finished?.props.source)).not.toContain('class="bob"')
   await done.unmount()
 })
@@ -89,15 +89,15 @@ test('running agents list above finished ones, newest first', async ($, on) => {
 
   await spawn('Plan', 'Plan the release')
   await spawn('Explore', 'Map the hooks')
-  await spawn('swe:reviewer', 'Review the diff')
+  await spawn('general-purpose', 'Review the diff')
   await $.turn.complete({
-    reason: 'answer', answer: '', durationMs: 1, isAborted: false, turnId: 'turn-2', agentId: 'agent-swe:reviewer',
+    reason: 'answer', answer: '', durationMs: 1, isAborted: false, turnId: 'turn-2', agentId: 'agent-general-purpose',
   })
 
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
   expect(await ui.find({ type: 'Text', text: '2 running · 1 finished' })).toBeDefined()
-  const order = (await ui.findAll({ type: 'Text', text: /^(Plan|Explore|swe:reviewer) \d+:\d\d$/ })).map(t => t.text.split(' ')[0])
-  expect(order).toEqual(['Explore', 'Plan', 'swe:reviewer'])
+  const order = (await ui.findAll({ type: 'Text', text: /^(Plan|Explore|general-purpose) \d+:\d\d$/ })).map(t => t.text.split(' ')[0])
+  expect(order).toEqual(['Explore', 'Plan', 'general-purpose'])
   await ui.unmount()
 })
 

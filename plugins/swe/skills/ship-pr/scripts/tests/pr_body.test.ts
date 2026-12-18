@@ -123,7 +123,7 @@ test("line continuations are checked as one command", () => {
     assert.equal(retarget.status, 2, retarget.stderr);
     const inline = runHook("gh pr edit 12 \\\n  --body 'x'", repo);
     assert.equal(inline.status, 2, inline.stderr);
-    const valid = runHook(`gh pr create \\\n  --base main \\\n  --body-file ${basename(body)}`, repo);
+    const valid = runHook(`gh pr create \\\n  --draft \\\n  --base main \\\n  --body-file ${basename(body)}`, repo);
     assert.equal(valid.status, 0, valid.stderr);
   });
 });
@@ -169,7 +169,7 @@ test("linked worktree reads common dir gh-stack", () => {
 function hookOnSummary(root: string, summary: string): { status: number | null; stderr: string } {
   const body = renderValidBody(root);
   writeFileSync(body, readFileSync(body, "utf-8").replace("Each save rewrites the whole cache.", summary), "utf-8");
-  return runHook(`gh pr create --body-file ${basename(body)}`, root);
+  return runHook(`gh pr create --draft --body-file ${basename(body)}`, root);
 }
 
 test("allows non-requester capitalized verbs", () => {
@@ -278,7 +278,7 @@ test("render accepts Closes, Fixes, and Part of links, and the hook passes each"
       assert.ok(body !== null && errors.length === 0, errors.join("\n"));
       assert.ok(body.endsWith(`\n\n${link}\n`));
       writeFileSync(join(root, "linked.md"), body, "utf-8");
-      const res = runHook("gh pr create --body-file linked.md", root);
+      const res = runHook("gh pr create --draft --body-file linked.md", root);
       assert.equal(res.status, 0, res.stderr);
     }
     assert.ok(render(slots, "Resolves ABC-123").errors.length > 0);
@@ -478,7 +478,7 @@ test("landing hook requires a checked head, rejects deferred and unpinned stack 
       ["gh pr merge 12 --squash", "full current head SHA"],
       [`gh pr merge 12 --squash --match-head-commit ${"a".repeat(40)}`, "currently checked head"],
       [`gh pr merge 12 --auto --match-head-commit ${LIVE_HEAD}`, "eventual merge"],
-      ["gh stack merge 12 --yes --squash", "reviewed head SHAs"],
+      ["gh stack merge 12 --yes --squash", "merge-async"],
     ]) {
       const result = runHookWithEnv(cmd, root, env);
       assert.equal(result.status, 2, result.stderr);
@@ -540,5 +540,239 @@ test("a two-PR stack can retain a verdict after an unchanged rebase, but not aft
     const rejected = runHookWithEnv(`gh pr merge 12 --squash --match-head-commit ${changedHead}`, repo, changedEnv);
     assert.equal(rejected.status, 2);
     assert.match(rejected.stderr, /patch-id drifted/);
+  });
+});
+
+test("gh pr create and gh pr new require --draft or -d, while gh pr edit does not", () => {
+  withTemp((root) => {
+    const body = basename(renderValidBody(root));
+    for (const blocked of [
+      `gh pr create --body-file ${body}`,
+      `gh pr new --body-file ${body}`,
+      `gh pr create --draft=false --body-file ${body}`,
+      `gh pr create -t -d --body-file ${body}`,
+    ]) {
+      const res = runHook(blocked, root);
+      assert.equal(res.status, 2, `${blocked}: ${res.stderr}`);
+      assert.match(res.stderr, /Pass --draft/);
+    }
+    for (const allowed of [
+      `gh pr create --draft --body-file ${body}`,
+      `gh pr create -d --body-file ${body}`,
+      `gh pr new -dw -F ${body}`,
+      `gh pr edit 12 --body-file ${body}`,
+    ]) {
+      const res = runHook(allowed, root);
+      assert.equal(res.status, 0, `${allowed}: ${res.stderr}`);
+    }
+  });
+});
+
+test("expands simple VAR=path assignments for --body-file across commands and shells", () => {
+  withTemp((root) => {
+    const sub = join(root, "scratch", "pr");
+    mkdirSync(sub, { recursive: true });
+    renderValidBody(sub);
+    const gateEnv = process.env as Record<string, string>;
+    for (const cmd of [
+      'D=scratch/pr && gh pr create --draft --body-file "$D/body.md"',
+      'D=scratch && P="$D/pr" && gh pr create --draft --body-file "${P}/body.md"',
+      'export D=scratch/pr; gh pr edit 12 --body-file "$D/body.md"',
+      'D=scratch/pr bash -c \'gh pr create --draft --body-file "$D/body.md"\'',
+    ]) {
+      const res = runHookWithEnv(cmd, root, gateEnv);
+      assert.equal(res.status, 0, `${cmd}: ${res.stderr}`);
+    }
+    const prefixOnly = runHookWithEnv('D=scratch/pr gh pr create --draft --body-file "$D/body.md"', root, gateEnv);
+    assert.equal(prefixOnly.status, 2);
+  });
+});
+
+test("honors POSIX quoting, escapes, export scope, unset, env, subshells, eval, and heredocs", () => {
+  withTemp((root) => {
+    const goodDir = join(root, "good");
+    mkdirSync(goodDir, { recursive: true });
+    renderValidBody(goodDir);
+    const mixedDir = join(root, "$Agood");
+    mkdirSync(mixedDir, { recursive: true });
+    renderValidBody(mixedDir);
+    const gateEnv = process.env as Record<string, string>;
+
+    for (const blocked of [
+      "D=good && gh pr create --draft --body-file '$D/body.md'",
+      "D=good && gh pr create --draft --body-file='$D/body.md'",
+      'D=good && gh pr create --draft --body-file "\\$D/body.md"',
+      "D=good && gh pr create --draft --body-file \\$D/body.md",
+      'D=good && bash -c \'gh pr create --draft --body-file "$D/body.md"\'',
+      'export D=good && export -n D && bash -c \'gh pr create --draft --body-file "$D/body.md"\'',
+      'declare -x D=good && declare +x D && bash -c \'gh pr create --draft --body-file "$D/body.md"\'',
+      'export D=good && env -u D bash -c \'gh pr create --draft --body-file "$D/body.md"\'',
+      'export D=good && env -uD bash -c \'gh pr create --draft --body-file "$D/body.md"\'',
+      'export D=good && env --unset=D bash -c \'gh pr create --draft --body-file "$D/body.md"\'',
+      'export D=good && env -i PATH="$PATH" bash -c \'gh pr create --draft --body-file "$D/body.md"\'',
+      'D=good && unset D && gh pr create --draft --body-file "$D/body.md"',
+      'export D=good && unset D && bash -c \'gh pr create --draft --body-file "$D/body.md"\'',
+      '( D=good ) && gh pr create --draft --body-file "$D/body.md"',
+      '( case x in a) D=good ;; esac ) && gh pr create --draft --body-file "$D/body.md"',
+      'D=good && D=$(printf bad) && gh pr create --draft --body-file "$D/body.md"',
+      "D=good && bash <<'EOF'\ngh pr create --draft --body-file \"$D/body.md\"\nEOF",
+    ]) {
+      const res = runHookWithEnv(blocked, root, gateEnv);
+      assert.equal(res.status, 2, `expected block for ${blocked}`);
+    }
+
+    for (const allowed of [
+      "A=wrong && B=good && gh pr create --draft --body-file '$A'\"$B\"/body.md",
+      'export D=good && bash -c \'gh pr create --draft --body-file "$D/body.md"\'',
+      'D=good && export D && bash -c \'gh pr create --draft --body-file "$D/body.md"\'',
+      'declare -x D=good && bash -c \'gh pr create --draft --body-file "$D/body.md"\'',
+      'env D=good bash -c \'gh pr create --draft --body-file "$D/body.md"\'',
+      'export D=good && export -n D && gh pr create --draft --body-file "$D/body.md"',
+      'export D=good && env -u D gh pr create --draft --body-file "$D/body.md"',
+      'D=good && unset -f D && gh pr create --draft --body-file "$D/body.md"',
+      'D=missing && bash -c \'D=good && gh pr create --draft --body-file "$D/body.md"\'',
+      'export D=missing && bash -c \'D=good && gh pr create --draft --body-file "$D/body.md"\'',
+      'D=good && bash -c "gh pr create --draft --body-file \\"$D/body.md\\""',
+      'D=missing && bash -c "D=good && gh pr create --draft --body-file \\"\\$D/body.md\\""',
+      'D=good && eval \'gh pr create --draft --body-file "$D/body.md"\'',
+      'eval \'D=good\' && gh pr create --draft --body-file "$D/body.md"',
+      'D=good && ( unset D ) && gh pr create --draft --body-file "$D/body.md"',
+      'D=good && ( gh pr create --draft --body-file "$D/body.md" )',
+      'export D=good && bash <<\'EOF\'\ngh pr create --draft --body-file "$D/body.md"\nEOF',
+      'D=good && bash <<EOF\ngh pr create --draft --body-file "$D/body.md"\nEOF',
+      'D=missing && bash <<EOF\nD=good\ngh pr create --draft --body-file "\\$D/body.md"\nEOF',
+    ]) {
+      const res = runHookWithEnv(allowed, root, gateEnv);
+      assert.equal(res.status, 0, `${allowed}: ${res.stderr}`);
+    }
+
+    // Even when a literal ./$D/body.md file exists, only quoted/escaped $D may reach it;
+    // an unexported outer D in child bash -c still expands unset $D to "" -> /body.md.
+    const literalDollarDir = join(root, "$D");
+    mkdirSync(literalDollarDir, { recursive: true });
+    renderValidBody(literalDollarDir);
+    assert.equal(
+      runHookWithEnv("D=missing && gh pr create --draft --body-file '$D/body.md'", root, gateEnv).status,
+      0,
+    );
+    assert.equal(
+      runHookWithEnv('D=missing && gh pr create --draft --body-file "\\$D/body.md"', root, gateEnv).status,
+      0,
+    );
+    assert.equal(
+      runHookWithEnv('D=good && bash -c \'gh pr create --draft --body-file "$D/body.md"\'', root, gateEnv).status,
+      2,
+    );
+  });
+});
+
+test("isolates pipeline stages, background lists, shell functions, and variable-mutating builtins", () => {
+  withTemp((root) => {
+    const goodDir = join(root, "good");
+    mkdirSync(goodDir, { recursive: true });
+    renderValidBody(goodDir);
+    const gateEnv = process.env as Record<string, string>;
+
+    for (const blocked of [
+      'D=good | gh pr create --draft --body-file "$D/body.md"',
+      'D=good |& gh pr create --draft --body-file "$D/body.md"',
+      '{ D=good; } | { cat >/dev/null; gh pr create --draft --body-file "$D/body.md"; }',
+      'if true; then D=good; fi | gh pr create --draft --body-file "$D/body.md"',
+      'D=missing; D=good | true; gh pr create --draft --body-file "$D/body.md"',
+      'D=good && true & wait; gh pr create --draft --body-file "$D/body.md"',
+      'f() { D=good; }; gh pr create --draft --body-file "$D/body.md"',
+      'function f { D=good; }; gh pr create --draft --body-file "$D/body.md"',
+      'function f() { D=good; }; gh pr create --draft --body-file "$D/body.md"',
+      'f() { gh pr create --body x; }',
+      'D=good; f() { gh pr create --draft --body-file "$D/body.md"; }; D=missing; f',
+      'D=good; f() { D=missing; }; f; gh pr create --draft --body-file "$D/body.md"',
+      'D=good; f() { declare -g D=missing; }; f; gh pr create --draft --body-file "$D/body.md"',
+      'D=good; read -r D <<< missing; gh pr create --draft --body-file "$D/body.md"',
+      'D=good; read -ra D <<< missing; gh pr create --draft --body-file "$D/body.md"',
+      'REPLY=good; read -r <<< missing; gh pr create --draft --body-file "$REPLY/body.md"',
+      'D=good; printf -v D missing; gh pr create --draft --body-file "$D/body.md"',
+      'D=good; builtin printf -v D missing; gh pr create --draft --body-file "$D/body.md"',
+      'D=good; command unset D; gh pr create --draft --body-file "$D/body.md"',
+      'D=good; mapfile -t D <<< missing; gh pr create --draft --body-file "$D/body.md"',
+      'D=good; readarray -n 1 -t D <<< missing; gh pr create --draft --body-file "$D/body.md"',
+      'MAPFILE=good; mapfile -t <<< missing; gh pr create --draft --body-file "$MAPFILE/body.md"',
+      'D=good; OPTIND=1; getopts "a:" D -a missing; gh pr create --draft --body-file "$D/body.md"',
+      'D=good; (( D = 0 )); gh pr create --draft --body-file "$D/body.md"',
+      'D=good; echo $(( D = 0 )); gh pr create --draft --body-file "$D/body.md"',
+      'D=good; let "D = 0"; gh pr create --draft --body-file "$D/body.md"',
+      'D=good; D=(missing); gh pr create --draft --body-file "$D/body.md"',
+      'D=good; . ./setup.sh; gh pr create --draft --body-file "$D/body.md"',
+      'D=good; source ./setup.sh; gh pr create --draft --body-file "$D/body.md"',
+      'source ./setup.sh; gh pr create --draft --body-file "$D/body.md"',
+      'coproc { D=good; }; gh pr create --draft --body-file "$D/body.md"',
+      'for D in {good,missing}; do gh pr create --draft --body-file "$D/body.md"; done',
+      'for D in g*; do gh pr create --draft --body-file "$D/body.md"; done',
+      'D=good; declare -n R=D; R=missing; gh pr create --draft --body-file "$D/body.md"',
+    ]) {
+      const res = runHookWithEnv(blocked, root, gateEnv);
+      assert.equal(res.status, 2, `expected block for ${blocked}`);
+    }
+
+    for (const allowed of [
+      '{ D=good; gh pr create --draft --body-file "$D/body.md"; } | cat',
+      'D=good; true & wait; gh pr create --draft --body-file "$D/body.md"',
+      'D=good; f() { D=missing; }; gh pr create --draft --body-file "$D/body.md"',
+      'D=good; f() { local D=missing; }; f; gh pr create --draft --body-file "$D/body.md"',
+      'D=good; f() { declare D=missing; }; f; gh pr create --draft --body-file "$D/body.md"',
+      'D=good; f() { ( D=missing ); }; f; gh pr create --draft --body-file "$D/body.md"',
+      'set -a; D=good; bash -c \'gh pr create --draft --body-file "$D/body.md"\'',
+      'source ./setup.sh; D=good; gh pr create --draft --body-file "$D/body.md"',
+    ]) {
+      const res = runHookWithEnv(allowed, root, gateEnv);
+      assert.equal(res.status, 0, `${allowed}: ${res.stderr}`);
+    }
+  });
+});
+
+test("normalizes UTF-8 BOM and Unicode line separators in slots and rendered bodies", () => {
+  withTemp((root) => {
+    const slots = join(root, "slots");
+    mkdirSync(slots, { recursive: true });
+    writeFileSync(join(slots, "summary.md"), "\ufeffCache writes\u2028stay atomic\u2029on crash.\n", "utf-8");
+    writeFileSync(join(slots, "evidence.md"), "\ufeffBefore: 4 s.\u2028After: 0.2 s.\n", "utf-8");
+    writeFileSync(join(slots, "reversible.md"), "\ufeffyes\n", "utf-8");
+    writeFileSync(join(slots, "blast_radius.md"), "local\n", "utf-8");
+    const { body, errors } = render(slots, null);
+    assert.ok(body !== null && errors.length === 0, errors.join("\n"));
+    assert.ok(!/[\ufeff\u2028\u2029]/.test(body));
+    const bomBody = join(root, "bom-body.md");
+    writeFileSync(bomBody, `\ufeff${body}`, "utf-8");
+    const checked = spawnSync("node", [SCRIPT, "check", bomBody], { encoding: "utf-8" });
+    assert.equal(checked.status, 0, checked.stderr);
+    const hooked = runHook(`gh pr create --draft --body-file ${basename(bomBody)}`, root);
+    assert.equal(hooked.status, 0, hooked.stderr);
+  });
+});
+
+test("rejects private home and scratch paths in prose and fenced code blocks", () => {
+  withTemp((root) => {
+    const usersRoot = `/${"Users"}/alice`;
+    const homeRoot = `/${"home"}/alice`;
+    for (const leaked of [
+      `Verified in ${usersRoot}/code/repo/out.log.`,
+      `Verified in ${homeRoot}/repo/out.log.`,
+      "Saved draft at .agents/scratch/feat-a/body.md.",
+      `\`\`\`text\nPASS ${usersRoot}/code/repo\n\`\`\``,
+      "```text\nlog: .agents/scratch/feat-a/run.log\n```",
+    ]) {
+      const slots = join(root, "bad-slots");
+      mkdirSync(slots, { recursive: true });
+      writeFileSync(join(slots, "summary.md"), "Updates parser.\n", "utf-8");
+      writeFileSync(join(slots, "evidence.md"), `${leaked}\n`, "utf-8");
+      writeFileSync(join(slots, "reversible.md"), "yes\n", "utf-8");
+      writeFileSync(join(slots, "blast_radius.md"), "local\n", "utf-8");
+      const rendered = render(slots, null);
+      assert.equal(rendered.body, null, leaked);
+      assert.ok(rendered.errors.some((e) => e.includes("private local path")), rendered.errors.join("\n"));
+
+      const res = hookOnSummary(root, leaked);
+      assert.equal(res.status, 2, leaked);
+      assert.match(res.stderr, /private local path/);
+    }
   });
 });

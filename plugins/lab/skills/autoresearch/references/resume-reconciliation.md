@@ -18,8 +18,8 @@ the current naming rule without overwriting earlier artifacts.
 
 Read the approved `program.md` and ledger. Verify that:
 
-- the recorded worktree exists and `git worktree list --porcelain` associates
-  it with the recorded branch;
+- the recorded worktree exists and `wt list --minimal --format json` associates
+  `items[].worktree.path` with the recorded branch;
 - the candidate record and log directories resolve to the recorded locations;
 - when calibration is required, its separate record and log directories resolve
   to the recorded locations;
