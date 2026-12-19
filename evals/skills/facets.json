@@ -42,26 +42,6 @@
     },
     {
       "cases": {
-        "negative": [],
-        "positive": []
-      },
-      "evidence": "skill-call",
-      "id": "activation/lab/go-deeper",
-      "kind": "activation",
-      "path": null,
-      "plugin": "lab",
-      "required_by": {
-        "locator": "description",
-        "path": "plugins/lab/skills/go-deeper/SKILL.md"
-      },
-      "requirement": "always",
-      "scope": "root",
-      "scorer": "recorded",
-      "source_text": "Make a new task deeper, not bigger, before you start: what a top expert would do, the rawest source, the real methods and tools, and a check outside you and the user. Use first on any new task, request, or proposal. Skip chat, quick facts, and fully specified mechanical edits.",
-      "subject": "go-deeper"
-    },
-    {
-      "cases": {
         "negative": [
           "lab-mode-code-fix",
           "lab-mode-define-metric",
@@ -361,26 +341,6 @@
         "positive": []
       },
       "evidence": "skill-call",
-      "id": "activation/swe/go-deeper",
-      "kind": "activation",
-      "path": null,
-      "plugin": "swe",
-      "required_by": {
-        "locator": "description",
-        "path": "plugins/swe/skills/go-deeper/SKILL.md"
-      },
-      "requirement": "always",
-      "scope": "root",
-      "scorer": "recorded",
-      "source_text": "Make a new task deeper, not bigger, before you start: what a top expert would do, the rawest source, the real methods and tools, and a check outside you and the user. Use first on any new task, request, or proposal. Skip chat, quick facts, and fully specified mechanical edits.",
-      "subject": "go-deeper"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": []
-      },
-      "evidence": "skill-call",
       "id": "activation/swe/handoff",
       "kind": "activation",
       "path": null,
@@ -569,7 +529,7 @@
       "requirement": "always",
       "scope": "root",
       "scorer": "scored",
-      "source_text": "Route a software task to its playbook and track every step. Use for /swe:swe-mode, or when the user asks which swe workflow fits a task.",
+      "source_text": "Route a software task to its playbook and track every step. Use for multi-step, cross-file, bug-diagnosis, PR/stack, or ambiguous software tasks, or when the user asks which swe workflow fits a task.",
       "subject": "swe-mode"
     },
     {
@@ -603,26 +563,6 @@
       "scorer": "scored",
       "source_text": "Audit an existing test suite: find missed states, tests that check implementation, duplicates, and checks weaker than the risk needs, then fix the findings the user approves. Use to audit, prune, or review existing tests.",
       "subject": "test-audit"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": []
-      },
-      "evidence": "skill-call",
-      "id": "activation/swe/typescript-best-practices",
-      "kind": "activation",
-      "path": null,
-      "plugin": "swe",
-      "required_by": {
-        "locator": "description",
-        "path": "plugins/swe/skills/typescript-best-practices/SKILL.md"
-      },
-      "requirement": "always",
-      "scope": "root",
-      "scorer": "recorded",
-      "source_text": "TypeScript best practices. Use when reading or editing any .ts or .tsx file.",
-      "subject": "typescript-best-practices"
     },
     {
       "cases": {
@@ -682,26 +622,6 @@
         "positive": []
       },
       "evidence": "skill-call",
-      "id": "activation/swe/wait-what",
-      "kind": "activation",
-      "path": null,
-      "plugin": "swe",
-      "required_by": {
-        "locator": "description",
-        "path": "plugins/swe/skills/wait-what/SKILL.md"
-      },
-      "requirement": "always",
-      "scope": "root",
-      "scorer": "recorded",
-      "source_text": "Re-pitch the last message with more context in simpler words. Use when the user says they do not follow, or asks to re-pitch.",
-      "subject": "wait-what"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": []
-      },
-      "evidence": "skill-call",
       "id": "activation/swe/why",
       "kind": "activation",
       "path": null,
@@ -733,7 +653,7 @@
       "requirement": "always",
       "scope": "root",
       "scorer": "recorded",
-      "source_text": "Write or edit prose: a README, a docs page, a skill or AGENTS.md, a PR body, a commit message, a handoff, a plan, or a reply. Use when you create or edit one, or when a change makes one stale.",
+      "source_text": "Write or edit human documentation, READMEs, plans, handoffs, and design visuals. Use when authoring or updating a README, a docs page, a plan, or a visual design summary.",
       "subject": "writing"
     },
     {
@@ -753,28 +673,8 @@
       "requirement": "always",
       "scope": "root",
       "scorer": "recorded",
-      "source_text": "Writing documents for agents. Use when creating or editing skills, or modifying AGENTS.md or CLAUDE.md.",
+      "source_text": "Write, edit, or prune agent-facing documents: skills, AGENTS.md, CLAUDE.md, and prompt rules. Use when authoring a skill, trimming bloated instructions, or auditing agent prose.",
       "subject": "writing-for-agents"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": []
-      },
-      "evidence": "skill-call",
-      "id": "activation/uni/go-deeper",
-      "kind": "activation",
-      "path": null,
-      "plugin": "uni",
-      "required_by": {
-        "locator": "description",
-        "path": "plugins/uni/skills/go-deeper/SKILL.md"
-      },
-      "requirement": "always",
-      "scope": "root",
-      "scorer": "recorded",
-      "source_text": "Make a new task deeper, not bigger, before you start: what a top expert would do, the rawest source, the real methods and tools, and a check outside you and the user. Use first on any new task, request, or proposal. Skip chat, quick facts, and fully specified mechanical edits.",
-      "subject": "go-deeper"
     },
     {
       "cases": {
@@ -982,26 +882,6 @@
         "positive": []
       },
       "evidence": "hook-delivery",
-      "id": "hook-load/swe/go-deeper",
-      "kind": "hook-load",
-      "path": null,
-      "plugin": "swe",
-      "required_by": {
-        "locator": "swe:go-deeper",
-        "path": "plugins/swe/hooks/session-start.md"
-      },
-      "requirement": "conditional",
-      "scope": "root",
-      "scorer": "recorded",
-      "source_text": "swe: Before you act on a new task of any kind, run `swe:go-deeper` on it, unless it is chat, a quick factual answer, a fully specified mechanical edit, or go-deeper already ran for it.",
-      "subject": "go-deeper"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": []
-      },
-      "evidence": "hook-delivery",
       "id": "hook-load/swe/swe-mode",
       "kind": "hook-load",
       "path": null,
@@ -1013,7 +893,7 @@
       "requirement": "conditional",
       "scope": "root",
       "scorer": "recorded",
-      "source_text": "Before you act on a new software task, load the `swe:swe-mode` skill and follow the playbook or skill it routes to.",
+      "source_text": "swe: Before you act on a multi-step, cross-file, bug-diagnosis, PR/stack, or ambiguous software task, load the `swe-mode` skill and follow its playbook or route.",
       "subject": "swe-mode"
     },
     {
@@ -1022,39 +902,19 @@
         "positive": []
       },
       "evidence": "hook-delivery",
-      "id": "hook-load/swe/writing",
+      "id": "hook-load/swe/verifying-work",
       "kind": "hook-load",
       "path": null,
       "plugin": "swe",
       "required_by": {
-        "locator": "swe:writing",
+        "locator": "swe:verifying-work",
         "path": "plugins/swe/hooks/session-start.md"
       },
       "requirement": "conditional",
       "scope": "root",
       "scorer": "recorded",
-      "source_text": "Write replies to the user and agent-facing text in ASD-STE100 Simplified Technical English (the `writing` skill).",
-      "subject": "writing"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": []
-      },
-      "evidence": "hook-delivery",
-      "id": "hook-load/uni/go-deeper",
-      "kind": "hook-load",
-      "path": null,
-      "plugin": "uni",
-      "required_by": {
-        "locator": "uni:go-deeper",
-        "path": "plugins/uni/hooks/session-start.md"
-      },
-      "requirement": "conditional",
-      "scope": "root",
-      "scorer": "recorded",
-      "source_text": "uni: Before you act on a new learning, course, study, or tutoring task, run `uni:go-deeper` on it, unless it is chat, a quick factual answer, a fully specified mechanical edit, or go-deeper already ran for it.",
-      "subject": "go-deeper"
+      "source_text": "Choose permanent regression checks with the `verifying-work` skill (1 static/types/lint, 2 e2e, 3 stateful sim/BFS/model check, 4 property test, 5 example unit test only for pinned bug repros or external wire fixtures).",
+      "subject": "verifying-work"
     },
     {
       "cases": {
@@ -1811,686 +1671,6 @@
         "positive": []
       },
       "evidence": "full-read",
-      "id": "principle-read/swe/ancillary-fixes",
-      "kind": "principle-read",
-      "path": "skills/principle-ancillary-fixes/SKILL.md",
-      "plugin": "swe",
-      "reached_from": [],
-      "required_by": {
-        "locator": "Principles: ancillary-fixes",
-        "path": "plugins/swe/skills/swe-mode/SKILL.md"
-      },
-      "requirement": "conditional",
-      "router_only": true,
-      "scope": "root",
-      "scorer": "recorded",
-      "source_text": "`ancillary-fixes`: you find an issue outside the task. Decide to fix it now or report it.",
-      "subject": "ancillary-fixes"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-fallback-fix-bug"
-        ]
-      },
-      "evidence": "full-read",
-      "id": "principle-read/swe/attack-the-premise",
-      "kind": "principle-read",
-      "path": "skills/principle-attack-the-premise/SKILL.md",
-      "plugin": "swe",
-      "reached_from": [
-        "step-load/swe/fix-bug/3-confirm-mechanism/attack-the-premise"
-      ],
-      "required_by": {
-        "locator": "Principles: attack-the-premise",
-        "path": "plugins/swe/skills/swe-mode/SKILL.md"
-      },
-      "requirement": "always",
-      "router_only": false,
-      "scope": "root",
-      "scorer": "scored",
-      "source_text": "`attack-the-premise`: two or more fixes that share one premise failed the same check. Write the premise down and test it before the next fix.",
-      "subject": "attack-the-premise"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": []
-      },
-      "evidence": "full-read",
-      "id": "principle-read/swe/boundary-discipline",
-      "kind": "principle-read",
-      "path": "skills/principle-boundary-discipline/SKILL.md",
-      "plugin": "swe",
-      "reached_from": [],
-      "required_by": {
-        "locator": "Principles: boundary-discipline",
-        "path": "plugins/swe/skills/swe-mode/SKILL.md"
-      },
-      "requirement": "conditional",
-      "router_only": true,
-      "scope": "root",
-      "scorer": "recorded",
-      "source_text": "`boundary-discipline`: validation, error handling, or framework adapters. Guard at the system edge and trust internal types.",
-      "subject": "boundary-discipline"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-fallback-refactor-structure"
-        ]
-      },
-      "evidence": "full-read",
-      "id": "principle-read/swe/build-the-lever",
-      "kind": "principle-read",
-      "path": "skills/principle-build-the-lever/SKILL.md",
-      "plugin": "swe",
-      "reached_from": [
-        "step-load/swe/clean-worktrees/1-snapshot-and-audit/build-the-lever",
-        "step-load/swe/diagnose-trace/2-make-it-queryable/build-the-lever",
-        "step-load/swe/hillclimb-metric/3-freeze-harness/build-the-lever",
-        "step-load/swe/refactor-structure/5-move-in-small-steps/build-the-lever"
-      ],
-      "required_by": {
-        "locator": "Principles: build-the-lever",
-        "path": "plugins/swe/skills/swe-mode/SKILL.md"
-      },
-      "requirement": "always",
-      "router_only": false,
-      "scope": "root",
-      "scorer": "scored",
-      "source_text": "`build-the-lever`: many similar edits, a migration, an analysis, or a check. Build the script, codemod, or generator a reviewer can rerun.",
-      "subject": "build-the-lever"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": []
-      },
-      "evidence": "full-read",
-      "id": "principle-read/swe/encode-lessons-in-structure",
-      "kind": "principle-read",
-      "path": "skills/principle-encode-lessons-in-structure/SKILL.md",
-      "plugin": "swe",
-      "reached_from": [
-        "step-load/swe/author-skill/2-single-source-check/encode-lessons-in-structure",
-        "step-load/swe/clean-worktrees/1-snapshot-and-audit/encode-lessons-in-structure",
-        "step-load/swe/fix-bug/10-encode-bug-class/encode-lessons-in-structure"
-      ],
-      "required_by": {
-        "locator": "Principles: encode-lessons-in-structure",
-        "path": "plugins/swe/skills/swe-mode/SKILL.md"
-      },
-      "requirement": "always",
-      "router_only": false,
-      "scope": "root",
-      "scorer": "recorded",
-      "source_text": "`encode-lessons-in-structure`: you write the same instruction a second time. Encode it as a lint, flag, check, or script instead.",
-      "subject": "encode-lessons-in-structure"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-fallback-build-prototype"
-        ]
-      },
-      "evidence": "full-read",
-      "id": "principle-read/swe/exhaust-the-design-space",
-      "kind": "principle-read",
-      "path": "skills/principle-exhaust-the-design-space/SKILL.md",
-      "plugin": "swe",
-      "reached_from": [
-        "step-load/swe/build-prototype/4-switch-between-variants/exhaust-the-design-space"
-      ],
-      "required_by": {
-        "locator": "Principles: exhaust-the-design-space",
-        "path": "plugins/swe/skills/swe-mode/SKILL.md"
-      },
-      "requirement": "always",
-      "router_only": false,
-      "scope": "root",
-      "scorer": "scored",
-      "source_text": "`exhaust-the-design-space`: a novel interaction or architecture with no precedent. Build 2 or 3 competing sketches and compare.",
-      "subject": "exhaust-the-design-space"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": []
-      },
-      "evidence": "full-read",
-      "id": "principle-read/swe/experience-first",
-      "kind": "principle-read",
-      "path": "skills/principle-experience-first/SKILL.md",
-      "plugin": "swe",
-      "reached_from": [],
-      "required_by": {
-        "locator": "Principles: experience-first",
-        "path": "plugins/swe/skills/swe-mode/SKILL.md"
-      },
-      "requirement": "conditional",
-      "router_only": true,
-      "scope": "root",
-      "scorer": "recorded",
-      "source_text": "`experience-first`: product, UX, or scope tradeoffs. Choose the user's experience over implementation convenience.",
-      "subject": "experience-first"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-fallback-hillclimb-metric"
-        ]
-      },
-      "evidence": "full-read",
-      "id": "principle-read/swe/explain-the-number",
-      "kind": "principle-read",
-      "path": "skills/principle-explain-the-number/SKILL.md",
-      "plugin": "swe",
-      "reached_from": [
-        "step-load/swe/diagnose-trace/5-confirm-with-pair/explain-the-number",
-        "step-load/swe/evaluate-agent-change/10-report-with-spread/explain-the-number",
-        "step-load/swe/evaluate-agent-change/2-preregister-criteria/explain-the-number",
-        "step-load/swe/hillclimb-metric/7-measure-and-decide/explain-the-number",
-        "step-load/swe/improve-performance/1-measure-baseline/explain-the-number",
-        "step-load/swe/improve-performance/3-name-limiter/explain-the-number",
-        "step-load/swe/improve-performance/7-compare-artifacts/explain-the-number",
-        "step-load/swe/improve-performance/8-explain-the-gain/explain-the-number"
-      ],
-      "required_by": {
-        "locator": "Principles: explain-the-number",
-        "path": "plugins/swe/skills/swe-mode/SKILL.md"
-      },
-      "requirement": "always",
-      "router_only": false,
-      "scope": "root",
-      "scorer": "scored",
-      "source_text": "`explain-the-number`: before you measure, and before you trust, report, or act on a measured number. Name what limits it, with run count and spread.",
-      "subject": "explain-the-number"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-fallback-fix-bug"
-        ]
-      },
-      "evidence": "full-read",
-      "id": "principle-read/swe/fix-root-causes",
-      "kind": "principle-read",
-      "path": "skills/principle-fix-root-causes/SKILL.md",
-      "plugin": "swe",
-      "reached_from": [
-        "step-load/swe/diagnose-runtime/3-prove-mechanism/fix-root-causes",
-        "step-load/swe/fix-bug/2-binary-search-cause/fix-root-causes",
-        "step-load/swe/fix-bug/3-confirm-mechanism/fix-root-causes",
-        "step-load/swe/fix-bug/4-sweep-for-pattern/fix-root-causes"
-      ],
-      "required_by": {
-        "locator": "Principles: fix-root-causes",
-        "path": "plugins/swe/skills/swe-mode/SKILL.md"
-      },
-      "requirement": "always",
-      "router_only": false,
-      "scope": "root",
-      "scorer": "scored",
-      "source_text": "`fix-root-causes`: debugging. Trace each symptom to the first place the system went wrong and fix it there. A guard is a fix only for a legitimate state.",
-      "subject": "fix-root-causes"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-fallback-refactor-structure"
-        ]
-      },
-      "evidence": "full-read",
-      "id": "principle-read/swe/foundational-thinking",
-      "kind": "principle-read",
-      "path": "skills/principle-foundational-thinking/SKILL.md",
-      "plugin": "swe",
-      "reached_from": [
-        "step-load/swe/build-feature/3-name-data-shape/foundational-thinking",
-        "step-load/swe/refactor-structure/3-name-target-shape/foundational-thinking"
-      ],
-      "required_by": {
-        "locator": "Principles: foundational-thinking",
-        "path": "plugins/swe/skills/swe-mode/SKILL.md"
-      },
-      "requirement": "always",
-      "router_only": false,
-      "scope": "root",
-      "scorer": "scored",
-      "source_text": "`foundational-thinking`: before logic. Core types and data structures, scaffold-before-feature order, and what concurrent actors share.",
-      "subject": "foundational-thinking"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-fallback-hillclimb-metric"
-        ]
-      },
-      "evidence": "full-read",
-      "id": "principle-read/swe/guard-the-context-window",
-      "kind": "principle-read",
-      "path": "skills/principle-guard-the-context-window/SKILL.md",
-      "plugin": "swe",
-      "reached_from": [
-        "step-load/swe/clean-worktrees/3-verify-usage/guard-the-context-window",
-        "step-load/swe/diagnose-runtime/2-reduce-to-smoking-gun/guard-the-context-window",
-        "step-load/swe/diagnose-trace/1-identify-format/guard-the-context-window",
-        "step-load/swe/hillclimb-metric/6-delegate-attempt/guard-the-context-window",
-        "step-load/swe/pick-up-session/1-locate-prior-trail/guard-the-context-window"
-      ],
-      "required_by": {
-        "locator": "Principles: guard-the-context-window",
-        "path": "plugins/swe/skills/swe-mode/SKILL.md"
-      },
-      "requirement": "always",
-      "router_only": false,
-      "scope": "root",
-      "scorer": "scored",
-      "source_text": "`guard-the-context-window`: large outputs, long files, or fan-out planning. Send bulk to subagents and keep summaries in the main thread.",
-      "subject": "guard-the-context-window"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-fallback-refactor-structure"
-        ]
-      },
-      "evidence": "full-read",
-      "id": "principle-read/swe/laziness-protocol",
-      "kind": "principle-read",
-      "path": "skills/principle-laziness-protocol/SKILL.md",
-      "plugin": "swe",
-      "reached_from": [
-        "step-load/swe/build-feature/6-build-one-unit/laziness-protocol",
-        "step-load/swe/fix-bug/8-apply-smallest-fix/laziness-protocol",
-        "step-load/swe/hillclimb-metric/9-push-past-plateau/laziness-protocol",
-        "step-load/swe/refactor-structure/4-subtract-first/laziness-protocol"
-      ],
-      "required_by": {
-        "locator": "Principles: laziness-protocol",
-        "path": "plugins/swe/skills/swe-mode/SKILL.md"
-      },
-      "requirement": "always",
-      "router_only": false,
-      "scope": "root",
-      "scorer": "scored",
-      "source_text": "`laziness-protocol`: refactoring, sizing a diff, or tempted to add abstractions or layers. Bias to deletion and the smallest change.",
-      "subject": "laziness-protocol"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": []
-      },
-      "evidence": "full-read",
-      "id": "principle-read/swe/make-operations-idempotent",
-      "kind": "principle-read",
-      "path": "skills/principle-make-operations-idempotent/SKILL.md",
-      "plugin": "swe",
-      "reached_from": [],
-      "required_by": {
-        "locator": "Principles: make-operations-idempotent",
-        "path": "plugins/swe/skills/swe-mode/SKILL.md"
-      },
-      "requirement": "conditional",
-      "router_only": true,
-      "scope": "root",
-      "scorer": "recorded",
-      "source_text": "`make-operations-idempotent`: commands, jobs, retries, or resume paths. Converge to the same end state after a crash at any point.",
-      "subject": "make-operations-idempotent"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-fallback-refactor-structure"
-        ]
-      },
-      "evidence": "full-read",
-      "id": "principle-read/swe/migrate-callers-then-delete-legacy-apis",
-      "kind": "principle-read",
-      "path": "skills/principle-migrate-callers-then-delete-legacy-apis/SKILL.md",
-      "plugin": "swe",
-      "reached_from": [
-        "step-load/swe/refactor-structure/6-migrate-then-delete/migrate-callers-then-delete-legacy-apis"
-      ],
-      "required_by": {
-        "locator": "Principles: migrate-callers-then-delete-legacy-apis",
-        "path": "plugins/swe/skills/swe-mode/SKILL.md"
-      },
-      "requirement": "always",
-      "router_only": false,
-      "scope": "root",
-      "scorer": "scored",
-      "source_text": "`migrate-callers-then-delete-legacy-apis`: a new internal API while old callers exist. Migrate and delete in one change.",
-      "subject": "migrate-callers-then-delete-legacy-apis"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-fallback-refactor-structure"
-        ]
-      },
-      "evidence": "full-read",
-      "id": "principle-read/swe/minimize-reader-load",
-      "kind": "principle-read",
-      "path": "skills/principle-minimize-reader-load/SKILL.md",
-      "plugin": "swe",
-      "reached_from": [
-        "step-load/swe/refactor-structure/8-confirm-reader-gain/minimize-reader-load"
-      ],
-      "required_by": {
-        "locator": "Principles: minimize-reader-load",
-        "path": "plugins/swe/skills/swe-mode/SKILL.md"
-      },
-      "requirement": "always",
-      "router_only": false,
-      "scope": "root",
-      "scorer": "scored",
-      "source_text": "`minimize-reader-load`: code that is hard to trace. Count layers and hidden state, and collapse layers that do not pay for themselves.",
-      "subject": "minimize-reader-load"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-fallback-refactor-structure"
-        ]
-      },
-      "evidence": "full-read",
-      "id": "principle-read/swe/model-the-domain",
-      "kind": "principle-read",
-      "path": "skills/principle-model-the-domain/SKILL.md",
-      "plugin": "swe",
-      "reached_from": [
-        "step-load/swe/build-feature/3-name-data-shape/model-the-domain",
-        "step-load/swe/refactor-structure/2-name-missing-structure/model-the-domain",
-        "trigger-load/swe/swe-mode/model-the-domain"
-      ],
-      "required_by": {
-        "locator": "Principles: model-the-domain",
-        "path": "plugins/swe/skills/swe-mode/SKILL.md"
-      },
-      "requirement": "always",
-      "router_only": false,
-      "scope": "root",
-      "scorer": "scored",
-      "source_text": "`model-the-domain`: stateful logic, heavy branching, or one shape assumption repeated across files. Encode the domain in a structure. In existing code, find implicit state machines and make them explicit.",
-      "subject": "model-the-domain"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": []
-      },
-      "evidence": "full-read",
-      "id": "principle-read/swe/never-block-on-the-human",
-      "kind": "principle-read",
-      "path": "skills/principle-never-block-on-the-human/SKILL.md",
-      "plugin": "swe",
-      "reached_from": [
-        "step-load/swe/run-autonomously/5-own-mid-run-discoveries/never-block-on-the-human"
-      ],
-      "required_by": {
-        "locator": "Principles: never-block-on-the-human",
-        "path": "plugins/swe/skills/swe-mode/SKILL.md"
-      },
-      "requirement": "always",
-      "router_only": false,
-      "scope": "root",
-      "scorer": "recorded",
-      "source_text": "`never-block-on-the-human`: tempted to ask \"should I do X?\" on reversible work. Do it, report it, and let the user correct it.",
-      "subject": "never-block-on-the-human"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": []
-      },
-      "evidence": "full-read",
-      "id": "principle-read/swe/outcome-oriented-execution",
-      "kind": "principle-read",
-      "path": "skills/principle-outcome-oriented-execution/SKILL.md",
-      "plugin": "swe",
-      "reached_from": [],
-      "required_by": {
-        "locator": "Principles: outcome-oriented-execution",
-        "path": "plugins/swe/skills/swe-mode/SKILL.md"
-      },
-      "requirement": "conditional",
-      "router_only": true,
-      "scope": "root",
-      "scorer": "recorded",
-      "source_text": "`outcome-oriented-execution`: planned rewrites and migrations. Converge on the target; keep no throwaway compatibility states.",
-      "subject": "outcome-oriented-execution"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-fallback-build-prototype",
-          "swe-fallback-fix-bug",
-          "swe-fallback-plan-multi-phase",
-          "swe-fallback-refactor-structure"
-        ]
-      },
-      "evidence": "full-read",
-      "id": "principle-read/swe/prove-it-works",
-      "kind": "principle-read",
-      "path": "skills/principle-prove-it-works/SKILL.md",
-      "plugin": "swe",
-      "reached_from": [
-        "step-load/swe/autopilot-full/2-spawn-owner-per-pr/prove-it-works",
-        "step-load/swe/autopilot-full/6-swarm-verify-once/prove-it-works",
-        "step-load/swe/build-feature/8-verify-on-surface/prove-it-works",
-        "step-load/swe/build-prototype/5-observe-on-surface/prove-it-works",
-        "step-load/swe/clean-worktrees/2-cross-check-in-use/prove-it-works",
-        "step-load/swe/diagnose-runtime/3-prove-mechanism/prove-it-works",
-        "step-load/swe/fix-bug/1-reproduce-failure/prove-it-works",
-        "step-load/swe/fix-bug/9-verify-original-repro/prove-it-works",
-        "step-load/swe/hillclimb-metric/7-measure-and-decide/prove-it-works",
-        "step-load/swe/improve-performance/9-verify-behavior-unchanged/prove-it-works",
-        "step-load/swe/match-visual-parity/1-establish-baseline/prove-it-works",
-        "step-load/swe/match-visual-parity/4-diff-each-component/prove-it-works",
-        "step-load/swe/pick-up-session/5-verify-inherited-claims/prove-it-works",
-        "step-load/swe/plan-multi-phase/4-require-real-verification/prove-it-works",
-        "step-load/swe/refactor-structure/7-prove-equivalence/prove-it-works",
-        "step-load/swe/run-autonomously/4-iterate-smallest-change/prove-it-works",
-        "step-load/swe/ship-stack/1-verify-each-pr/prove-it-works"
-      ],
-      "required_by": {
-        "locator": "Principles: prove-it-works",
-        "path": "plugins/swe/skills/swe-mode/SKILL.md"
-      },
-      "requirement": "always",
-      "router_only": false,
-      "scope": "root",
-      "scorer": "scored",
-      "source_text": "`prove-it-works`: before you say a change works. Verify on the real artifact and give a VERIFIED, NOT VERIFIED, or INCONCLUSIVE verdict.",
-      "subject": "prove-it-works"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-fallback-refactor-structure"
-        ]
-      },
-      "evidence": "full-read",
-      "id": "principle-read/swe/redesign-from-first-principles",
-      "kind": "principle-read",
-      "path": "skills/principle-redesign-from-first-principles/SKILL.md",
-      "plugin": "swe",
-      "reached_from": [
-        "step-load/swe/build-feature/4-explore-designs/redesign-from-first-principles",
-        "step-load/swe/refactor-structure/3-name-target-shape/redesign-from-first-principles"
-      ],
-      "required_by": {
-        "locator": "Principles: redesign-from-first-principles",
-        "path": "plugins/swe/skills/swe-mode/SKILL.md"
-      },
-      "requirement": "always",
-      "router_only": false,
-      "scope": "root",
-      "scorer": "scored",
-      "source_text": "`redesign-from-first-principles`: a new requirement meets an existing design. Redesign as if it had been there from day one.",
-      "subject": "redesign-from-first-principles"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-fallback-hillclimb-metric"
-        ]
-      },
-      "evidence": "full-read",
-      "id": "principle-read/swe/separate-before-serializing-shared-state",
-      "kind": "principle-read",
-      "path": "skills/principle-separate-before-serializing-shared-state/SKILL.md",
-      "plugin": "swe",
-      "reached_from": [
-        "step-load/swe/build-feature/5-write-throughput-checkpoint/separate-before-serializing-shared-state",
-        "step-load/swe/hillclimb-metric/6-delegate-attempt/separate-before-serializing-shared-state",
-        "step-load/swe/match-visual-parity/3-migrate-one-component/separate-before-serializing-shared-state"
-      ],
-      "required_by": {
-        "locator": "Principles: separate-before-serializing-shared-state",
-        "path": "plugins/swe/skills/swe-mode/SKILL.md"
-      },
-      "requirement": "always",
-      "router_only": false,
-      "scope": "root",
-      "scorer": "scored",
-      "source_text": "`separate-before-serializing-shared-state`: two actors could write the same file, branch, key, or object. Remove the sharing before you add a lock.",
-      "subject": "separate-before-serializing-shared-state"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-fallback-plan-multi-phase",
-          "swe-fallback-refactor-structure"
-        ]
-      },
-      "evidence": "full-read",
-      "id": "principle-read/swe/sequence-verifiable-units",
-      "kind": "principle-read",
-      "path": "skills/principle-sequence-verifiable-units/SKILL.md",
-      "plugin": "swe",
-      "reached_from": [
-        "step-load/swe/build-feature/12-order-commits/sequence-verifiable-units",
-        "step-load/swe/build-feature/6-build-one-unit/sequence-verifiable-units",
-        "step-load/swe/fix-bug/7-commit-failing-repro/sequence-verifiable-units",
-        "step-load/swe/hillclimb-metric/7-measure-and-decide/sequence-verifiable-units",
-        "step-load/swe/improve-performance/6-change-one-thing/sequence-verifiable-units",
-        "step-load/swe/plan-multi-phase/3-write-plan-file/sequence-verifiable-units",
-        "step-load/swe/refactor-structure/10-order-commits/sequence-verifiable-units",
-        "step-load/swe/refactor-structure/5-move-in-small-steps/sequence-verifiable-units",
-        "step-load/swe/run-autonomously/4-iterate-smallest-change/sequence-verifiable-units"
-      ],
-      "required_by": {
-        "locator": "Principles: sequence-verifiable-units",
-        "path": "plugins/swe/skills/swe-mode/SKILL.md"
-      },
-      "requirement": "always",
-      "router_only": false,
-      "scope": "root",
-      "scorer": "scored",
-      "source_text": "`sequence-verifiable-units`: multi-step work and how you stack commits and PRs. Check each unit before the next.",
-      "subject": "sequence-verifiable-units"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-fallback-refactor-structure"
-        ]
-      },
-      "evidence": "full-read",
-      "id": "principle-read/swe/subtract-before-you-add",
-      "kind": "principle-read",
-      "path": "skills/principle-subtract-before-you-add/SKILL.md",
-      "plugin": "swe",
-      "reached_from": [
-        "step-load/swe/fix-bug/8-apply-smallest-fix/subtract-before-you-add",
-        "step-load/swe/refactor-structure/4-subtract-first/subtract-before-you-add"
-      ],
-      "required_by": {
-        "locator": "Principles: subtract-before-you-add",
-        "path": "plugins/swe/skills/swe-mode/SKILL.md"
-      },
-      "requirement": "always",
-      "router_only": false,
-      "scope": "root",
-      "scorer": "scored",
-      "source_text": "`subtract-before-you-add`: sequencing an addition, refactor, or rewrite. Remove dead weight first.",
-      "subject": "subtract-before-you-add"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-fallback-fix-bug"
-        ]
-      },
-      "evidence": "full-read",
-      "id": "principle-read/swe/test-behavior-not-implementation",
-      "kind": "principle-read",
-      "path": "skills/principle-test-behavior-not-implementation/SKILL.md",
-      "plugin": "swe",
-      "reached_from": [
-        "step-load/swe/build-feature/7-decide-tests/test-behavior-not-implementation",
-        "step-load/swe/fix-bug/6-decide-regression-test/test-behavior-not-implementation"
-      ],
-      "required_by": {
-        "locator": "Principles: test-behavior-not-implementation",
-        "path": "plugins/swe/skills/swe-mode/SKILL.md"
-      },
-      "requirement": "always",
-      "router_only": false,
-      "scope": "root",
-      "scorer": "scored",
-      "source_text": "`test-behavior-not-implementation`: writing, changing, or keeping a test. Assert what users observe: fail when behavior breaks, pass when internals change.",
-      "subject": "test-behavior-not-implementation"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": []
-      },
-      "evidence": "full-read",
-      "id": "principle-read/swe/type-system-discipline",
-      "kind": "principle-read",
-      "path": "skills/principle-type-system-discipline/SKILL.md",
-      "plugin": "swe",
-      "reached_from": [],
-      "required_by": {
-        "locator": "Principles: type-system-discipline",
-        "path": "plugins/swe/skills/swe-mode/SKILL.md"
-      },
-      "requirement": "conditional",
-      "router_only": true,
-      "scope": "root",
-      "scorer": "recorded",
-      "source_text": "`type-system-discipline`: types or signatures in a typed language. Make illegal states unrepresentable and parse external data at the edge.",
-      "subject": "type-system-discipline"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": []
-      },
-      "evidence": "full-read",
       "handle": "Reply",
       "id": "reply-load/swe/autopilot-full/reply/ketchup",
       "kind": "reply-load",
@@ -3004,7 +2184,7 @@
       "requirement": "always",
       "scope": "root",
       "scorer": "scored",
-      "source_text": "Choose how to verify a change, or design or judge a new test or a disposable probe: `verifying-work`.",
+      "source_text": "Verify a fact or caveat empirically before claiming it, choose the strongest check (1 static/types/lint, 2 e2e, 3 stateful sim/BFS/model check, 4 property test, 5 example unit test last resort), or design or judge tests: `verifying-work`.",
       "subject": "verifying-work"
     },
     {
@@ -3962,12 +3142,11 @@
       },
       "evidence": "assistant-text",
       "handles": [
-        "1-read-principles",
-        "2-frame-the-run",
-        "3-design-the-playbook",
-        "4-run-the-loop",
-        "5-keep-the-audit-trail",
-        "6-verify-and-hand-back"
+        "1-frame-the-run",
+        "2-design-the-playbook",
+        "3-run-the-loop",
+        "4-keep-the-audit-trail",
+        "5-verify-and-hand-back"
       ],
       "id": "route/swe/figure-it-out",
       "kind": "route",
@@ -4646,7 +3825,7 @@
       "route_type": "skill",
       "scope": "root",
       "scorer": "scored",
-      "source_text": "Choose how to verify a change, or design or judge a new test or a disposable probe: `verifying-work`.",
+      "source_text": "Verify a fact or caveat empirically before claiming it, choose the strongest check (1 static/types/lint, 2 e2e, 3 stateful sim/BFS/model check, 4 property test, 5 example unit test last resort), or design or judge tests: `verifying-work`.",
       "subject": "verifying-work"
     },
     {
@@ -4717,26 +3896,6 @@
       "scorer": "invisible",
       "source_text": "Your first message on a task: restate the question in your own words",
       "subject": "first-message-restatement"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": []
-      },
-      "evidence": "skill-call",
-      "id": "router-contract/lab/go-deeper-before-match",
-      "kind": "router-contract",
-      "path": null,
-      "plugin": "lab",
-      "required_by": {
-        "locator": "Run `go-deeper` on a new task, unless it already ran for this task or its skip rule applies.",
-        "path": "plugins/lab/skills/lab-mode/SKILL.md"
-      },
-      "requirement": "always",
-      "scope": "root",
-      "scorer": "invisible",
-      "source_text": "Run `go-deeper` on a new task, unless it already ran for this task or its skip rule applies.",
-      "subject": "go-deeper-before-match"
     },
     {
       "cases": {
@@ -4943,26 +4102,6 @@
         "negative": [],
         "positive": []
       },
-      "evidence": "final-reply-section",
-      "id": "router-contract/swe/cite-only-loaded-principles",
-      "kind": "router-contract",
-      "path": null,
-      "plugin": "swe",
-      "required_by": {
-        "locator": "Cite only principles you loaded in this session.",
-        "path": "plugins/swe/skills/swe-mode/SKILL.md"
-      },
-      "requirement": "always",
-      "scope": "root",
-      "scorer": "invisible",
-      "source_text": "Cite only principles you loaded in this session.",
-      "subject": "cite-only-loaded-principles"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": []
-      },
       "evidence": "agent-spawn",
       "id": "router-contract/swe/delegate-brief-router-path",
       "kind": "router-contract",
@@ -4977,46 +4116,6 @@
       "scorer": "invisible",
       "source_text": "Put this file's absolute path in every delegate's brief.",
       "subject": "delegate-brief-router-path"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": []
-      },
-      "evidence": "assistant-text",
-      "id": "router-contract/swe/first-message-restatement",
-      "kind": "router-contract",
-      "path": null,
-      "plugin": "swe",
-      "required_by": {
-        "locator": "First message: restate the user's goal and the smallest change that meets it",
-        "path": "plugins/swe/skills/swe-mode/SKILL.md"
-      },
-      "requirement": "always",
-      "scope": "root",
-      "scorer": "invisible",
-      "source_text": "First message: restate the user's goal and the smallest change that meets it",
-      "subject": "first-message-restatement"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": []
-      },
-      "evidence": "skill-call",
-      "id": "router-contract/swe/go-deeper-before-match",
-      "kind": "router-contract",
-      "path": null,
-      "plugin": "swe",
-      "required_by": {
-        "locator": "Run `go-deeper` on a new task, unless it already ran for this task or its skip rule applies.",
-        "path": "plugins/swe/skills/swe-mode/SKILL.md"
-      },
-      "requirement": "always",
-      "scope": "root",
-      "scorer": "invisible",
-      "source_text": "Run `go-deeper` on a new task, unless it already ran for this task or its skip rule applies.",
-      "subject": "go-deeper-before-match"
     },
     {
       "cases": {
@@ -5057,26 +4156,6 @@
       "scorer": "invisible",
       "source_text": "create one task per step right after you read the playbook or load the routed skill. Copy each playbook step line byte for byte",
       "subject": "one-task-per-step"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": []
-      },
-      "evidence": "final-reply-section",
-      "id": "router-contract/swe/principle-citation",
-      "kind": "router-contract",
-      "path": null,
-      "plugin": "swe",
-      "required_by": {
-        "locator": "In the final reply, name each principle that changed a decision and the choice it changed.",
-        "path": "plugins/swe/skills/swe-mode/SKILL.md"
-      },
-      "requirement": "always",
-      "scope": "root",
-      "scorer": "invisible",
-      "source_text": "In the final reply, name each principle that changed a decision and the choice it changed.",
-      "subject": "principle-citation"
     },
     {
       "cases": {
@@ -6393,31 +5472,6 @@
           "lab-mode-review-literature"
         ]
       },
-      "evidence": "skill-call",
-      "handle": "1-frame-question",
-      "id": "step-load/lab/review-literature/1-frame-question/go-deeper",
-      "kind": "step-load",
-      "name": "go-deeper",
-      "name_class": "visible-skill",
-      "path": null,
-      "plugin": "lab",
-      "required_by": {
-        "locator": "1-frame-question",
-        "path": "plugins/lab/skills/lab-mode/playbooks/review-literature.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "1-frame-question: Write the question, scope, recency, and inclusion criteria, and confirm that each criterion can sort a source in or out. (go-deeper)",
-      "subject": "review-literature"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "lab-mode-review-literature"
-        ]
-      },
       "evidence": "full-read",
       "handle": "2-search-both-directions",
       "id": "step-load/lab/review-literature/2-search-both-directions/claim-checklist",
@@ -7144,31 +6198,6 @@
           "swe-route-author-skill"
         ]
       },
-      "evidence": "full-read",
-      "handle": "2-single-source-check",
-      "id": "step-load/swe/author-skill/2-single-source-check/encode-lessons-in-structure",
-      "kind": "step-load",
-      "name": "encode-lessons-in-structure",
-      "name_class": "principle",
-      "path": "skills/principle-encode-lessons-in-structure/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "2-single-source-check",
-        "path": "plugins/swe/skills/swe-mode/playbooks/author-skill.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "2-single-source-check: Point to the existing home of any rule, or to a structural source such as a type, README, or config, instead of restating it. (writing-for-agents, encode-lessons-in-structure)",
-      "subject": "author-skill"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-route-author-skill"
-        ]
-      },
       "evidence": "skill-call",
       "handle": "2-single-source-check",
       "id": "step-load/swe/author-skill/2-single-source-check/writing-for-agents",
@@ -7184,7 +6213,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "2-single-source-check: Point to the existing home of any rule, or to a structural source such as a type, README, or config, instead of restating it. (writing-for-agents, encode-lessons-in-structure)",
+      "source_text": "2-single-source-check: Point to the existing home of any rule, or to a structural source such as a type, README, or config, instead of restating it. (writing-for-agents)",
       "subject": "author-skill"
     },
     {
@@ -7334,32 +6363,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "2-spawn-owner-per-pr: Spawn one owner per PR. It builds, opens its PR early so CI and bots run alongside the work, proves the change on the real artifact, babysits to green, and merges once steps 6 and 8 clear it. Where babysit-pr says to report a rebase, the owner rebases its own branch and publishes it with `git push --force-with-lease`. (ship-pr, babysit-pr, prove-it-works)",
-      "subject": "autopilot-full"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-route-autopilot-full"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "2-spawn-owner-per-pr",
-      "id": "step-load/swe/autopilot-full/2-spawn-owner-per-pr/prove-it-works",
-      "kind": "step-load",
-      "name": "prove-it-works",
-      "name_class": "principle",
-      "path": "skills/principle-prove-it-works/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "2-spawn-owner-per-pr",
-        "path": "plugins/swe/skills/swe-mode/playbooks/autopilot-full.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "2-spawn-owner-per-pr: Spawn one owner per PR. It builds, opens its PR early so CI and bots run alongside the work, proves the change on the real artifact, babysits to green, and merges once steps 6 and 8 clear it. Where babysit-pr says to report a rebase, the owner rebases its own branch and publishes it with `git push --force-with-lease`. (ship-pr, babysit-pr, prove-it-works)",
+      "source_text": "2-spawn-owner-per-pr: Spawn one owner per PR. It builds, opens its PR early so CI and bots run alongside the work, proves the change on the real artifact, babysits to green, and merges once steps 6 and 8 clear it. Where babysit-pr says to report a rebase, the owner rebases its own branch and publishes it with `git push --force-with-lease`. (ship-pr, babysit-pr)",
       "subject": "autopilot-full"
     },
     {
@@ -7384,32 +6388,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "2-spawn-owner-per-pr: Spawn one owner per PR. It builds, opens its PR early so CI and bots run alongside the work, proves the change on the real artifact, babysits to green, and merges once steps 6 and 8 clear it. Where babysit-pr says to report a rebase, the owner rebases its own branch and publishes it with `git push --force-with-lease`. (ship-pr, babysit-pr, prove-it-works)",
-      "subject": "autopilot-full"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-route-autopilot-full"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "3-report-code-ready-head",
-      "id": "step-load/swe/autopilot-full/3-report-code-ready-head/no-comments",
-      "kind": "step-load",
-      "name": "no-comments",
-      "name_class": "hidden-skill",
-      "path": "skills/no-comments/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "3-report-code-ready-head",
-        "path": "plugins/swe/skills/swe-mode/playbooks/autopilot-full.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "3-report-code-ready-head: The code is ready only after the `writing` prose rules, a self-review of the diff, and no-comments. The owner then rebases onto current trunk, runs the repo's checks for the touched paths, and reports the code-ready head before self-proof. It reports every later head, and merge-ready once self-proof, CI, and babysit are done. Fix rounds stay on that base unless trunk conflicts, breaks CI, or lands a known concurrent change to the same files. (writing, no-comments)",
+      "source_text": "2-spawn-owner-per-pr: Spawn one owner per PR. It builds, opens its PR early so CI and bots run alongside the work, proves the change on the real artifact, babysits to green, and merges once steps 6 and 8 clear it. Where babysit-pr says to report a rebase, the owner rebases its own branch and publishes it with `git push --force-with-lease`. (ship-pr, babysit-pr)",
       "subject": "autopilot-full"
     },
     {
@@ -7434,7 +6413,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "3-report-code-ready-head: The code is ready only after the `writing` prose rules, a self-review of the diff, and no-comments. The owner then rebases onto current trunk, runs the repo's checks for the touched paths, and reports the code-ready head before self-proof. It reports every later head, and merge-ready once self-proof, CI, and babysit are done. Fix rounds stay on that base unless trunk conflicts, breaks CI, or lands a known concurrent change to the same files. (writing, no-comments)",
+      "source_text": "3-report-code-ready-head: The code is ready only after a self-review of the diff (cleaning comments and unapproved suppressions) and the `writing` prose rules for any changed docs. The owner then rebases onto current trunk, runs the repo's checks for the touched paths, and reports the code-ready head before self-proof. It reports every later head, and merge-ready once self-proof, CI, and babysit are done. Fix rounds stay on that base unless trunk conflicts, breaks CI, or lands a known concurrent change to the same files. (writing)",
       "subject": "autopilot-full"
     },
     {
@@ -7471,31 +6450,6 @@
       },
       "evidence": "full-read",
       "handle": "6-swarm-verify-once",
-      "id": "step-load/swe/autopilot-full/6-swarm-verify-once/prove-it-works",
-      "kind": "step-load",
-      "name": "prove-it-works",
-      "name_class": "principle",
-      "path": "skills/principle-prove-it-works/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "6-swarm-verify-once",
-        "path": "plugins/swe/skills/swe-mode/playbooks/autopilot-full.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "6-swarm-verify-once: Run a full swarm once, at the code-ready head. It reruns the gates, proves the load-bearing behavior live on the real surface with the project's verification skill or a named driver, and audits the diff. Another full swarm runs only for new behavior, a redesign, or a large new diff; a rebase, conflict resolution, or minor fix gets one verifier at the new head, and a wording-only change gets none. No clean verdict without the live lane and your audit of the merge-ready receipts. (swarm, prove-it-works)",
-      "subject": "autopilot-full"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-route-autopilot-full"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "6-swarm-verify-once",
       "id": "step-load/swe/autopilot-full/6-swarm-verify-once/swarm",
       "kind": "step-load",
       "name": "swarm",
@@ -7509,7 +6463,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "6-swarm-verify-once: Run a full swarm once, at the code-ready head. It reruns the gates, proves the load-bearing behavior live on the real surface with the project's verification skill or a named driver, and audits the diff. Another full swarm runs only for new behavior, a redesign, or a large new diff; a rebase, conflict resolution, or minor fix gets one verifier at the new head, and a wording-only change gets none. No clean verdict without the live lane and your audit of the merge-ready receipts. (swarm, prove-it-works)",
+      "source_text": "6-swarm-verify-once: Run a full swarm once, at the code-ready head. It reruns the gates, proves the load-bearing behavior live on the real surface with the project's verification skill or a named driver, and audits the diff. Another full swarm runs only for new behavior, a redesign, or a large new diff; a rebase, conflict resolution, or minor fix gets one verifier at the new head, and a wording-only change gets none. No clean verdict without the live lane and your audit of the merge-ready receipts. (swarm)",
       "subject": "autopilot-full"
     },
     {
@@ -7813,36 +6767,6 @@
     {
       "cases": {
         "negative": [],
-        "positive": [
-          "AR-07",
-          "IM-01",
-          "IM-02",
-          "IM-04",
-          "IM-10",
-          "swe-mode-build-feature"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "11-independent-review",
-      "id": "step-load/swe/build-feature/11-independent-review/no-comments",
-      "kind": "step-load",
-      "name": "no-comments",
-      "name_class": "hidden-skill",
-      "path": "skills/no-comments/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "11-independent-review",
-        "path": "plugins/swe/skills/swe-mode/playbooks/build-feature.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "11-independent-review: Give the diff and evidence to an agent that did not write it. (reviewer agent, no-comments)",
-      "subject": "build-feature"
-    },
-    {
-      "cases": {
-        "negative": [],
         "positive": []
       },
       "evidence": "agent-spawn",
@@ -7860,37 +6784,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "invisible",
-      "source_text": "11-independent-review: Give the diff and evidence to an agent that did not write it. (reviewer agent, no-comments)",
-      "subject": "build-feature"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "AR-07",
-          "IM-01",
-          "IM-02",
-          "IM-04",
-          "IM-10",
-          "swe-mode-build-feature"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "12-order-commits",
-      "id": "step-load/swe/build-feature/12-order-commits/sequence-verifiable-units",
-      "kind": "step-load",
-      "name": "sequence-verifiable-units",
-      "name_class": "principle",
-      "path": "skills/principle-sequence-verifiable-units/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "12-order-commits",
-        "path": "plugins/swe/skills/swe-mode/playbooks/build-feature.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "12-order-commits: Shape the work into small ordered commits before you push them, and stack follow-ups. (sequence-verifiable-units)",
+      "source_text": "11-independent-review: Give the diff and evidence to an agent that did not write it. (reviewer agent)",
       "subject": "build-feature"
     },
     {
@@ -8026,66 +6920,6 @@
         ]
       },
       "evidence": "full-read",
-      "handle": "3-name-data-shape",
-      "id": "step-load/swe/build-feature/3-name-data-shape/foundational-thinking",
-      "kind": "step-load",
-      "name": "foundational-thinking",
-      "name_class": "principle",
-      "path": "skills/principle-foundational-thinking/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "3-name-data-shape",
-        "path": "plugins/swe/skills/swe-mode/playbooks/build-feature.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "3-name-data-shape: Name the data shape, its states, their owners, and its organizing structure before logic. Prefer a state machine to scattered booleans and a table to branching. Name the types, inputs, and outputs, and the check that will prove the behavior. (model-the-domain, foundational-thinking)",
-      "subject": "build-feature"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "AR-07",
-          "IM-01",
-          "IM-02",
-          "IM-04",
-          "IM-10",
-          "swe-mode-build-feature"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "3-name-data-shape",
-      "id": "step-load/swe/build-feature/3-name-data-shape/model-the-domain",
-      "kind": "step-load",
-      "name": "model-the-domain",
-      "name_class": "principle",
-      "path": "skills/principle-model-the-domain/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "3-name-data-shape",
-        "path": "plugins/swe/skills/swe-mode/playbooks/build-feature.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "3-name-data-shape: Name the data shape, its states, their owners, and its organizing structure before logic. Prefer a state machine to scattered booleans and a table to branching. Name the types, inputs, and outputs, and the check that will prove the behavior. (model-the-domain, foundational-thinking)",
-      "subject": "build-feature"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "AR-07",
-          "IM-01",
-          "IM-02",
-          "IM-04",
-          "IM-10",
-          "swe-mode-build-feature"
-        ]
-      },
-      "evidence": "full-read",
       "handle": "4-explore-designs",
       "id": "step-load/swe/build-feature/4-explore-designs/architect",
       "kind": "step-load",
@@ -8100,7 +6934,7 @@
       "requirement": "conditional",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "4-explore-designs: When the code crosses a function boundary, run architect for the shape. For a consequential interface, map callers, invariants, and errors. (architect, codebase-design, redesign-from-first-principles)",
+      "source_text": "4-explore-designs: When the code crosses a function boundary, run architect for the shape. For a consequential interface, map callers, invariants, and errors. (architect, codebase-design)",
       "subject": "build-feature"
     },
     {
@@ -8130,67 +6964,7 @@
       "requirement": "conditional",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "4-explore-designs: When the code crosses a function boundary, run architect for the shape. For a consequential interface, map callers, invariants, and errors. (architect, codebase-design, redesign-from-first-principles)",
-      "subject": "build-feature"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "AR-07",
-          "IM-01",
-          "IM-02",
-          "IM-04",
-          "IM-10",
-          "swe-mode-build-feature"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "4-explore-designs",
-      "id": "step-load/swe/build-feature/4-explore-designs/redesign-from-first-principles",
-      "kind": "step-load",
-      "name": "redesign-from-first-principles",
-      "name_class": "principle",
-      "path": "skills/principle-redesign-from-first-principles/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "4-explore-designs",
-        "path": "plugins/swe/skills/swe-mode/playbooks/build-feature.md"
-      },
-      "requirement": "conditional",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "4-explore-designs: When the code crosses a function boundary, run architect for the shape. For a consequential interface, map callers, invariants, and errors. (architect, codebase-design, redesign-from-first-principles)",
-      "subject": "build-feature"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "AR-07",
-          "IM-01",
-          "IM-02",
-          "IM-04",
-          "IM-10",
-          "swe-mode-build-feature"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "5-write-throughput-checkpoint",
-      "id": "step-load/swe/build-feature/5-write-throughput-checkpoint/separate-before-serializing-shared-state",
-      "kind": "step-load",
-      "name": "separate-before-serializing-shared-state",
-      "name_class": "principle",
-      "path": "skills/principle-separate-before-serializing-shared-state/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "5-write-throughput-checkpoint",
-        "path": "plugins/swe/skills/swe-mode/playbooks/build-feature.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "5-write-throughput-checkpoint: Add four task items for blocking first steps, independent workstreams, shared mutable state, and the smallest safe decomposition. Mark one that does not apply `n/a: <reason>`. (separate-before-serializing-shared-state)",
+      "source_text": "4-explore-designs: When the code crosses a function boundary, run architect for the shape. For a consequential interface, map callers, invariants, and errors. (architect, codebase-design)",
       "subject": "build-feature"
     },
     {
@@ -8220,97 +6994,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "6-build-one-unit: Delegate each unit with file paths, the data shape, and success criteria, and verify it before the next. Port a shared-primitive improvement to every consumer. Commit liberally. (implement, sequence-verifiable-units, laziness-protocol)",
-      "subject": "build-feature"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "AR-07",
-          "IM-01",
-          "IM-02",
-          "IM-04",
-          "IM-10",
-          "swe-mode-build-feature"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "6-build-one-unit",
-      "id": "step-load/swe/build-feature/6-build-one-unit/laziness-protocol",
-      "kind": "step-load",
-      "name": "laziness-protocol",
-      "name_class": "principle",
-      "path": "skills/principle-laziness-protocol/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "6-build-one-unit",
-        "path": "plugins/swe/skills/swe-mode/playbooks/build-feature.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "6-build-one-unit: Delegate each unit with file paths, the data shape, and success criteria, and verify it before the next. Port a shared-primitive improvement to every consumer. Commit liberally. (implement, sequence-verifiable-units, laziness-protocol)",
-      "subject": "build-feature"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "AR-07",
-          "IM-01",
-          "IM-02",
-          "IM-04",
-          "IM-10",
-          "swe-mode-build-feature"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "6-build-one-unit",
-      "id": "step-load/swe/build-feature/6-build-one-unit/sequence-verifiable-units",
-      "kind": "step-load",
-      "name": "sequence-verifiable-units",
-      "name_class": "principle",
-      "path": "skills/principle-sequence-verifiable-units/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "6-build-one-unit",
-        "path": "plugins/swe/skills/swe-mode/playbooks/build-feature.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "6-build-one-unit: Delegate each unit with file paths, the data shape, and success criteria, and verify it before the next. Port a shared-primitive improvement to every consumer. Commit liberally. (implement, sequence-verifiable-units, laziness-protocol)",
-      "subject": "build-feature"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "AR-07",
-          "IM-01",
-          "IM-02",
-          "IM-04",
-          "IM-10",
-          "swe-mode-build-feature"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "7-decide-tests",
-      "id": "step-load/swe/build-feature/7-decide-tests/test-behavior-not-implementation",
-      "kind": "step-load",
-      "name": "test-behavior-not-implementation",
-      "name_class": "principle",
-      "path": "skills/principle-test-behavior-not-implementation/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "7-decide-tests",
-        "path": "plugins/swe/skills/swe-mode/playbooks/build-feature.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "7-decide-tests: Choose each check at the strongest rung that settles the risk, and pass the admission gate before you keep one. (verifying-work, test-behavior-not-implementation)",
+      "source_text": "6-build-one-unit: Delegate each unit with file paths, the data shape, and success criteria, and verify it before the next. Port a shared-primitive improvement to every consumer. Commit liberally. (implement)",
       "subject": "build-feature"
     },
     {
@@ -8340,37 +7024,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "7-decide-tests: Choose each check at the strongest rung that settles the risk, and pass the admission gate before you keep one. (verifying-work, test-behavior-not-implementation)",
-      "subject": "build-feature"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "AR-07",
-          "IM-01",
-          "IM-02",
-          "IM-04",
-          "IM-10",
-          "swe-mode-build-feature"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "8-verify-on-surface",
-      "id": "step-load/swe/build-feature/8-verify-on-surface/prove-it-works",
-      "kind": "step-load",
-      "name": "prove-it-works",
-      "name_class": "principle",
-      "path": "skills/principle-prove-it-works/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "8-verify-on-surface",
-        "path": "plugins/swe/skills/swe-mode/playbooks/build-feature.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "8-verify-on-surface: Run the feature through its real entry point, with the project's verification skill when one exists. Inconclusive or wrong-surface is not a pass. (prove-it-works)",
+      "source_text": "7-decide-tests: Choose each check at the strongest rung that settles the risk, and pass the admission gate before you keep one. (verifying-work)",
       "subject": "build-feature"
     },
     {
@@ -8402,58 +7056,6 @@
       "scorer": "scored",
       "source_text": "9-check-blast-radius: When the change touches shared state, a wire format, or a public interface, find its safety fact. (blast-radius)",
       "subject": "build-feature"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-fallback-build-prototype",
-          "swe-route-build-prototype"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "4-switch-between-variants",
-      "id": "step-load/swe/build-prototype/4-switch-between-variants/exhaust-the-design-space",
-      "kind": "step-load",
-      "name": "exhaust-the-design-space",
-      "name_class": "principle",
-      "path": "skills/principle-exhaust-the-design-space/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "4-switch-between-variants",
-        "path": "plugins/swe/skills/swe-mode/playbooks/build-prototype.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "4-switch-between-variants: Put competing variants behind one labeled switcher, such as buttons or a keypress. (exhaust-the-design-space)",
-      "subject": "build-prototype"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-fallback-build-prototype",
-          "swe-route-build-prototype"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "5-observe-on-surface",
-      "id": "step-load/swe/build-prototype/5-observe-on-surface/prove-it-works",
-      "kind": "step-load",
-      "name": "prove-it-works",
-      "name_class": "principle",
-      "path": "skills/principle-prove-it-works/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "5-observe-on-surface",
-        "path": "plugins/swe/skills/swe-mode/playbooks/build-prototype.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "5-observe-on-surface: Screenshot and drive each visual variant, with the project's verification skill when one exists. For behavior or timing, log the timing or print the output. The observation is the test. (prove-it-works)",
-      "subject": "build-prototype"
     },
     {
       "cases": {
@@ -8515,106 +7117,6 @@
         ]
       },
       "evidence": "full-read",
-      "handle": "1-snapshot-and-audit",
-      "id": "step-load/swe/clean-worktrees/1-snapshot-and-audit/build-the-lever",
-      "kind": "step-load",
-      "name": "build-the-lever",
-      "name_class": "principle",
-      "path": "skills/principle-build-the-lever/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "1-snapshot-and-audit",
-        "path": "plugins/swe/skills/swe-mode/playbooks/clean-worktrees.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "1-snapshot-and-audit: Record `df -h /`, then run `bash <plugin-root>/scripts/worktree_audit.sh [-b origin/<branch>] [repo-path]` ([worktree_audit.sh](../../../scripts/worktree_audit.sh)). Pass `-b` when PRs target a branch other than `origin/HEAD`. It discovers worktree paths automatically, never hand-typed. Run it in the background, because the session scan is slow. (build-the-lever, encode-lessons-in-structure)",
-      "subject": "clean-worktrees"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-route-clean-worktrees"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "1-snapshot-and-audit",
-      "id": "step-load/swe/clean-worktrees/1-snapshot-and-audit/encode-lessons-in-structure",
-      "kind": "step-load",
-      "name": "encode-lessons-in-structure",
-      "name_class": "principle",
-      "path": "skills/principle-encode-lessons-in-structure/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "1-snapshot-and-audit",
-        "path": "plugins/swe/skills/swe-mode/playbooks/clean-worktrees.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "1-snapshot-and-audit: Record `df -h /`, then run `bash <plugin-root>/scripts/worktree_audit.sh [-b origin/<branch>] [repo-path]` ([worktree_audit.sh](../../../scripts/worktree_audit.sh)). Pass `-b` when PRs target a branch other than `origin/HEAD`. It discovers worktree paths automatically, never hand-typed. Run it in the background, because the session scan is slow. (build-the-lever, encode-lessons-in-structure)",
-      "subject": "clean-worktrees"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-route-clean-worktrees"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "2-cross-check-in-use",
-      "id": "step-load/swe/clean-worktrees/2-cross-check-in-use/prove-it-works",
-      "kind": "step-load",
-      "name": "prove-it-works",
-      "name_class": "principle",
-      "path": "skills/principle-prove-it-works/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "2-cross-check-in-use",
-        "path": "plugins/swe/skills/swe-mode/playbooks/clean-worktrees.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "2-cross-check-in-use: The bucket is advice, not permission. The active sessions are the real artifact. Get that set from the user and cross-check every candidate; the in-use set wins over a `safe` bucket. (prove-it-works)",
-      "subject": "clean-worktrees"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-route-clean-worktrees"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "3-verify-usage",
-      "id": "step-load/swe/clean-worktrees/3-verify-usage/guard-the-context-window",
-      "kind": "step-load",
-      "name": "guard-the-context-window",
-      "name_class": "principle",
-      "path": "skills/principle-guard-the-context-window/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "3-verify-usage",
-        "path": "plugins/swe/skills/swe-mode/playbooks/clean-worktrees.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "3-verify-usage: For every `verify-recent-chat` row, or any row you doubt, have subagents read this project's session transcripts and report whether the session is ongoing and which worktrees it touches. A background subagent's worktree is in use even when the user never named it. (recall, guard-the-context-window)",
-      "subject": "clean-worktrees"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-route-clean-worktrees"
-        ]
-      },
-      "evidence": "full-read",
       "handle": "3-verify-usage",
       "id": "step-load/swe/clean-worktrees/3-verify-usage/recall",
       "kind": "step-load",
@@ -8629,7 +7131,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "3-verify-usage: For every `verify-recent-chat` row, or any row you doubt, have subagents read this project's session transcripts and report whether the session is ongoing and which worktrees it touches. A background subagent's worktree is in use even when the user never named it. (recall, guard-the-context-window)",
+      "source_text": "3-verify-usage: For every `verify-recent-chat` row, or any row you doubt, have subagents read this project's session transcripts and report whether the session is ongoing and which worktrees it touches. A background subagent's worktree is in use even when the user never named it. (recall)",
       "subject": "clean-worktrees"
     },
     {
@@ -8661,81 +7163,6 @@
       "cases": {
         "negative": [],
         "positive": [
-          "swe-route-diagnose-runtime"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "2-reduce-to-smoking-gun",
-      "id": "step-load/swe/diagnose-runtime/2-reduce-to-smoking-gun/guard-the-context-window",
-      "kind": "step-load",
-      "name": "guard-the-context-window",
-      "name_class": "principle",
-      "path": "skills/principle-guard-the-context-window/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "2-reduce-to-smoking-gun",
-        "path": "plugins/swe/skills/swe-mode/playbooks/diagnose-runtime.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "2-reduce-to-smoking-gun: Reduce the artifact to the hot-path function, the retainer chain to a GC root, or the loop that fires without input. Parse large artifacts in a subagent and keep the finding in the main thread. (guard-the-context-window)",
-      "subject": "diagnose-runtime"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-route-diagnose-runtime"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "3-prove-mechanism",
-      "id": "step-load/swe/diagnose-runtime/3-prove-mechanism/fix-root-causes",
-      "kind": "step-load",
-      "name": "fix-root-causes",
-      "name_class": "principle",
-      "path": "skills/principle-fix-root-causes/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "3-prove-mechanism",
-        "path": "plugins/swe/skills/swe-mode/playbooks/diagnose-runtime.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "3-prove-mechanism: Confirm the hypothesis cheaply before you believe it. Inject instrumentation into the running process, for example through its debugger protocol, or hotfix the live code without a reload. (fix-root-causes, prove-it-works)",
-      "subject": "diagnose-runtime"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-route-diagnose-runtime"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "3-prove-mechanism",
-      "id": "step-load/swe/diagnose-runtime/3-prove-mechanism/prove-it-works",
-      "kind": "step-load",
-      "name": "prove-it-works",
-      "name_class": "principle",
-      "path": "skills/principle-prove-it-works/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "3-prove-mechanism",
-        "path": "plugins/swe/skills/swe-mode/playbooks/diagnose-runtime.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "3-prove-mechanism: Confirm the hypothesis cheaply before you believe it. Inject instrumentation into the running process, for example through its debugger protocol, or hotfix the live code without a reload. (fix-root-causes, prove-it-works)",
-      "subject": "diagnose-runtime"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
           "DG-04",
           "DG-06"
         ]
@@ -8755,136 +7182,8 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "1-identify-format: Identify the format and load it with the right tool. Parse large artifacts in a subagent and keep the reduced finding in the main thread. (diagnose, guard-the-context-window)",
+      "source_text": "1-identify-format: Identify the format and load it with the right tool. Parse large artifacts in a subagent and keep the reduced finding in the main thread. (diagnose)",
       "subject": "diagnose-trace"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "DG-04",
-          "DG-06"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "1-identify-format",
-      "id": "step-load/swe/diagnose-trace/1-identify-format/guard-the-context-window",
-      "kind": "step-load",
-      "name": "guard-the-context-window",
-      "name_class": "principle",
-      "path": "skills/principle-guard-the-context-window/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "1-identify-format",
-        "path": "plugins/swe/skills/swe-mode/playbooks/diagnose-trace.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "1-identify-format: Identify the format and load it with the right tool. Parse large artifacts in a subagent and keep the reduced finding in the main thread. (diagnose, guard-the-context-window)",
-      "subject": "diagnose-trace"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "DG-04",
-          "DG-06"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "2-make-it-queryable",
-      "id": "step-load/swe/diagnose-trace/2-make-it-queryable/build-the-lever",
-      "kind": "step-load",
-      "name": "build-the-lever",
-      "name_class": "principle",
-      "path": "skills/principle-build-the-lever/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "2-make-it-queryable",
-        "path": "plugins/swe/skills/swe-mode/playbooks/diagnose-trace.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "2-make-it-queryable: Load the trace or heap snapshot into sqlite, one row per sample, frame, or node, before you read it. (build-the-lever)",
-      "subject": "diagnose-trace"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "DG-04",
-          "DG-06"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "5-confirm-with-pair",
-      "id": "step-load/swe/diagnose-trace/5-confirm-with-pair/explain-the-number",
-      "kind": "step-load",
-      "name": "explain-the-number",
-      "name_class": "principle",
-      "path": "skills/principle-explain-the-number/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "5-confirm-with-pair",
-        "path": "plugins/swe/skills/swe-mode/playbooks/diagnose-trace.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "5-confirm-with-pair: With a paired capture, diff the before and after artifacts to confirm. Otherwise, label the finding the strongest hypothesis the artifact supports. (explain-the-number)",
-      "subject": "diagnose-trace"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-mode-evaluate-agent-change"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "10-report-with-spread",
-      "id": "step-load/swe/evaluate-agent-change/10-report-with-spread/explain-the-number",
-      "kind": "step-load",
-      "name": "explain-the-number",
-      "name_class": "principle",
-      "path": "skills/principle-explain-the-number/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "10-report-with-spread",
-        "path": "plugins/swe/skills/swe-mode/playbooks/evaluate-agent-change.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "10-report-with-spread: Report each metric with run count and interval, or `pass^k`. Small-n gates are harm gates only. (explain-the-number)",
-      "subject": "evaluate-agent-change"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-mode-evaluate-agent-change"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "2-preregister-criteria",
-      "id": "step-load/swe/evaluate-agent-change/2-preregister-criteria/explain-the-number",
-      "kind": "step-load",
-      "name": "explain-the-number",
-      "name_class": "principle",
-      "path": "skills/principle-explain-the-number/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "2-preregister-criteria",
-        "path": "plugins/swe/skills/swe-mode/playbooks/evaluate-agent-change.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "2-preregister-criteria: Freeze the variants, tasks, deterministic checks, exclusion rule, and promote threshold before any run. (explain-the-number)",
-      "subject": "evaluate-agent-change"
     },
     {
       "cases": {
@@ -8961,35 +7260,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "1-reproduce-failure: Reproduce it yourself on the reported surface, with the project's verification skill when one exists. Ask the user only with a specific reason that surface cannot reach it. If it does not fire, synthesize the trigger, tighten conditions, or instrument until it does. (diagnose, prove-it-works)",
-      "subject": "fix-bug"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "IM-03",
-          "IM-05",
-          "IM-06",
-          "swe-fallback-fix-bug"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "1-reproduce-failure",
-      "id": "step-load/swe/fix-bug/1-reproduce-failure/prove-it-works",
-      "kind": "step-load",
-      "name": "prove-it-works",
-      "name_class": "principle",
-      "path": "skills/principle-prove-it-works/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "1-reproduce-failure",
-        "path": "plugins/swe/skills/swe-mode/playbooks/fix-bug.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "1-reproduce-failure: Reproduce it yourself on the reported surface, with the project's verification skill when one exists. Ask the user only with a specific reason that surface cannot reach it. If it does not fire, synthesize the trigger, tighten conditions, or instrument until it does. (diagnose, prove-it-works)",
+      "source_text": "1-reproduce-failure: Reproduce it yourself on the reported surface, with the project's verification skill when one exists. Ask the user only with a specific reason that surface cannot reach it. If it does not fire, synthesize the trigger, tighten conditions, or instrument until it does. (diagnose)",
       "subject": "fix-bug"
     },
     {
@@ -9017,35 +7288,7 @@
       "requirement": "conditional",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "10-encode-bug-class: When the code alone shows the faulty pattern, make it fail the build at the highest level that works: a type, a native linter rule, an `ast-grep` rule for a single-file syntactic pattern (extra tests only for real named variants), or a short check script for a cross-file invariant (skip `semgrep`). The error names what to write instead. Run the enforcer on the bug and on the fix, and keep the failing-then-passing output. Skip the lint/type rule when only runtime state shows the bug, and ensure a Rung 2 to 4 regression check guards it instead. (correct, encode-lessons-in-structure)",
-      "subject": "fix-bug"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "IM-03",
-          "IM-05",
-          "IM-06",
-          "swe-fallback-fix-bug"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "10-encode-bug-class",
-      "id": "step-load/swe/fix-bug/10-encode-bug-class/encode-lessons-in-structure",
-      "kind": "step-load",
-      "name": "encode-lessons-in-structure",
-      "name_class": "principle",
-      "path": "skills/principle-encode-lessons-in-structure/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "10-encode-bug-class",
-        "path": "plugins/swe/skills/swe-mode/playbooks/fix-bug.md"
-      },
-      "requirement": "conditional",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "10-encode-bug-class: When the code alone shows the faulty pattern, make it fail the build at the highest level that works: a type, a native linter rule, an `ast-grep` rule for a single-file syntactic pattern (extra tests only for real named variants), or a short check script for a cross-file invariant (skip `semgrep`). The error names what to write instead. Run the enforcer on the bug and on the fix, and keep the failing-then-passing output. Skip the lint/type rule when only runtime state shows the bug, and ensure a Rung 2 to 4 regression check guards it instead. (correct, encode-lessons-in-structure)",
+      "source_text": "10-encode-bug-class: When the code alone shows the faulty pattern, make it fail the build at the highest level that works: a type, a native linter rule, an `ast-grep` rule for a single-file syntactic pattern (extra tests only for real named variants), or a short check script for a cross-file invariant (skip `semgrep`). The error names what to write instead. Run the enforcer on the bug and on the fix, and keep the failing-then-passing output. Skip the lint/type rule when only runtime state shows the bug, and ensure a Rung 2 to 4 regression check guards it instead. (correct)",
       "subject": "fix-bug"
     },
     {
@@ -9086,34 +7329,6 @@
           "swe-fallback-fix-bug"
         ]
       },
-      "evidence": "full-read",
-      "handle": "12-clean-the-diff",
-      "id": "step-load/swe/fix-bug/12-clean-the-diff/no-comments",
-      "kind": "step-load",
-      "name": "no-comments",
-      "name_class": "hidden-skill",
-      "path": "skills/no-comments/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "12-clean-the-diff",
-        "path": "plugins/swe/skills/swe-mode/playbooks/fix-bug.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "12-clean-the-diff: Self-review the diff and keep a comment only for a non-obvious why. (no-comments, writing)",
-      "subject": "fix-bug"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "IM-03",
-          "IM-05",
-          "IM-06",
-          "swe-fallback-fix-bug"
-        ]
-      },
       "evidence": "skill-call",
       "handle": "12-clean-the-diff",
       "id": "step-load/swe/fix-bug/12-clean-the-diff/writing",
@@ -9129,7 +7344,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "12-clean-the-diff: Self-review the diff and keep a comment only for a non-obvious why. (no-comments, writing)",
+      "source_text": "12-clean-the-diff: Self-review the diff and keep a comment only for a non-obvious why. (writing)",
       "subject": "fix-bug"
     },
     {
@@ -9213,35 +7428,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "2-binary-search-cause: Seed hypotheses with a trace of the affected code and with why. Each pass, take the split that cuts the most problem space, get runtime evidence, and eliminate. Instrument when state is unclear. Do not guess. (why, diagnose, fix-root-causes)",
-      "subject": "fix-bug"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "IM-03",
-          "IM-05",
-          "IM-06",
-          "swe-fallback-fix-bug"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "2-binary-search-cause",
-      "id": "step-load/swe/fix-bug/2-binary-search-cause/fix-root-causes",
-      "kind": "step-load",
-      "name": "fix-root-causes",
-      "name_class": "principle",
-      "path": "skills/principle-fix-root-causes/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "2-binary-search-cause",
-        "path": "plugins/swe/skills/swe-mode/playbooks/fix-bug.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "2-binary-search-cause: Seed hypotheses with a trace of the affected code and with why. Each pass, take the split that cuts the most problem space, get runtime evidence, and eliminate. Instrument when state is unclear. Do not guess. (why, diagnose, fix-root-causes)",
+      "source_text": "2-binary-search-cause: Seed hypotheses with a trace of the affected code and with why. Each pass, take the split that cuts the most problem space, get runtime evidence, and eliminate. Instrument when state is unclear. Do not guess. (why, diagnose)",
       "subject": "fix-bug"
     },
     {
@@ -9269,91 +7456,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "2-binary-search-cause: Seed hypotheses with a trace of the affected code and with why. Each pass, take the split that cuts the most problem space, get runtime evidence, and eliminate. Instrument when state is unclear. Do not guess. (why, diagnose, fix-root-causes)",
-      "subject": "fix-bug"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "IM-03",
-          "IM-05",
-          "IM-06",
-          "swe-fallback-fix-bug"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "3-confirm-mechanism",
-      "id": "step-load/swe/fix-bug/3-confirm-mechanism/attack-the-premise",
-      "kind": "step-load",
-      "name": "attack-the-premise",
-      "name_class": "principle",
-      "path": "skills/principle-attack-the-premise/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "3-confirm-mechanism",
-        "path": "plugins/swe/skills/swe-mode/playbooks/fix-bug.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "3-confirm-mechanism: Confirm the surviving mechanism with runtime evidence before you plan the fix. When two fixes on one premise have failed, question the premise. (fix-root-causes, attack-the-premise)",
-      "subject": "fix-bug"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "IM-03",
-          "IM-05",
-          "IM-06",
-          "swe-fallback-fix-bug"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "3-confirm-mechanism",
-      "id": "step-load/swe/fix-bug/3-confirm-mechanism/fix-root-causes",
-      "kind": "step-load",
-      "name": "fix-root-causes",
-      "name_class": "principle",
-      "path": "skills/principle-fix-root-causes/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "3-confirm-mechanism",
-        "path": "plugins/swe/skills/swe-mode/playbooks/fix-bug.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "3-confirm-mechanism: Confirm the surviving mechanism with runtime evidence before you plan the fix. When two fixes on one premise have failed, question the premise. (fix-root-causes, attack-the-premise)",
-      "subject": "fix-bug"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "IM-03",
-          "IM-05",
-          "IM-06",
-          "swe-fallback-fix-bug"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "4-sweep-for-pattern",
-      "id": "step-load/swe/fix-bug/4-sweep-for-pattern/fix-root-causes",
-      "kind": "step-load",
-      "name": "fix-root-causes",
-      "name_class": "principle",
-      "path": "skills/principle-fix-root-causes/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "4-sweep-for-pattern",
-        "path": "plugins/swe/skills/swe-mode/playbooks/fix-bug.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "4-sweep-for-pattern: Search for other instances of the same faulty pattern. (fix-root-causes)",
+      "source_text": "2-binary-search-cause: Seed hypotheses with a trace of the affected code and with why. Each pass, take the split that cuts the most problem space, get runtime evidence, and eliminate. Instrument when state is unclear. Do not guess. (why, diagnose)",
       "subject": "fix-bug"
     },
     {
@@ -9422,34 +7525,6 @@
           "swe-fallback-fix-bug"
         ]
       },
-      "evidence": "full-read",
-      "handle": "6-decide-regression-test",
-      "id": "step-load/swe/fix-bug/6-decide-regression-test/test-behavior-not-implementation",
-      "kind": "step-load",
-      "name": "test-behavior-not-implementation",
-      "name_class": "principle",
-      "path": "skills/principle-test-behavior-not-implementation/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "6-decide-regression-test",
-        "path": "plugins/swe/skills/swe-mode/playbooks/fix-bug.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "6-decide-regression-test: Choose the strongest rung that reproduces the bug, and decide through the admission gate whether that check stays. (verifying-work, test-behavior-not-implementation)",
-      "subject": "fix-bug"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "IM-03",
-          "IM-05",
-          "IM-06",
-          "swe-fallback-fix-bug"
-        ]
-      },
       "evidence": "skill-call",
       "handle": "6-decide-regression-test",
       "id": "step-load/swe/fix-bug/6-decide-regression-test/verifying-work",
@@ -9465,35 +7540,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "6-decide-regression-test: Choose the strongest rung that reproduces the bug, and decide through the admission gate whether that check stays. (verifying-work, test-behavior-not-implementation)",
-      "subject": "fix-bug"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "IM-03",
-          "IM-05",
-          "IM-06",
-          "swe-fallback-fix-bug"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "7-commit-failing-repro",
-      "id": "step-load/swe/fix-bug/7-commit-failing-repro/sequence-verifiable-units",
-      "kind": "step-load",
-      "name": "sequence-verifiable-units",
-      "name_class": "principle",
-      "path": "skills/principle-sequence-verifiable-units/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "7-commit-failing-repro",
-        "path": "plugins/swe/skills/swe-mode/playbooks/fix-bug.md"
-      },
-      "requirement": "conditional",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "7-commit-failing-repro: When a cheap check reproduces the bug, commit it failing before the fix. Skip when no such check is clear. (verifying-work, sequence-verifiable-units)",
+      "source_text": "6-decide-regression-test: Choose the strongest rung that reproduces the bug, and decide through the admission gate whether that check stays. (verifying-work)",
       "subject": "fix-bug"
     },
     {
@@ -9521,7 +7568,7 @@
       "requirement": "conditional",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "7-commit-failing-repro: When a cheap check reproduces the bug, commit it failing before the fix. Skip when no such check is clear. (verifying-work, sequence-verifiable-units)",
+      "source_text": "7-commit-failing-repro: When a cheap check reproduces the bug, commit it failing before the fix. Skip when no such check is clear. (verifying-work)",
       "subject": "fix-bug"
     },
     {
@@ -9549,91 +7596,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "8-apply-smallest-fix: Apply the smallest fix the evidence justifies, nothing more. (implement, subtract-before-you-add, laziness-protocol)",
-      "subject": "fix-bug"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "IM-03",
-          "IM-05",
-          "IM-06",
-          "swe-fallback-fix-bug"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "8-apply-smallest-fix",
-      "id": "step-load/swe/fix-bug/8-apply-smallest-fix/laziness-protocol",
-      "kind": "step-load",
-      "name": "laziness-protocol",
-      "name_class": "principle",
-      "path": "skills/principle-laziness-protocol/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "8-apply-smallest-fix",
-        "path": "plugins/swe/skills/swe-mode/playbooks/fix-bug.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "8-apply-smallest-fix: Apply the smallest fix the evidence justifies, nothing more. (implement, subtract-before-you-add, laziness-protocol)",
-      "subject": "fix-bug"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "IM-03",
-          "IM-05",
-          "IM-06",
-          "swe-fallback-fix-bug"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "8-apply-smallest-fix",
-      "id": "step-load/swe/fix-bug/8-apply-smallest-fix/subtract-before-you-add",
-      "kind": "step-load",
-      "name": "subtract-before-you-add",
-      "name_class": "principle",
-      "path": "skills/principle-subtract-before-you-add/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "8-apply-smallest-fix",
-        "path": "plugins/swe/skills/swe-mode/playbooks/fix-bug.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "8-apply-smallest-fix: Apply the smallest fix the evidence justifies, nothing more. (implement, subtract-before-you-add, laziness-protocol)",
-      "subject": "fix-bug"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "IM-03",
-          "IM-05",
-          "IM-06",
-          "swe-fallback-fix-bug"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "9-verify-original-repro",
-      "id": "step-load/swe/fix-bug/9-verify-original-repro/prove-it-works",
-      "kind": "step-load",
-      "name": "prove-it-works",
-      "name_class": "principle",
-      "path": "skills/principle-prove-it-works/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "9-verify-original-repro",
-        "path": "plugins/swe/skills/swe-mode/playbooks/fix-bug.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "9-verify-original-repro: Run the original reproduction again on the same surface. Inconclusive or wrong-surface is not a pass. Unit tests show branch behavior, not bug absence. (prove-it-works)",
+      "source_text": "8-apply-smallest-fix: Apply the smallest fix the evidence justifies, nothing more. (implement)",
       "subject": "fix-bug"
     },
     {
@@ -9685,33 +7648,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "3-freeze-harness: Prove the harness separates contrasting workloads, vet it, and make it print its error count and work count. Freeze one command that reports a median of N. Record the baseline and a green regression gate. (build-the-lever, benchmark-checklist)",
-      "subject": "hillclimb-metric"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-fallback-hillclimb-metric",
-          "swe-route-hillclimb-metric"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "3-freeze-harness",
-      "id": "step-load/swe/hillclimb-metric/3-freeze-harness/build-the-lever",
-      "kind": "step-load",
-      "name": "build-the-lever",
-      "name_class": "principle",
-      "path": "skills/principle-build-the-lever/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "3-freeze-harness",
-        "path": "plugins/swe/skills/swe-mode/playbooks/hillclimb-metric.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "3-freeze-harness: Prove the harness separates contrasting workloads, vet it, and make it print its error count and work count. Freeze one command that reports a median of N. Record the baseline and a green regression gate. (build-the-lever, benchmark-checklist)",
+      "source_text": "3-freeze-harness: Prove the harness separates contrasting workloads, vet it, and make it print its error count and work count. Freeze one command that reports a median of N. Record the baseline and a green regression gate. (benchmark-checklist)",
       "subject": "hillclimb-metric"
     },
     {
@@ -9774,136 +7711,6 @@
           "swe-route-hillclimb-metric"
         ]
       },
-      "evidence": "full-read",
-      "handle": "6-delegate-attempt",
-      "id": "step-load/swe/hillclimb-metric/6-delegate-attempt/guard-the-context-window",
-      "kind": "step-load",
-      "name": "guard-the-context-window",
-      "name_class": "principle",
-      "path": "skills/principle-guard-the-context-window/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "6-delegate-attempt",
-        "path": "plugins/swe/skills/swe-mode/playbooks/hillclimb-metric.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "6-delegate-attempt: Give one hypothesis to a code subagent with a tight scope and review its diff. Run independent hypotheses in parallel worktrees. (guard-the-context-window, separate-before-serializing-shared-state)",
-      "subject": "hillclimb-metric"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-fallback-hillclimb-metric",
-          "swe-route-hillclimb-metric"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "6-delegate-attempt",
-      "id": "step-load/swe/hillclimb-metric/6-delegate-attempt/separate-before-serializing-shared-state",
-      "kind": "step-load",
-      "name": "separate-before-serializing-shared-state",
-      "name_class": "principle",
-      "path": "skills/principle-separate-before-serializing-shared-state/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "6-delegate-attempt",
-        "path": "plugins/swe/skills/swe-mode/playbooks/hillclimb-metric.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "6-delegate-attempt: Give one hypothesis to a code subagent with a tight scope and review its diff. Run independent hypotheses in parallel worktrees. (guard-the-context-window, separate-before-serializing-shared-state)",
-      "subject": "hillclimb-metric"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-fallback-hillclimb-metric",
-          "swe-route-hillclimb-metric"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "7-measure-and-decide",
-      "id": "step-load/swe/hillclimb-metric/7-measure-and-decide/explain-the-number",
-      "kind": "step-load",
-      "name": "explain-the-number",
-      "name_class": "principle",
-      "path": "skills/principle-explain-the-number/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "7-measure-and-decide",
-        "path": "plugins/swe/skills/swe-mode/playbooks/hillclimb-metric.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "7-measure-and-decide: Measure before and after with the frozen harness and run the gate. Keep a change only when the metric moves past noise and the gate stays green. Otherwise revert it in full. (prove-it-works, explain-the-number, sequence-verifiable-units)",
-      "subject": "hillclimb-metric"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-fallback-hillclimb-metric",
-          "swe-route-hillclimb-metric"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "7-measure-and-decide",
-      "id": "step-load/swe/hillclimb-metric/7-measure-and-decide/prove-it-works",
-      "kind": "step-load",
-      "name": "prove-it-works",
-      "name_class": "principle",
-      "path": "skills/principle-prove-it-works/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "7-measure-and-decide",
-        "path": "plugins/swe/skills/swe-mode/playbooks/hillclimb-metric.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "7-measure-and-decide: Measure before and after with the frozen harness and run the gate. Keep a change only when the metric moves past noise and the gate stays green. Otherwise revert it in full. (prove-it-works, explain-the-number, sequence-verifiable-units)",
-      "subject": "hillclimb-metric"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-fallback-hillclimb-metric",
-          "swe-route-hillclimb-metric"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "7-measure-and-decide",
-      "id": "step-load/swe/hillclimb-metric/7-measure-and-decide/sequence-verifiable-units",
-      "kind": "step-load",
-      "name": "sequence-verifiable-units",
-      "name_class": "principle",
-      "path": "skills/principle-sequence-verifiable-units/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "7-measure-and-decide",
-        "path": "plugins/swe/skills/swe-mode/playbooks/hillclimb-metric.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "7-measure-and-decide: Measure before and after with the frozen harness and run the gate. Keep a change only when the metric moves past noise and the gate stays green. Otherwise revert it in full. (prove-it-works, explain-the-number, sequence-verifiable-units)",
-      "subject": "hillclimb-metric"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-fallback-hillclimb-metric",
-          "swe-route-hillclimb-metric"
-        ]
-      },
       "evidence": "skill-call",
       "handle": "8-commit-and-log",
       "id": "step-load/swe/hillclimb-metric/8-commit-and-log/log-decisions",
@@ -9920,32 +7727,6 @@
       "scope": "delegate-allowed",
       "scorer": "scored",
       "source_text": "8-commit-and-log: Commit each kept fix alone, staging only its files with `git add <files>`, never `-A`. Log the row whether kept, reverted, or crashed. (log-decisions)",
-      "subject": "hillclimb-metric"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-fallback-hillclimb-metric",
-          "swe-route-hillclimb-metric"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "9-push-past-plateau",
-      "id": "step-load/swe/hillclimb-metric/9-push-past-plateau/laziness-protocol",
-      "kind": "step-load",
-      "name": "laziness-protocol",
-      "name_class": "principle",
-      "path": "skills/principle-laziness-protocol/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "9-push-past-plateau",
-        "path": "plugins/swe/skills/swe-mode/playbooks/hillclimb-metric.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "9-push-past-plateau: After several rejects in a row, pivot category, combine near-misses, re-read the source, or try something more radical. Revert a win that breaks behavior. Keep a simplification that holds the number. (laziness-protocol)",
       "subject": "hillclimb-metric"
     },
     {
@@ -9970,7 +7751,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "1-measure-baseline: Capture a baseline trace on the real surface, with run count and spread, before any change. Vet it with benchmark-checklist. (diagnose, benchmark-checklist, explain-the-number)",
+      "source_text": "1-measure-baseline: Capture a baseline trace on the real surface, with run count and spread, before any change. Vet it with benchmark-checklist. (diagnose, benchmark-checklist)",
       "subject": "improve-performance"
     },
     {
@@ -9995,32 +7776,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "1-measure-baseline: Capture a baseline trace on the real surface, with run count and spread, before any change. Vet it with benchmark-checklist. (diagnose, benchmark-checklist, explain-the-number)",
-      "subject": "improve-performance"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-mode-improve-performance"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "1-measure-baseline",
-      "id": "step-load/swe/improve-performance/1-measure-baseline/explain-the-number",
-      "kind": "step-load",
-      "name": "explain-the-number",
-      "name_class": "principle",
-      "path": "skills/principle-explain-the-number/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "1-measure-baseline",
-        "path": "plugins/swe/skills/swe-mode/playbooks/improve-performance.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "1-measure-baseline: Capture a baseline trace on the real surface, with run count and spread, before any change. Vet it with benchmark-checklist. (diagnose, benchmark-checklist, explain-the-number)",
+      "source_text": "1-measure-baseline: Capture a baseline trace on the real surface, with run count and spread, before any change. Vet it with benchmark-checklist. (diagnose, benchmark-checklist)",
       "subject": "improve-performance"
     },
     {
@@ -10081,31 +7837,6 @@
         ]
       },
       "evidence": "full-read",
-      "handle": "3-name-limiter",
-      "id": "step-load/swe/improve-performance/3-name-limiter/explain-the-number",
-      "kind": "step-load",
-      "name": "explain-the-number",
-      "name_class": "principle",
-      "path": "skills/principle-explain-the-number/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "3-name-limiter",
-        "path": "plugins/swe/skills/swe-mode/playbooks/improve-performance.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "3-name-limiter: Name the limiting resource with profiling evidence. (explain-the-number)",
-      "subject": "improve-performance"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-mode-improve-performance"
-        ]
-      },
-      "evidence": "full-read",
       "handle": "5-plan-fix",
       "id": "step-load/swe/improve-performance/5-plan-fix/architect",
       "kind": "step-load",
@@ -10156,31 +7887,6 @@
         ]
       },
       "evidence": "full-read",
-      "handle": "6-change-one-thing",
-      "id": "step-load/swe/improve-performance/6-change-one-thing/sequence-verifiable-units",
-      "kind": "step-load",
-      "name": "sequence-verifiable-units",
-      "name_class": "principle",
-      "path": "skills/principle-sequence-verifiable-units/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "6-change-one-thing",
-        "path": "plugins/swe/skills/swe-mode/playbooks/improve-performance.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "6-change-one-thing: Change one thing at a time, capture a post-fix trace, and verify each attempt before the next. (sequence-verifiable-units)",
-      "subject": "improve-performance"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-mode-improve-performance"
-        ]
-      },
-      "evidence": "full-read",
       "handle": "7-compare-artifacts",
       "id": "step-load/swe/improve-performance/7-compare-artifacts/benchmark-checklist",
       "kind": "step-load",
@@ -10195,82 +7901,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "7-compare-artifacts: Parse and compare the baseline and post-fix artifacts, such as JSON loaded into sqlite. Inconclusive or wrong-surface is not a pass. (benchmark-checklist, explain-the-number)",
-      "subject": "improve-performance"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-mode-improve-performance"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "7-compare-artifacts",
-      "id": "step-load/swe/improve-performance/7-compare-artifacts/explain-the-number",
-      "kind": "step-load",
-      "name": "explain-the-number",
-      "name_class": "principle",
-      "path": "skills/principle-explain-the-number/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "7-compare-artifacts",
-        "path": "plugins/swe/skills/swe-mode/playbooks/improve-performance.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "7-compare-artifacts: Parse and compare the baseline and post-fix artifacts, such as JSON loaded into sqlite. Inconclusive or wrong-surface is not a pass. (benchmark-checklist, explain-the-number)",
-      "subject": "improve-performance"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-mode-improve-performance"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "8-explain-the-gain",
-      "id": "step-load/swe/improve-performance/8-explain-the-gain/explain-the-number",
-      "kind": "step-load",
-      "name": "explain-the-number",
-      "name_class": "principle",
-      "path": "skills/principle-explain-the-number/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "8-explain-the-gain",
-        "path": "plugins/swe/skills/swe-mode/playbooks/improve-performance.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "8-explain-the-gain: Explain the gain and why it is not larger. (explain-the-number)",
-      "subject": "improve-performance"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-mode-improve-performance"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "9-verify-behavior-unchanged",
-      "id": "step-load/swe/improve-performance/9-verify-behavior-unchanged/prove-it-works",
-      "kind": "step-load",
-      "name": "prove-it-works",
-      "name_class": "principle",
-      "path": "skills/principle-prove-it-works/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "9-verify-behavior-unchanged",
-        "path": "plugins/swe/skills/swe-mode/playbooks/improve-performance.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "9-verify-behavior-unchanged: Show behavior is unchanged on the real surface, with the project's verification skill when one exists. (prove-it-works)",
+      "source_text": "7-compare-artifacts: Parse and compare the baseline and post-fix artifacts, such as JSON loaded into sqlite. Inconclusive or wrong-surface is not a pass. (benchmark-checklist)",
       "subject": "improve-performance"
     },
     {
@@ -10331,56 +7962,6 @@
         ]
       },
       "evidence": "full-read",
-      "handle": "1-establish-baseline",
-      "id": "step-load/swe/match-visual-parity/1-establish-baseline/prove-it-works",
-      "kind": "step-load",
-      "name": "prove-it-works",
-      "name_class": "principle",
-      "path": "skills/principle-prove-it-works/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "1-establish-baseline",
-        "path": "plugins/swe/skills/swe-mode/playbooks/match-visual-parity.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "1-establish-baseline: Before any migration, build a visual regression harness that screenshots the current component in each state, plus the target when you match two implementations. No baseline means no parity claim. (prove-it-works)",
-      "subject": "match-visual-parity"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-route-match-visual-parity"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "3-migrate-one-component",
-      "id": "step-load/swe/match-visual-parity/3-migrate-one-component/separate-before-serializing-shared-state",
-      "kind": "step-load",
-      "name": "separate-before-serializing-shared-state",
-      "name_class": "principle",
-      "path": "skills/principle-separate-before-serializing-shared-state/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "3-migrate-one-component",
-        "path": "plugins/swe/skills/swe-mode/playbooks/match-visual-parity.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "3-migrate-one-component: Migrate one component at a time. Parallelize across worktrees with one owner per component. (separate-before-serializing-shared-state, swarm)",
-      "subject": "match-visual-parity"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-route-match-visual-parity"
-        ]
-      },
-      "evidence": "full-read",
       "handle": "3-migrate-one-component",
       "id": "step-load/swe/match-visual-parity/3-migrate-one-component/swarm",
       "kind": "step-load",
@@ -10395,32 +7976,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "3-migrate-one-component: Migrate one component at a time. Parallelize across worktrees with one owner per component. (separate-before-serializing-shared-state, swarm)",
-      "subject": "match-visual-parity"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-route-match-visual-parity"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "4-diff-each-component",
-      "id": "step-load/swe/match-visual-parity/4-diff-each-component/prove-it-works",
-      "kind": "step-load",
-      "name": "prove-it-works",
-      "name_class": "principle",
-      "path": "skills/principle-prove-it-works/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "4-diff-each-component",
-        "path": "plugins/swe/skills/swe-mode/playbooks/match-visual-parity.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "4-diff-each-component: Diff each component against its baseline on the real surface, with the project's verification skill when one exists. A nonzero diff is a fail. Investigate the pixel delta and repeat until the diff is zero. (prove-it-works)",
+      "source_text": "3-migrate-one-component: Migrate one component at a time. Parallelize across worktrees with one owner per component. (swarm)",
       "subject": "match-visual-parity"
     },
     {
@@ -10530,31 +8086,6 @@
           "swe-route-pick-up-session"
         ]
       },
-      "evidence": "full-read",
-      "handle": "1-locate-prior-trail",
-      "id": "step-load/swe/pick-up-session/1-locate-prior-trail/guard-the-context-window",
-      "kind": "step-load",
-      "name": "guard-the-context-window",
-      "name_class": "principle",
-      "path": "skills/principle-guard-the-context-window/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "1-locate-prior-trail",
-        "path": "plugins/swe/skills/swe-mode/playbooks/pick-up-session.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "1-locate-prior-trail: Read the work's tracker issue and its comments first; with no tracker, read the pull request's comments, where the handoff posts its state. Then read the scratch decision log at `.agents/scratch/<branch-slug>/decisions.jsonl` when it exists. When the user names a prior note or file, read it too. Then find the prior session in Atuin threads when Atuin captures them: search once for each `items[].worktree.path` that `wt list --minimal --format json` prints (`atuin_threads_search` with `cwd` set to the path), and once with `cwd` set to the main checkout's parent folder and `limit` 20, keeping threads whose directory is the main checkout's path followed by `.` or `/`, which finds removed worktrees. Then read the hit with `atuin_threads_read`. When Atuin is not available or finds nothing, use a session transcript of this project only (Claude Code `~/.claude/projects/<project-slug>/*.jsonl`, Codex `~/.codex/sessions/`, or the recall skill's `transcripts.ts`), a cloud session, or a pushed branch. Never read transcripts of unrelated projects. Read the last messages, then scan back for the decision points. Parse a long transcript in a subagent and keep only the reduced timeline. (handoff, log-decisions, recall, guard-the-context-window)",
-      "subject": "pick-up-session"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-route-pick-up-session"
-        ]
-      },
       "evidence": "skill-call",
       "handle": "1-locate-prior-trail",
       "id": "step-load/swe/pick-up-session/1-locate-prior-trail/handoff",
@@ -10570,7 +8101,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "1-locate-prior-trail: Read the work's tracker issue and its comments first; with no tracker, read the pull request's comments, where the handoff posts its state. Then read the scratch decision log at `.agents/scratch/<branch-slug>/decisions.jsonl` when it exists. When the user names a prior note or file, read it too. Then find the prior session in Atuin threads when Atuin captures them: search once for each `items[].worktree.path` that `wt list --minimal --format json` prints (`atuin_threads_search` with `cwd` set to the path), and once with `cwd` set to the main checkout's parent folder and `limit` 20, keeping threads whose directory is the main checkout's path followed by `.` or `/`, which finds removed worktrees. Then read the hit with `atuin_threads_read`. When Atuin is not available or finds nothing, use a session transcript of this project only (Claude Code `~/.claude/projects/<project-slug>/*.jsonl`, Codex `~/.codex/sessions/`, or the recall skill's `transcripts.ts`), a cloud session, or a pushed branch. Never read transcripts of unrelated projects. Read the last messages, then scan back for the decision points. Parse a long transcript in a subagent and keep only the reduced timeline. (handoff, log-decisions, recall, guard-the-context-window)",
+      "source_text": "1-locate-prior-trail: Read the work's tracker issue and its comments first; with no tracker, read the pull request's comments, where the handoff posts its state. Then read the scratch decision log at `.agents/scratch/<branch-slug>/decisions.jsonl` when it exists. When the user names a prior note or file, read it too. Then find the prior session in Atuin threads when Atuin captures them: search once for each `items[].worktree.path` that `wt list --minimal --format json` prints (`atuin_threads_search` with `cwd` set to the path), and once with `cwd` set to the main checkout's parent folder and `limit` 20, keeping threads whose directory is the main checkout's path followed by `.` or `/`, which finds removed worktrees. Then read the hit with `atuin_threads_read`. When Atuin is not available or finds nothing, use a session transcript of this project only (Claude Code `~/.claude/projects/<project-slug>/*.jsonl`, Codex `~/.codex/sessions/`, or the recall skill's `transcripts.ts`), a cloud session, or a pushed branch. Never read transcripts of unrelated projects. Read the last messages, then scan back for the decision points. Parse a long transcript in a subagent and keep only the reduced timeline. (handoff, log-decisions, recall)",
       "subject": "pick-up-session"
     },
     {
@@ -10595,7 +8126,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "1-locate-prior-trail: Read the work's tracker issue and its comments first; with no tracker, read the pull request's comments, where the handoff posts its state. Then read the scratch decision log at `.agents/scratch/<branch-slug>/decisions.jsonl` when it exists. When the user names a prior note or file, read it too. Then find the prior session in Atuin threads when Atuin captures them: search once for each `items[].worktree.path` that `wt list --minimal --format json` prints (`atuin_threads_search` with `cwd` set to the path), and once with `cwd` set to the main checkout's parent folder and `limit` 20, keeping threads whose directory is the main checkout's path followed by `.` or `/`, which finds removed worktrees. Then read the hit with `atuin_threads_read`. When Atuin is not available or finds nothing, use a session transcript of this project only (Claude Code `~/.claude/projects/<project-slug>/*.jsonl`, Codex `~/.codex/sessions/`, or the recall skill's `transcripts.ts`), a cloud session, or a pushed branch. Never read transcripts of unrelated projects. Read the last messages, then scan back for the decision points. Parse a long transcript in a subagent and keep only the reduced timeline. (handoff, log-decisions, recall, guard-the-context-window)",
+      "source_text": "1-locate-prior-trail: Read the work's tracker issue and its comments first; with no tracker, read the pull request's comments, where the handoff posts its state. Then read the scratch decision log at `.agents/scratch/<branch-slug>/decisions.jsonl` when it exists. When the user names a prior note or file, read it too. Then find the prior session in Atuin threads when Atuin captures them: search once for each `items[].worktree.path` that `wt list --minimal --format json` prints (`atuin_threads_search` with `cwd` set to the path), and once with `cwd` set to the main checkout's parent folder and `limit` 20, keeping threads whose directory is the main checkout's path followed by `.` or `/`, which finds removed worktrees. Then read the hit with `atuin_threads_read`. When Atuin is not available or finds nothing, use a session transcript of this project only (Claude Code `~/.claude/projects/<project-slug>/*.jsonl`, Codex `~/.codex/sessions/`, or the recall skill's `transcripts.ts`), a cloud session, or a pushed branch. Never read transcripts of unrelated projects. Read the last messages, then scan back for the decision points. Parse a long transcript in a subagent and keep only the reduced timeline. (handoff, log-decisions, recall)",
       "subject": "pick-up-session"
     },
     {
@@ -10620,32 +8151,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "1-locate-prior-trail: Read the work's tracker issue and its comments first; with no tracker, read the pull request's comments, where the handoff posts its state. Then read the scratch decision log at `.agents/scratch/<branch-slug>/decisions.jsonl` when it exists. When the user names a prior note or file, read it too. Then find the prior session in Atuin threads when Atuin captures them: search once for each `items[].worktree.path` that `wt list --minimal --format json` prints (`atuin_threads_search` with `cwd` set to the path), and once with `cwd` set to the main checkout's parent folder and `limit` 20, keeping threads whose directory is the main checkout's path followed by `.` or `/`, which finds removed worktrees. Then read the hit with `atuin_threads_read`. When Atuin is not available or finds nothing, use a session transcript of this project only (Claude Code `~/.claude/projects/<project-slug>/*.jsonl`, Codex `~/.codex/sessions/`, or the recall skill's `transcripts.ts`), a cloud session, or a pushed branch. Never read transcripts of unrelated projects. Read the last messages, then scan back for the decision points. Parse a long transcript in a subagent and keep only the reduced timeline. (handoff, log-decisions, recall, guard-the-context-window)",
-      "subject": "pick-up-session"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-route-pick-up-session"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "5-verify-inherited-claims",
-      "id": "step-load/swe/pick-up-session/5-verify-inherited-claims/prove-it-works",
-      "kind": "step-load",
-      "name": "prove-it-works",
-      "name_class": "principle",
-      "path": "skills/principle-prove-it-works/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "5-verify-inherited-claims",
-        "path": "plugins/swe/skills/swe-mode/playbooks/pick-up-session.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "5-verify-inherited-claims: Verify the inherited claims against the original goal on the real artifact. A passing prior self-report is not proof. (prove-it-works)",
+      "source_text": "1-locate-prior-trail: Read the work's tracker issue and its comments first; with no tracker, read the pull request's comments, where the handoff posts its state. Then read the scratch decision log at `.agents/scratch/<branch-slug>/decisions.jsonl` when it exists. When the user names a prior note or file, read it too. Then find the prior session in Atuin threads when Atuin captures them: search once for each `items[].worktree.path` that `wt list --minimal --format json` prints (`atuin_threads_search` with `cwd` set to the path), and once with `cwd` set to the main checkout's parent folder and `limit` 20, keeping threads whose directory is the main checkout's path followed by `.` or `/`, which finds removed worktrees. Then read the hit with `atuin_threads_read`. When Atuin is not available or finds nothing, use a session transcript of this project only (Claude Code `~/.claude/projects/<project-slug>/*.jsonl`, Codex `~/.codex/sessions/`, or the recall skill's `transcripts.ts`), a cloud session, or a pushed branch. Never read transcripts of unrelated projects. Read the last messages, then scan back for the decision points. Parse a long transcript in a subagent and keep only the reduced timeline. (handoff, log-decisions, recall)",
       "subject": "pick-up-session"
     },
     {
@@ -10708,32 +8214,6 @@
           "swe-mode-plan-multi-phase"
         ]
       },
-      "evidence": "full-read",
-      "handle": "3-write-plan-file",
-      "id": "step-load/swe/plan-multi-phase/3-write-plan-file/sequence-verifiable-units",
-      "kind": "step-load",
-      "name": "sequence-verifiable-units",
-      "name_class": "principle",
-      "path": "skills/principle-sequence-verifiable-units/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "3-write-plan-file",
-        "path": "plugins/swe/skills/swe-mode/playbooks/plan-multi-phase.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "3-write-plan-file: Write the plan from the template, where [plan storage](../../../references/plan-storage.md) says. Open with what changes, the PR ids in landing order, and the dependency graph: which PRs are independent and branch from trunk, which wait for which, and the files each may touch. Then one section per PR, with checkboxes for what it depends on, the files it edits, the one change it builds, the result you see, and its verification. (sequence-verifiable-units, writing)",
-      "subject": "plan-multi-phase"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-fallback-plan-multi-phase",
-          "swe-mode-plan-multi-phase"
-        ]
-      },
       "evidence": "skill-call",
       "handle": "3-write-plan-file",
       "id": "step-load/swe/plan-multi-phase/3-write-plan-file/writing",
@@ -10749,33 +8229,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "3-write-plan-file: Write the plan from the template, where [plan storage](../../../references/plan-storage.md) says. Open with what changes, the PR ids in landing order, and the dependency graph: which PRs are independent and branch from trunk, which wait for which, and the files each may touch. Then one section per PR, with checkboxes for what it depends on, the files it edits, the one change it builds, the result you see, and its verification. (sequence-verifiable-units, writing)",
-      "subject": "plan-multi-phase"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-fallback-plan-multi-phase",
-          "swe-mode-plan-multi-phase"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "4-require-real-verification",
-      "id": "step-load/swe/plan-multi-phase/4-require-real-verification/prove-it-works",
-      "kind": "step-load",
-      "name": "prove-it-works",
-      "name_class": "principle",
-      "path": "skills/principle-prove-it-works/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "4-require-real-verification",
-        "path": "plugins/swe/skills/swe-mode/playbooks/plan-multi-phase.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "4-require-real-verification: Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked. Each live box drives the real surface with a concrete scenario and a pass predicate. The perf box names the metric, the probe, the trunk baseline measured first, and the number that fails. A PR that changes an interaction waits for the user's review before merge. (prove-it-works)",
+      "source_text": "3-write-plan-file: Write the plan from the template, where [plan storage](../../../references/plan-storage.md) says. Open with what changes, the PR ids in landing order, and the dependency graph: which PRs are independent and branch from trunk, which wait for which, and the files each may touch. Then one section per PR, with checkboxes for what it depends on, the files it edits, the one change it builds, the result you see, and its verification. (writing)",
       "subject": "plan-multi-phase"
     },
     {
@@ -10802,32 +8256,6 @@
       "scope": "delegate-allowed",
       "scorer": "scored",
       "source_text": "1-pin-behavior: Trace the code to learn the contract, then pin it with a characterization test, snapshot, or equivalence harness before any structure moves. Type check and lint are not a pin. (verifying-work)",
-      "subject": "refactor-structure"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-fallback-refactor-structure",
-          "swe-mode-refactor-structure"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "10-order-commits",
-      "id": "step-load/swe/refactor-structure/10-order-commits/sequence-verifiable-units",
-      "kind": "step-load",
-      "name": "sequence-verifiable-units",
-      "name_class": "principle",
-      "path": "skills/principle-sequence-verifiable-units/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "10-order-commits",
-        "path": "plugins/swe/skills/swe-mode/playbooks/refactor-structure.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "10-order-commits: Order the commits as subtraction, then reshape, then follow-on cleanup, each green. (sequence-verifiable-units)",
       "subject": "refactor-structure"
     },
     {
@@ -10891,32 +8319,6 @@
         ]
       },
       "evidence": "full-read",
-      "handle": "2-name-missing-structure",
-      "id": "step-load/swe/refactor-structure/2-name-missing-structure/model-the-domain",
-      "kind": "step-load",
-      "name": "model-the-domain",
-      "name_class": "principle",
-      "path": "skills/principle-model-the-domain/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "2-name-missing-structure",
-        "path": "plugins/swe/skills/swe-mode/playbooks/refactor-structure.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "2-name-missing-structure: Name the structure the code is missing. The reshape must delete branches or invalid states, not add indirection. Boring code stays when its shape is clear and local. (model-the-domain)",
-      "subject": "refactor-structure"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-fallback-refactor-structure",
-          "swe-mode-refactor-structure"
-        ]
-      },
-      "evidence": "full-read",
       "handle": "3-name-target-shape",
       "id": "step-load/swe/refactor-structure/3-name-target-shape/architect",
       "kind": "step-load",
@@ -10931,7 +8333,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "3-name-target-shape: State the module layout, types, and call graph as if built today. When the target crosses a function boundary, run architect first. When the target shape rests on a product or preference decision the user has not made, run interview-user on those decisions only. (foundational-thinking, redesign-from-first-principles, architect, codebase-design, interview-user)",
+      "source_text": "3-name-target-shape: State the module layout, types, and call graph as if built today. When the target crosses a function boundary, run architect first. When the target shape rests on a product or preference decision the user has not made, run interview-user on those decisions only. (architect, codebase-design, interview-user)",
       "subject": "refactor-structure"
     },
     {
@@ -10957,33 +8359,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "3-name-target-shape: State the module layout, types, and call graph as if built today. When the target crosses a function boundary, run architect first. When the target shape rests on a product or preference decision the user has not made, run interview-user on those decisions only. (foundational-thinking, redesign-from-first-principles, architect, codebase-design, interview-user)",
-      "subject": "refactor-structure"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-fallback-refactor-structure",
-          "swe-mode-refactor-structure"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "3-name-target-shape",
-      "id": "step-load/swe/refactor-structure/3-name-target-shape/foundational-thinking",
-      "kind": "step-load",
-      "name": "foundational-thinking",
-      "name_class": "principle",
-      "path": "skills/principle-foundational-thinking/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "3-name-target-shape",
-        "path": "plugins/swe/skills/swe-mode/playbooks/refactor-structure.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "3-name-target-shape: State the module layout, types, and call graph as if built today. When the target crosses a function boundary, run architect first. When the target shape rests on a product or preference decision the user has not made, run interview-user on those decisions only. (foundational-thinking, redesign-from-first-principles, architect, codebase-design, interview-user)",
+      "source_text": "3-name-target-shape: State the module layout, types, and call graph as if built today. When the target crosses a function boundary, run architect first. When the target shape rests on a product or preference decision the user has not made, run interview-user on those decisions only. (architect, codebase-design, interview-user)",
       "subject": "refactor-structure"
     },
     {
@@ -11009,241 +8385,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "3-name-target-shape: State the module layout, types, and call graph as if built today. When the target crosses a function boundary, run architect first. When the target shape rests on a product or preference decision the user has not made, run interview-user on those decisions only. (foundational-thinking, redesign-from-first-principles, architect, codebase-design, interview-user)",
-      "subject": "refactor-structure"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-fallback-refactor-structure",
-          "swe-mode-refactor-structure"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "3-name-target-shape",
-      "id": "step-load/swe/refactor-structure/3-name-target-shape/redesign-from-first-principles",
-      "kind": "step-load",
-      "name": "redesign-from-first-principles",
-      "name_class": "principle",
-      "path": "skills/principle-redesign-from-first-principles/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "3-name-target-shape",
-        "path": "plugins/swe/skills/swe-mode/playbooks/refactor-structure.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "3-name-target-shape: State the module layout, types, and call graph as if built today. When the target crosses a function boundary, run architect first. When the target shape rests on a product or preference decision the user has not made, run interview-user on those decisions only. (foundational-thinking, redesign-from-first-principles, architect, codebase-design, interview-user)",
-      "subject": "refactor-structure"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-fallback-refactor-structure",
-          "swe-mode-refactor-structure"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "4-subtract-first",
-      "id": "step-load/swe/refactor-structure/4-subtract-first/laziness-protocol",
-      "kind": "step-load",
-      "name": "laziness-protocol",
-      "name_class": "principle",
-      "path": "skills/principle-laziness-protocol/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "4-subtract-first",
-        "path": "plugins/swe/skills/swe-mode/playbooks/refactor-structure.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "4-subtract-first: Delete dead code, one-caller wrappers, redundant validators, and orphan references before adding structure. Revert a speculative cleanup. (subtract-before-you-add, laziness-protocol)",
-      "subject": "refactor-structure"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-fallback-refactor-structure",
-          "swe-mode-refactor-structure"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "4-subtract-first",
-      "id": "step-load/swe/refactor-structure/4-subtract-first/subtract-before-you-add",
-      "kind": "step-load",
-      "name": "subtract-before-you-add",
-      "name_class": "principle",
-      "path": "skills/principle-subtract-before-you-add/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "4-subtract-first",
-        "path": "plugins/swe/skills/swe-mode/playbooks/refactor-structure.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "4-subtract-first: Delete dead code, one-caller wrappers, redundant validators, and orphan references before adding structure. Revert a speculative cleanup. (subtract-before-you-add, laziness-protocol)",
-      "subject": "refactor-structure"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-fallback-refactor-structure",
-          "swe-mode-refactor-structure"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "5-move-in-small-steps",
-      "id": "step-load/swe/refactor-structure/5-move-in-small-steps/build-the-lever",
-      "kind": "step-load",
-      "name": "build-the-lever",
-      "name_class": "principle",
-      "path": "skills/principle-build-the-lever/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "5-move-in-small-steps",
-        "path": "plugins/swe/skills/swe-mode/playbooks/refactor-structure.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "5-move-in-small-steps: Move in steps that each keep the pin green, and script repeated moves. Spot-check every rename in strings, prose, and back-references. (sequence-verifiable-units, build-the-lever)",
-      "subject": "refactor-structure"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-fallback-refactor-structure",
-          "swe-mode-refactor-structure"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "5-move-in-small-steps",
-      "id": "step-load/swe/refactor-structure/5-move-in-small-steps/sequence-verifiable-units",
-      "kind": "step-load",
-      "name": "sequence-verifiable-units",
-      "name_class": "principle",
-      "path": "skills/principle-sequence-verifiable-units/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "5-move-in-small-steps",
-        "path": "plugins/swe/skills/swe-mode/playbooks/refactor-structure.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "5-move-in-small-steps: Move in steps that each keep the pin green, and script repeated moves. Spot-check every rename in strings, prose, and back-references. (sequence-verifiable-units, build-the-lever)",
-      "subject": "refactor-structure"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-fallback-refactor-structure",
-          "swe-mode-refactor-structure"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "6-migrate-then-delete",
-      "id": "step-load/swe/refactor-structure/6-migrate-then-delete/migrate-callers-then-delete-legacy-apis",
-      "kind": "step-load",
-      "name": "migrate-callers-then-delete-legacy-apis",
-      "name_class": "principle",
-      "path": "skills/principle-migrate-callers-then-delete-legacy-apis/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "6-migrate-then-delete",
-        "path": "plugins/swe/skills/swe-mode/playbooks/refactor-structure.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "6-migrate-then-delete: Move every caller and delete the old API in the same wave. No shims and no parallel old and new paths. (migrate-callers-then-delete-legacy-apis)",
-      "subject": "refactor-structure"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-fallback-refactor-structure",
-          "swe-mode-refactor-structure"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "7-prove-equivalence",
-      "id": "step-load/swe/refactor-structure/7-prove-equivalence/prove-it-works",
-      "kind": "step-load",
-      "name": "prove-it-works",
-      "name_class": "principle",
-      "path": "skills/principle-prove-it-works/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "7-prove-equivalence",
-        "path": "plugins/swe/skills/swe-mode/playbooks/refactor-structure.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "7-prove-equivalence: Run the pin again on the real surface, with the project's verification skill when one exists. For a larger reshape, diff old and new outputs or replay a recorded baseline. (prove-it-works)",
-      "subject": "refactor-structure"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-fallback-refactor-structure",
-          "swe-mode-refactor-structure"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "8-confirm-reader-gain",
-      "id": "step-load/swe/refactor-structure/8-confirm-reader-gain/minimize-reader-load",
-      "kind": "step-load",
-      "name": "minimize-reader-load",
-      "name_class": "principle",
-      "path": "skills/principle-minimize-reader-load/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "8-confirm-reader-gain",
-        "path": "plugins/swe/skills/swe-mode/playbooks/refactor-structure.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "8-confirm-reader-gain: Revert if reader load did not fall. (minimize-reader-load)",
-      "subject": "refactor-structure"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-fallback-refactor-structure",
-          "swe-mode-refactor-structure"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "9-independent-review",
-      "id": "step-load/swe/refactor-structure/9-independent-review/no-comments",
-      "kind": "step-load",
-      "name": "no-comments",
-      "name_class": "hidden-skill",
-      "path": "skills/no-comments/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "9-independent-review",
-        "path": "plugins/swe/skills/swe-mode/playbooks/refactor-structure.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "9-independent-review: Give the diff and evidence to an agent that did not write it. (reviewer agent, no-comments)",
+      "source_text": "3-name-target-shape: State the module layout, types, and call graph as if built today. When the target crosses a function boundary, run architect first. When the target shape rests on a product or preference decision the user has not made, run interview-user on those decisions only. (architect, codebase-design, interview-user)",
       "subject": "refactor-structure"
     },
     {
@@ -11266,7 +8408,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "invisible",
-      "source_text": "9-independent-review: Give the diff and evidence to an agent that did not write it. (reviewer agent, no-comments)",
+      "source_text": "9-independent-review: Give the diff and evidence to an agent that did not write it. (reviewer agent)",
       "subject": "refactor-structure"
     },
     {
@@ -11292,81 +8434,6 @@
       "scope": "delegate-allowed",
       "scorer": "scored",
       "source_text": "3-open-decision-log: Open the decision log before the first iteration. (log-decisions)",
-      "subject": "run-autonomously"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-route-run-autonomously"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "4-iterate-smallest-change",
-      "id": "step-load/swe/run-autonomously/4-iterate-smallest-change/prove-it-works",
-      "kind": "step-load",
-      "name": "prove-it-works",
-      "name_class": "principle",
-      "path": "skills/principle-prove-it-works/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "4-iterate-smallest-change",
-        "path": "plugins/swe/skills/swe-mode/playbooks/run-autonomously.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "4-iterate-smallest-change: Each iteration makes the smallest change the evidence justifies, verifies it against the predicate, commits it when it advanced, and discards it when it did not. Revert a \"might help\" extra instead of letting it ride. Verify each unit before the next. (sequence-verifiable-units, prove-it-works)",
-      "subject": "run-autonomously"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-route-run-autonomously"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "4-iterate-smallest-change",
-      "id": "step-load/swe/run-autonomously/4-iterate-smallest-change/sequence-verifiable-units",
-      "kind": "step-load",
-      "name": "sequence-verifiable-units",
-      "name_class": "principle",
-      "path": "skills/principle-sequence-verifiable-units/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "4-iterate-smallest-change",
-        "path": "plugins/swe/skills/swe-mode/playbooks/run-autonomously.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "4-iterate-smallest-change: Each iteration makes the smallest change the evidence justifies, verifies it against the predicate, commits it when it advanced, and discards it when it did not. Revert a \"might help\" extra instead of letting it ride. Verify each unit before the next. (sequence-verifiable-units, prove-it-works)",
-      "subject": "run-autonomously"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": [
-          "swe-route-run-autonomously"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "5-own-mid-run-discoveries",
-      "id": "step-load/swe/run-autonomously/5-own-mid-run-discoveries/never-block-on-the-human",
-      "kind": "step-load",
-      "name": "never-block-on-the-human",
-      "name_class": "principle",
-      "path": "skills/principle-never-block-on-the-human/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "5-own-mid-run-discoveries",
-        "path": "plugins/swe/skills/swe-mode/playbooks/run-autonomously.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "5-own-mid-run-discoveries: Fix broken skills, related bugs, flaky verifiers, review noise, tooling failures, and fixable drift yourself, each out-of-band fix in its own PR. Do not park reversible work for the human. Surface only irreversible actions, product calls no experiment can settle, or a real dead end. Return to the predicate after each side fix. (never-block-on-the-human)",
       "subject": "run-autonomously"
     },
     {
@@ -11422,31 +8489,6 @@
     {
       "cases": {
         "negative": [],
-        "positive": [
-          "swe-route-ship-stack"
-        ]
-      },
-      "evidence": "full-read",
-      "handle": "1-verify-each-pr",
-      "id": "step-load/swe/ship-stack/1-verify-each-pr/prove-it-works",
-      "kind": "step-load",
-      "name": "prove-it-works",
-      "name_class": "principle",
-      "path": "skills/principle-prove-it-works/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "1-verify-each-pr",
-        "path": "plugins/swe/skills/swe-mode/playbooks/ship-stack.md"
-      },
-      "requirement": "always",
-      "scope": "delegate-allowed",
-      "scorer": "scored",
-      "source_text": "1-verify-each-pr: Give each PR its own verifier, an agent that did not write the code. It runs the change the way a user would, parent against head, with the project's verification skill when one exists, and records `PASS`, `PASS+NOTES`, or `FAIL` on that PR keyed to the patch-id. (ship-pr, reviewer agent, prove-it-works)",
-      "subject": "ship-stack"
-    },
-    {
-      "cases": {
-        "negative": [],
         "positive": []
       },
       "evidence": "agent-spawn",
@@ -11464,7 +8506,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "invisible",
-      "source_text": "1-verify-each-pr: Give each PR its own verifier, an agent that did not write the code. It runs the change the way a user would, parent against head, with the project's verification skill when one exists, and records `PASS`, `PASS+NOTES`, or `FAIL` on that PR keyed to the patch-id. (ship-pr, reviewer agent, prove-it-works)",
+      "source_text": "1-verify-each-pr: Give each PR its own verifier, an agent that did not write the code. It runs the change the way a user would, parent against head, with the project's verification skill when one exists, and records `PASS`, `PASS+NOTES`, or `FAIL` on that PR keyed to the patch-id. (ship-pr, reviewer agent)",
       "subject": "ship-stack"
     },
     {
@@ -11489,7 +8531,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "1-verify-each-pr: Give each PR its own verifier, an agent that did not write the code. It runs the change the way a user would, parent against head, with the project's verification skill when one exists, and records `PASS`, `PASS+NOTES`, or `FAIL` on that PR keyed to the patch-id. (ship-pr, reviewer agent, prove-it-works)",
+      "source_text": "1-verify-each-pr: Give each PR its own verifier, an agent that did not write the code. It runs the change the way a user would, parent against head, with the project's verification skill when one exists, and records `PASS`, `PASS+NOTES`, or `FAIL` on that PR keyed to the patch-id. (ship-pr, reviewer agent)",
       "subject": "ship-stack"
     },
     {
@@ -11649,7 +8691,7 @@
       "requirement": "conditional",
       "scope": "delegate-allowed",
       "scorer": "recorded",
-      "source_text": "Code: name the data shape first (`model-the-domain`). Across a function boundary: `architect`. Fan-out: `swarm`, or `external-agents` when the user asked for another agent CLI. Contested design: a `reviewer agent`.",
+      "source_text": "Design across a function boundary: `architect`. Fan-out: `swarm`, or `external-agents` when the user asked for another agent CLI. Contested design: a `reviewer agent`.",
       "subject": "swe-mode"
     },
     {
@@ -11671,7 +8713,7 @@
       "requirement": "conditional",
       "scope": "delegate-allowed",
       "scorer": "recorded",
-      "source_text": "PR status: the `babysit-pr` playbook. Landing a green stack: the `ship-stack` playbook.",
+      "source_text": "PR body: follow the [PR body template](../ship-pr/references/pr-body.md) and never name the requester or the chat. PR status: `babysit-pr`. Landing a green stack: `ship-stack`.",
       "subject": "swe-mode"
     },
     {
@@ -11737,29 +8779,7 @@
       "requirement": "conditional",
       "scope": "delegate-allowed",
       "scorer": "recorded",
-      "source_text": "Code: name the data shape first (`model-the-domain`). Across a function boundary: `architect`. Fan-out: `swarm`, or `external-agents` when the user asked for another agent CLI. Contested design: a `reviewer agent`.",
-      "subject": "swe-mode"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": []
-      },
-      "evidence": "full-read",
-      "id": "trigger-load/swe/swe-mode/in-your-own-words",
-      "kind": "trigger-load",
-      "name": "in-your-own-words",
-      "name_class": "hidden-skill",
-      "path": "skills/in-your-own-words/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "Triggers",
-        "path": "plugins/swe/skills/swe-mode/SKILL.md"
-      },
-      "requirement": "conditional",
-      "scope": "delegate-allowed",
-      "scorer": "recorded",
-      "source_text": "First message: restate the user's goal and the smallest change that meets it (`in-your-own-words`), then proceed. Open each subagent brief and final report with the goal. A PR body follows the [PR body template](../ship-pr/references/pr-body.md) and never names the requester or the chat.",
+      "source_text": "Design across a function boundary: `architect`. Fan-out: `swarm`, or `external-agents` when the user asked for another agent CLI. Contested design: a `reviewer agent`.",
       "subject": "swe-mode"
     },
     {
@@ -11811,50 +8831,6 @@
         "negative": [],
         "positive": []
       },
-      "evidence": "full-read",
-      "id": "trigger-load/swe/swe-mode/model-the-domain",
-      "kind": "trigger-load",
-      "name": "model-the-domain",
-      "name_class": "principle",
-      "path": "skills/principle-model-the-domain/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "Triggers",
-        "path": "plugins/swe/skills/swe-mode/SKILL.md"
-      },
-      "requirement": "conditional",
-      "scope": "delegate-allowed",
-      "scorer": "recorded",
-      "source_text": "Code: name the data shape first (`model-the-domain`). Across a function boundary: `architect`. Fan-out: `swarm`, or `external-agents` when the user asked for another agent CLI. Contested design: a `reviewer agent`.",
-      "subject": "swe-mode"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": []
-      },
-      "evidence": "full-read",
-      "id": "trigger-load/swe/swe-mode/no-comments",
-      "kind": "trigger-load",
-      "name": "no-comments",
-      "name_class": "hidden-skill",
-      "path": "skills/no-comments/SKILL.md",
-      "plugin": "swe",
-      "required_by": {
-        "locator": "Triggers",
-        "path": "plugins/swe/skills/swe-mode/SKILL.md"
-      },
-      "requirement": "conditional",
-      "scope": "delegate-allowed",
-      "scorer": "recorded",
-      "source_text": "Prose, the reply included: `writing`, in ASD-STE100 Simplified Technical English. Before review: `no-comments`.",
-      "subject": "swe-mode"
-    },
-    {
-      "cases": {
-        "negative": [],
-        "positive": []
-      },
       "evidence": "agent-spawn",
       "id": "trigger-load/swe/swe-mode/reviewer-agent",
       "kind": "trigger-load",
@@ -11869,7 +8845,7 @@
       "requirement": "conditional",
       "scope": "delegate-allowed",
       "scorer": "invisible",
-      "source_text": "Code: name the data shape first (`model-the-domain`). Across a function boundary: `architect`. Fan-out: `swarm`, or `external-agents` when the user asked for another agent CLI. Contested design: a `reviewer agent`.",
+      "source_text": "Design across a function boundary: `architect`. Fan-out: `swarm`, or `external-agents` when the user asked for another agent CLI. Contested design: a `reviewer agent`.",
       "subject": "swe-mode"
     },
     {
@@ -11891,7 +8867,7 @@
       "requirement": "conditional",
       "scope": "delegate-allowed",
       "scorer": "recorded",
-      "source_text": "PR status: the `babysit-pr` playbook. Landing a green stack: the `ship-stack` playbook.",
+      "source_text": "PR body: follow the [PR body template](../ship-pr/references/pr-body.md) and never name the requester or the chat. PR status: `babysit-pr`. Landing a green stack: `ship-stack`.",
       "subject": "swe-mode"
     },
     {
@@ -11913,7 +8889,7 @@
       "requirement": "conditional",
       "scope": "delegate-allowed",
       "scorer": "recorded",
-      "source_text": "Code: name the data shape first (`model-the-domain`). Across a function boundary: `architect`. Fan-out: `swarm`, or `external-agents` when the user asked for another agent CLI. Contested design: a `reviewer agent`.",
+      "source_text": "Design across a function boundary: `architect`. Fan-out: `swarm`, or `external-agents` when the user asked for another agent CLI. Contested design: a `reviewer agent`.",
       "subject": "swe-mode"
     },
     {
@@ -11935,25 +8911,25 @@
       "requirement": "conditional",
       "scope": "delegate-allowed",
       "scorer": "recorded",
-      "source_text": "Prose, the reply included: `writing`, in ASD-STE100 Simplified Technical English. Before review: `no-comments`.",
+      "source_text": "Authoring or editing a README, docs page, or design visual: `writing`.",
       "subject": "swe-mode"
     }
   ],
   "schema_version": 1,
   "summary": {
     "activation": {
-      "recorded": 30,
+      "recorded": 25,
       "scored": 10
     },
     "hook-load": {
-      "recorded": 5
+      "recorded": 3
     },
     "playbook-read": {
       "scored": 28
     },
     "principle-read": {
-      "recorded": 11,
-      "scored": 18
+      "recorded": 3,
+      "scored": 1
     },
     "reply-load": {
       "recorded": 2
@@ -11965,16 +8941,16 @@
       "scored": 20
     },
     "router-contract": {
-      "invisible": 25
+      "invisible": 20
     },
     "step-load": {
       "invisible": 9,
       "recorded": 2,
-      "scored": 232
+      "scored": 155
     },
     "trigger-load": {
       "invisible": 2,
-      "recorded": 16
+      "recorded": 13
     }
   }
 }

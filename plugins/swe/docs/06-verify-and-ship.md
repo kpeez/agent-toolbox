@@ -1,6 +1,6 @@
 # Verify the result and ship it
 
-This page shows you how to make the agent prove a change on the real app, vet a measured number, and take the change from a draft PR to merged. "It compiles" is not evidence. The [prove-it-works principle](../skills/principle-prove-it-works/SKILL.md) makes the agent check the real artifact through its real entry point before it reports success. Your job is to make that artifact checkable.
+This page shows you how to make the agent prove a change on the real app, vet a measured number, and take the change from a draft PR to merged. "It compiles" is not evidence. [`verifying-work`](../skills/verifying-work/SKILL.md) makes the agent check the real artifact through its real entry point before it reports success. Your job is to make that artifact checkable.
 
 ## State the finish condition up front
 

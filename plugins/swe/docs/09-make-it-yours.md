@@ -36,15 +36,9 @@ correct also keeps a rule-to-enforcer table. In this repository the table is [do
 
 reflect and correct split the work. reflect improves skills from one session. correct changes the repository so that a mistake class cannot come back.
 
-## Prune agent-facing prose with no-prose
+## Prune agent-facing prose with writing-for-agents
 
-```text
-/swe:no-prose
-```
-
-[no-prose](../skills/no-prose/SKILL.md) audits unstructured agent-facing Markdown in scope (`AGENTS.md`, `CLAUDE.md`, `.agents/skills/**`, `.claude/rules/**`, `.claude/skills/**`, and architecture docs). It encodes mechanically enforceable claims as code, types, lints, or tests, and deletes claims that code or existing checks already enforce. When prose survives, it runs a three-arm blinded ablation under [evaluate-agent-change](../skills/swe-mode/playbooks/evaluate-agent-change.md) and deletes any text that misses the pre-registered prune threshold.
-
-correct and no-prose split the work. correct starts from repeated agent mistakes and encodes fixes. no-prose audits existing docs, rules, and skills top-down and deletes prose that fails blinded ablation.
+[`writing-for-agents`](../skills/writing-for-agents/SKILL.md) audits unstructured agent-facing Markdown in scope (`AGENTS.md`, `CLAUDE.md`, `.agents/skills/**`, `.claude/rules/**`, `.claude/skills/**`, and architecture docs). It encodes mechanically enforceable claims as code, types, lints, or tests via `correct`, deletes claims that code or existing checks already enforce, and can run a blinded ablation under [evaluate-agent-change](../skills/swe-mode/playbooks/evaluate-agent-change.md).
 
 ## Author a skill through the playbook
 

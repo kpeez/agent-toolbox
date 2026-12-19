@@ -18,9 +18,8 @@ Preserve unrelated working-tree changes.
 - Run `uv run .github/scripts/plugin_isolation.py` to catch `<plugin>:<name>` references. Check bare cross-plugin names (such as `interview-user` in `plugins/lab`) yourself.
 - Copy a skill into multiple plugins only when every plugin needs it, it fits no single domain, and a few inline lines cannot replace it.
 - Edit synced copies together because `.github/workflows/checks.yml` fails when they differ:
-  - `go-deeper` across `plugins/swe`, `plugins/lab`, and `plugins/uni`
   - `scripts/run-ts` across every plugin whose hooks use it
-  - `hooks/session-start.md` and `rules/AGENTS.md` in `plugins/swe`, `plugins/lab`, and `plugins/uni`
+  - `hooks/session-start.md` and `rules/AGENTS.md` in `plugins/swe` and `plugins/lab`
 
 ## Hooks and runtimes
 

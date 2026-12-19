@@ -27,6 +27,12 @@ this brief.
 - Flag needless complexity only when you can name the needless code and a
   simpler alternative that keeps the required behavior. Finding none is a
   valid result.
+- Check touched diff comments and suppressions: flag narration comments,
+  commented-out code, and newly added correctness lint or type suppressions
+  (`@ts-ignore`, `@ts-expect-error`, `# type: ignore`, `# noqa`,
+  `eslint-disable`) that lack scoped proof of an external constraint. Keep
+  license headers, public API docstrings, external bug or RFC links, and
+  non-obvious `why` invariants.
 - Do not commit, push, or change git or external state.
 - Make each checkout, copy, or log of a review in your own worktree
   (`wt switch --create <branch>`) or in the harness scratchpad

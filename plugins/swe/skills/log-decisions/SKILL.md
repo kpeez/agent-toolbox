@@ -35,11 +35,11 @@ Append one JSON line to the log file. Each row holds four fields:
 - **decision**: what was chosen or done, one line. Name the evidence in the
   line: a commit SHA, a PR, `file:line`, or an artifact, trace, or screenshot
   path. Never a paragraph. Prefer output of a committed script over a
-  one-off, per
-  [encode-lessons-in-structure](../principle-encode-lessons-in-structure/SKILL.md).
+  one-off, encoding recurring checks in structure via
+  [correct](../correct/SKILL.md).
 - **reason**: the reason in plain words, per the
-  [prose rules](../writing/references/prose.md). When a principle drove the
-  decision, say what it made you do, not its name as a tag.
+  [prose rules](../writing/references/prose.md). State what drove the decision
+  concretely.
 
 Write each row the way you would tell a teammate what you did: plain words
 and concrete actions. A reviewer reads this row at a glance.

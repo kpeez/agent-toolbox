@@ -38,13 +38,13 @@ npx skills@latest add https://github.com/kpeez/agent-toolbox/tree/main/plugins/s
 
 This installs the swe skills and no other plugin. Install all of them, because the router and the playbooks read the other skills by path. Add `-g` to install for your user instead of the current project. Run `npx skills update` to update.
 
-The skills-only install has no hooks and no agents. To make the agent start the router, add the lines in [Add the router rule to AGENTS.md](#add-the-router-rule-to-agentsmd-codex) to `AGENTS.md` or `CLAUDE.md`. `no-comments` uses a host subagent instead of `comment-sicko`. The rest of this guide assumes the full plugin.
+The skills-only install has no hooks. To make the agent start the router, add the lines in [Add the router rule to AGENTS.md](#add-the-router-rule-to-agentsmd-codex) to `AGENTS.md` or `CLAUDE.md`. The rest of this guide assumes the full plugin.
 
 ## Let the hook start the router
 
-In Claude Code and Codex CLI, the plugin adds a SessionStart hook. At the start of every session, it puts a short rule from [session-start.md](../hooks/session-start.md) into the context. The rule tells the agent to run `swe:go-deeper` on any new task, then to load `swe:swe-mode` before it acts on a new software task, however small.
+In Claude Code and Codex CLI, the plugin adds a SessionStart hook. At the start of every session, it puts a short rule from [session-start.md](../hooks/session-start.md) into the context. The rule tells the agent to load `swe-mode` before a multi-step, cross-file, bug-diagnosis, PR/stack, or ambiguous software task, and to verify facts empirically before claiming them.
 
-So you do not have to type `/swe:swe-mode` each time. The agent starts the router itself, also after a short prompt such as "continue". The rule does not apply to chat, quick factual answers, and work that is not software.
+So you do not have to type `/swe:swe-mode` each time. The rule skips chat, quick factual answers, single-file obvious or mechanical edits under 20 lines with a clear check, and non-software work.
 
 Antigravity CLI (`agy`) loads the same rule from [rules/AGENTS.md](../rules/AGENTS.md) at the start of every session, and runs the `ship-pr` PR guard hook from [hooks.json](../hooks.json).
 
@@ -53,7 +53,7 @@ Antigravity CLI (`agy`) loads the same rule from [rules/AGENTS.md](../rules/AGEN
 If you use the skills-only install or disable plugin hooks in Codex, copy the hook's lines into the repository's `AGENTS.md`, or into your user-level `AGENTS.md`:
 
 ```text
-swe: Before you act on a new task of any kind, run `swe:go-deeper` on it, unless it is chat, a quick factual answer, a fully specified mechanical edit, or go-deeper already ran for it. Before you act on a new software task, load the `swe:swe-mode` skill and follow the playbook or skill it routes to. A software task is any request to change, fix, refactor, speed up, explain, or review code, or to edit a skill, however small it looks. Say `Playbook: <slug>` or `Route: <skill>`, track each step, and end with its Steps section. Skip this only for chat, quick factual answers, and work that is not software. Write replies to the user and agent-facing text in ASD-STE100 Simplified Technical English (the `writing` skill).
+swe: Before you act on a multi-step, cross-file, bug-diagnosis, PR/stack, or ambiguous software task, load the `swe-mode` skill and follow its playbook or route. Say `Playbook: <slug>` or `Route: <skill>`, track each step, and end with its Steps section. Skip `swe-mode` for chat, quick factual answers, single-file obvious or mechanical edits under 20 lines with a clear check, and non-software work. Before you claim something is missing, overlapping, still running, or risky, check it empirically with a tool or probe right now and never hand the user a check you can run. Choose permanent regression checks with the `verifying-work` skill (1 static/types/lint, 2 e2e, 3 stateful sim/BFS/model check, 4 property test, 5 example unit test only for pinned bug repros or external wire fixtures).
 ```
 
 Without hooks or these lines, type `$swe:swe-mode <task>` to start the router in Codex.
@@ -74,7 +74,7 @@ In Codex, the router raises or lowers reasoning effort the same way. The router 
 
 To spend fewer tokens:
 
-- Ask a narrow question. `how` starts only one read-only subagent.
+- Ask a narrow question. A read-only question skips implementation subagents.
 - Give the router a scoped task with a clear done check, so it does not plan work you did not ask for.
 - Run the main chat on a cheaper model. The subagent choices above stay the same.
 
@@ -97,6 +97,6 @@ The final reply ends with a Steps section. It gives every step with its state. A
 
 A request to build, change, or fix something lets the agent commit, push, open a draft PR, and merge once the work is verified and checks pass. Say "local only" or name a hold point to stop it earlier. A question, a review, or an investigation does not publish: the agent verifies, leaves the work local, and reports. It always pauses before an irreversible write, such as a force-push to a shared branch or a deploy. See [`ship-pr`](../skills/ship-pr/SKILL.md#publication-authority).
 
-If you do not know which skill fits, ask [`/swe:help`](../skills/help/SKILL.md). It answers with a prompt you can send and a link to the file that holds the answer.
+If you do not know which skill fits, ask [`swe-mode`](../skills/swe-mode/SKILL.md) which workflow fits your task.
 
 Next: [Know what happens to your prompt](../README.md#know-what-happens-to-your-prompt) in the swe README, then [Understand the code](03-understand.md).

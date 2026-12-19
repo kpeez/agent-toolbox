@@ -6,68 +6,51 @@ argument-hint: "<feature or fix>"
 
 # Implement
 
-Implement one authorized, scoped task through proportionate evidence and
-verification. Read the task and relevant current state before acting. Preserve
-unrelated work and the user's authority boundaries. This skill's job is the
-smallest justified code change with evidence.
+Implement one authorized, scoped task with the smallest justified change and
+proportionate verification. Read the relevant code and current state first,
+preserve unrelated work, and respect authority boundaries.
 
 ## Contract
 
-1. Make the smallest justified change. Before you add code, a layer, or a
-   special case, follow
-   [subtract-before-you-add](../principle-subtract-before-you-add/SKILL.md).
-   When the work has several steps, such as a sweep or a migration, follow
-   [sequence-verifiable-units](../principle-sequence-verifiable-units/SKILL.md).
-   When the change adds a migration, job, retry, or resume path, follow
-   [make-operations-idempotent](../principle-make-operations-idempotent/SKILL.md).
-2. For a reported defect, find the cause with
-   [diagnose](../diagnose/SKILL.md) before you change code, and rerun its
-   reproduction after the fix. Before you apply the fix, and after a fix
-   fails, follow [fix-root-causes](../principle-fix-root-causes/SKILL.md).
-3. Before writing code, name the change's types, inputs, and outputs, the
-   behavior users observe, and the check that will prove it. Choose that
-   check with the rungs of [verifying-work](../verifying-work/SKILL.md): the
-   strongest one that settles the risk. A one-off command or an explicit
-   no-permanent-test decision is often enough. Before adding or rewriting a
-   permanent test, pass its admission gate. Before claiming the change works,
-   follow [prove-it-works](../principle-prove-it-works/SKILL.md).
-4. Run relevant repository gates and behavior-specific checks. A failing
-   required gate blocks completion and publication, but continue authorized
-   diagnosis and correction when that can resolve the failure. When you find an
-   issue outside the task, such as an unrelated baseline failure, follow
-   [ancillary-fixes](../principle-ancillary-fixes/SKILL.md).
-5. Report the change, evidence, verification, and unresolved concerns.
+1. **Minimize and sequence.** Delete dead code before adding new structure,
+   keep the diff tight, and verify multi-step edits one unit at a time. Make
+   migrations, jobs, retries, and resume paths idempotent and crash-safe via
+   atomic temp-write-and-rename.
+2. **Diagnose before fixing.** For a reported defect, reproduce and confirm
+   the cause with [diagnose](../diagnose/SKILL.md) before editing code, then
+   rerun the original reproduction after the fix.
+3. **Verify on the real surface.** Name types, inputs, outputs, observable
+   behavior, and the verification check before coding. Choose checks with
+   [verifying-work](../verifying-work/SKILL.md) and pass its admission gate
+   before adding permanent tests. Give a `VERIFIED`, `NOT VERIFIED`, or
+   `INCONCLUSIVE` verdict on the real entry point.
+4. **Clean diff comments and suppressions.** Remove narration comments,
+   commented-out code, and unapproved correctness lint or type suppressions
+   (`@ts-ignore`, `# type: ignore`, `eslint-disable`) from touched code. Keep
+   comments only for license headers, public API contracts, external bug or
+   RFC constraints, and non-obvious `why` invariants.
+5. **Handle ancillary issues by role.** As lead, fix small, safe issues
+   within task authority (and list each ancillary fix separately in the final
+   report); report large, risky, or out-of-authority issues. Classify failed
+   PR checks via [CI checks](../ship-pr/references/ci-checks.md#classify-a-failed-check)
+   and push branch fixes only for `in-diff` failures. As a bounded worker,
+   report outside issues with location and evidence without editing them.
 
 ## Documentation completion
 
-An authorized code or convention change includes updating documentation that
-it makes obsolete; do not ask separately. Find and update affected guidance in
-repository docs, READMEs, linked project or vault notes, tracker descriptions,
-and agent instructions. Follow each destination's authoring and access rules;
-for a README or a docs page, follow `writing`. Replace stale guidance with
-the current behavior; earlier rationale stays in the PR and the commit. Report any
-affected documentation left stale and the reason.
+An authorized code or convention change includes updating documentation it
+makes obsolete; do not ask separately. Follow [writing](../writing/SKILL.md)
+for READMEs and docs pages, replacing stale guidance with current behavior,
+and report any affected doc left stale with the reason.
 
 ## Plans and issues
 
-- When the caller names a plan (for example
-  `feature-export-json.plan.html`), read it first and work to it. Follow
-  [plan storage](../../references/plan-storage.md) to find the plan file.
-  If a material design choice changes during the work, update the
-  plan.
-- For work with an issue, include its key when creating a branch; preserve an
-  established branch name. When the plan is agreed and the branch or worktree
-  exists, move the issue from its backlog or todo state to the started state
-  (In Progress in Linear). Never move an issue backward, and never change the
-  status of an issue this work does not own. In a run with several owners,
-  the coordinator owns the status. Ship-pr sets the later states. Comment on
-  the issue only for a blocker or a decision that needs the user.
-- For substantive changes, give an independent reviewer the actual diff,
-  accepted requirements, and relevant verification evidence. Ask it to report
-  only gaps in correctness or the stated requirements.
-
-For substantial work with independently executable parts, fan it out with
-[swarm](../swarm/SKILL.md) before implementation. The lead remains
-responsible for decisions, integration, and final verification. A bounded
-worker reports to its caller rather than dispatching more agents unless its
-assignment authorizes that.
+- If the caller names a plan, read it first via
+  [plan storage](../../references/plan-storage.md) and update it when a
+  material design choice changes.
+- Include the issue key in new branch names, move owned issues to started (In
+  Progress in Linear) once the branch exists, never move issues backward, and
+  let `ship-pr` handle later states.
+- For substantive changes, send the actual diff, requirements, and evidence
+  to an independent reviewer using [review brief](../../references/review-brief.md).
+  For substantial independent workstreams, fan out with [swarm](../swarm/SKILL.md).

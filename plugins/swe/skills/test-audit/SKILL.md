@@ -41,9 +41,8 @@ current diff against the base branch, default `main`, touches or owns.
    owner-boundary batch at a time. Delete the test-only seams the removed
    tests kept alive. Add each missing check at the strongest rung through
    `verifying-work`. Each added or rewritten check passes its admission gate.
-   Rerun the owner and sibling tests after each batch.
-   Sequence the batches as in
-   [principle-sequence-verifiable-units](../principle-sequence-verifiable-units/SKILL.md).
+   Rerun the owner and sibling tests after each batch so each small unit stays
+   green before advancing.
 6. `6-mutate-changed-contracts`: Mutate the production owner of each
    `consolidate`, `repair`, or new contract once. Confirm its keeper fails.
    Restore the source byte for byte. Then run the

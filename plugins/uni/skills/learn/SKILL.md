@@ -12,7 +12,8 @@ Read [the tutoring contract](references/tutoring-contract.md) before the first t
 
 If the course folder has a `tech-tree.json`, follow [tech-tree](../tech-tree/SKILL.md): start from its `next` command, teach only frontier topics, and record each result. A hinted or helped success does not master a topic. Without a graph, continue as below. For a new multi-session course, offer to build a tech tree first.
 
-For a new learning goal, use [go-deeper](../go-deeper/SKILL.md) to plan the lesson: primary sources, a method that fits, and the learner's independent attempt as the outside check. Keep its frame out of the lesson.
+For a new learning goal, plan the lesson from primary sources, choose a method
+that fits, and use the learner's independent attempt as the check.
 
 1. Use the learner's goal, prior knowledge, time, and source material. Reuse preferences stated in the chat. Ask only for missing information needed now; a quick question does not need curriculum intake. One small diagnostic task can establish a prerequisite better than a self-rating.
 2. Offer one concrete task within their knowledge and budget. Keep intake separate from the cognitive task. Do not assume expertise from their job or knowledge elsewhere.

@@ -53,7 +53,8 @@ A lesson is the main thing you produce — the unit in which knowledge and skill
 
 Write a lesson only for a topic that the tech-tree `next` command names. Never write a lesson for a locked topic. Build the lesson from the topic's knowledge points: for each one, a worked example, then practice questions drawn from the topic's check and graded with the tech-tree pass rule. Record the result with the tech-tree script after the user answers.
 
-Before you write a lesson, run [go-deeper](../go-deeper/SKILL.md) on its goal. Ask what a top teacher of this topic would do, which primary sources they would teach from, which methods fit, and what learner performance would show the lesson worked. Keep its frame out of the lesson.
+Before you write a lesson, plan from primary sources, choose methods that fit
+the topic, and define what learner performance shows the lesson worked.
 
 A lesson should be **beautiful** — clean, readable typography and layout — since the user will return to these later to review. Think Tufte.
 

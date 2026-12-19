@@ -13,8 +13,7 @@ your reply alone. Notifications, hook output, scheduled `/loop` turns,
 and subagent results are not their messages. Assume the user remembers their
 last message and nothing after it.
 
-Use the voice of the [wait-what](../wait-what/SKILL.md) skill, not its task:
-plain words, short sentences, and no jargon, like one person catching up
+Use plain words, short sentences, and no jargon, like one person catching up
 another. Say what changed for the user, not how you did it. Say "the tests
 pass", not "CI is green". Leave out hashes, file paths, commands, build
 numbers, and test counts unless the user needs one to act. Call each PR,

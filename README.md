@@ -90,7 +90,7 @@ Give the swe router a task with `/swe:swe-mode` (`$swe:swe-mode` in Codex):
 /swe:swe-mode the csv export drops its last row since yesterday's deploy. repro first, then fix and verify.
 ```
 
-New here? Ask `/swe:help` which skill fits, or read the
+New here? Ask `swe-mode` which workflow fits, or read the
 [swe guide](./plugins/swe/docs/README.md). Each plugin README lists its skills.
 
 ## Docs

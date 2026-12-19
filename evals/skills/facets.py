@@ -152,14 +152,6 @@ TRIGGER_IGNORE: set[tuple[str, str]] = {
 }
 CONTRACTS = [
     (
-        "go-deeper-before-match",
-        "skill-call",
-        {
-            "swe": "Run `go-deeper` on a new task, unless it already ran for this task or its skip rule applies.",
-            "lab": "Run `go-deeper` on a new task, unless it already ran for this task or its skip rule applies.",
-        },
-    ),
-    (
         "route-declaration",
         "assistant-text",
         {
@@ -220,7 +212,6 @@ CONTRACTS = [
         "first-message-restatement",
         "assistant-text",
         {
-            "swe": "First message: restate the user's goal and the smallest change that meets it",
             "lab": "Your first message on a task: restate the question in your own words",
         },
     ),
@@ -228,14 +219,8 @@ CONTRACTS = [
         "principle-citation",
         "final-reply-section",
         {
-            "swe": "In the final reply, name each principle that changed a decision and the choice it changed.",
             "lab": "In the final reply, name each principle that changed a decision and the choice it changed.",
         },
-    ),
-    (
-        "cite-only-loaded-principles",
-        "final-reply-section",
-        {"swe": "Cite only principles you loaded in this session."},
     ),
     (
         "ship-pr-before-first-commit",

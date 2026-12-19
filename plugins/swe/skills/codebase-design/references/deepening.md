@@ -57,8 +57,9 @@ contract evidence when the real boundary behavior is itself at risk.
 
 ## Testing strategy: replace, don't layer
 
-When callers move from the shallow modules to the deepened interface, follow
-[migrate-callers-then-delete-legacy-apis](../../principle-migrate-callers-then-delete-legacy-apis/SKILL.md).
+When callers move from the shallow modules to the deepened interface, migrate
+every caller and delete the old internal API in the same wave when no external
+user depends on it.
 
 - Remove old tests on shallow modules only after tests at the deepened module's
   interface preserve their useful, distinct coverage.

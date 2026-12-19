@@ -48,8 +48,8 @@ Pick the mode:
 - **Adapter count is evidence, not a rule.** Multiple justified adapters make a
   seam concrete; one adapter can still be warranted by a real external contract
   or a test substitute.
-- **Reader load.** When you add or review a layer, wrapper, or piece of
-  state, follow [minimize-reader-load](../principle-minimize-reader-load/SKILL.md).
+- **Reader load.** Collapse wrappers and pass-through layers that only forward,
+  shrink mutable state scope, and derive values rather than syncing copies.
 
 ## Design mode
 
@@ -76,10 +76,10 @@ Choose these trade-offs from the real callers, side effects, and external
 contracts. A pure function or injected dependency is not automatically a better
 seam.
 
-Before you write stateful or branching logic, follow
-[model-the-domain](../principle-model-the-domain/SKILL.md). When data crosses a
-system boundary, or you decide where validation goes, follow
-[boundary-discipline](../principle-boundary-discipline/SKILL.md).
+Before you write stateful or branching logic, encode the domain in one data
+structure or explicit state machine instead of scattered booleans; in existing
+code, find implicit state machines before adding a branch. Validate and parse
+untyped data at system boundaries and trust internal types inside.
 
 For a consequential new interface, map representative callers and the behavior
 they need. Specify invariants, ordering, error modes, defaults, and costs before
@@ -88,10 +88,9 @@ the implementation hides. Compare materially different interfaces only when a
 real trade-off exists; use [interface design](references/interface-design.md)
 for that comparison. Do not manufacture alternatives to an obvious interface.
 
-When the interface or architecture has no precedent in the codebase, follow
-[exhaust-the-design-space](../principle-exhaust-the-design-space/SKILL.md):
-build two or three competing sketches and compare them side by side before
-you commit to one.
+When the interface or architecture has no precedent in the codebase, build two
+or three competing sketches and compare them side by side before you commit to
+one.
 
 ## Review mode
 
