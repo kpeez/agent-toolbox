@@ -68,8 +68,8 @@ Copy the line in [`hooks/session-start.md`](./hooks/session-start.md) into
 
 Lab is built around each project's own skills.
 [`research-skill`](./skills/research-skill/SKILL.md) writes and maintains them
-in the project's `.agents/skills/` folder, as the
-[project skill layout](./references/project-skill-layout.md) says:
+in the project's `.agents/skills/` folder (with a committed `.claude/skills/<name>`
+symlink for Claude Code):
 
 - `research-context`: one per project. It holds the data, the variables, how
   the data arose, the known confounds, and the analysis conventions. Every

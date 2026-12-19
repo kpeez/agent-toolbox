@@ -20,7 +20,6 @@ Preserve unrelated working-tree changes.
 - Copy a skill into multiple plugins only when every plugin needs it, it fits no single domain, and a few inline lines cannot replace it.
 - Edit synced copies together because `.github/workflows/checks.yml` fails when they differ:
   - `go-deeper` across `plugins/swe`, `plugins/lab`, and `plugins/uni`
-  - `scripts/link_project_skill.py` across `plugins/swe` and `plugins/lab`
   - `scripts/run-ts` across every plugin whose hooks use it
   - `hooks/session-start.md` and `rules/AGENTS.md` in `plugins/swe`, `plugins/lab`, and `plugins/uni`
 
@@ -49,7 +48,6 @@ Preserve unrelated working-tree changes.
 | `plugins/uni/skills/tech-tree/scripts/tech_tree.py`, `SKILL.md`, or `GRAPH-FORMAT.md` | `uv run .agents/skills/verify-tech-tree/scripts/check.py` |
 | `plugins/swe` hooks (local-only, not in CI) | `uv run .agents/skills/verify-swe-hooks/scripts/check.py` |
 | `plugins/rex-agents` mirror, its hooks, or `wait-status.lua` | `uv run .agents/skills/verify-rex-mirror/scripts/check.py` |
-| `scripts/link_project_skill.py` in `plugins/swe` or `plugins/lab` | `uv run .agents/skills/verify-project-skill-link/scripts/check.py` |
 | Eval-batch budget in `evals/skills/run_eval.py` (`Batch`, `spend`, `finished`, `prepare`, `launch`, `execute`) | `uv run .agents/skills/verify-eval-budget/scripts/check.py` |
 | `plugins/lab/skills/autoresearch/scripts/cleanup.py` or `references/cleanup.md` | `uv run .agents/skills/verify-autoresearch-cleanup/scripts/check.py` |
 | Install or update steps in READMEs, `docs/contributing.md`, catalogs, or `.github/scripts/` packaging scripts | `uv run .agents/skills/verify-plugin-rollout/scripts/check.py` |
