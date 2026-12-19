@@ -2,23 +2,19 @@
 
 Applies when: new or changed behavior.
 
-You own the design. Plan, review, verify.
+You own the design, verification, and diff quality. Delegate bulk or multi-slice implementation to subagents when scope warrants review separation; keep small scoped changes direct rather than inventing delegation overhead.
 
-Delegate implementation and stay in the lead. Delegation is mandatory and the laziness protocol does not waive it, because the gain is review separation. A subagent that cannot spawn owns the diff directly and keeps the same review separation. Code-coupled work goes to one owner with the checkpoint inline, and that owner fans out after the blocking phase. Parent-level fan-out is for slices with independent artifacts. Rewrite the checkpoint at phase boundaries. Spawn a fresh owner rather than chaining interrupts.
+1-map-subsystem: Trace the affected subsystem and its callers yourself.
+2-interview-on-open-decisions: When scope or behavior rests on a product or preference decision the user has not made, run interview-user on those decisions only. Settle empirical forks with a prototype instead. (interview-user, build-prototype)
+3-name-data-shape: Name the data shape, its states, their owners, and the check that will prove the behavior before writing logic.
+4-explore-designs: When the change crosses a function boundary or creates a consequential interface, run codebase-design (Design mode) to map callers, invariants, errors, and competing shapes. (codebase-design)
+5-build-one-unit: Build and verify one unit at a time (delegating independent slices to worktrees when helpful), porting any shared-primitive improvement to every consumer. (implement)
+6-decide-tests: Choose each permanent check at the strongest rung (`1`–`5`) that settles the risk and pass the admission gate before keeping it. (verifying-work)
+7-verify-on-surface: Run the feature through its real entry point, using the project's verification skill when one exists. Inconclusive or wrong-surface is not a pass.
+8-check-blast-radius: When the change touches shared state, a wire format, or a public interface, prove its safety fact. (blast-radius)
+9-independent-review: For nontrivial or contested diffs, give the diff and evidence to an independent reviewer agent before shipping. (reviewer agent)
+10-order-commits: Shape the work into small ordered commits before pushing, and stack follow-ups.
+11-update-obsolete-docs: Update documentation this change makes obsolete. (implement)
+12-publish-draft-pr: When publication is authorized, push the final commits and update the draft PR. (ship-pr)
 
-1-map-subsystem: Trace the affected subsystem yourself.
-2-interview-on-open-decisions: When scope or behavior rests on a product or preference decision the user has not made, run interview-user on those decisions only. Settle facts a run can show by prototype instead. (interview-user, build-prototype)
-3-name-data-shape: Name the data shape, its states, their owners, and its organizing structure before logic. Prefer a state machine to scattered booleans and a table to branching. Name the types, inputs, and outputs, and the check that will prove the behavior.
-4-explore-designs: When the code crosses a function boundary, run architect for the shape. For a consequential interface, map callers, invariants, and errors. (architect, codebase-design)
-5-write-throughput-checkpoint: Add four task items for blocking first steps, independent workstreams, shared mutable state, and the smallest safe decomposition. Mark one that does not apply `n/a: <reason>`.
-6-build-one-unit: Delegate each unit with file paths, the data shape, and success criteria, and verify it before the next. Port a shared-primitive improvement to every consumer. Commit liberally. (implement)
-7-decide-tests: Choose each check at the strongest rung that settles the risk, and pass the admission gate before you keep one. (verifying-work)
-8-verify-on-surface: Run the feature through its real entry point, with the project's verification skill when one exists. Inconclusive or wrong-surface is not a pass.
-9-check-blast-radius: When the change touches shared state, a wire format, or a public interface, find its safety fact. (blast-radius)
-10-review-if-contested: When the design is contested, give the design and its evidence to a reviewer agent before shipping. (reviewer agent)
-11-independent-review: Give the diff and evidence to an agent that did not write it. (reviewer agent)
-12-order-commits: Shape the work into small ordered commits before you push them, and stack follow-ups.
-13-update-obsolete-docs: Update documentation this change makes obsolete. (implement)
-14-publish-draft-pr: When publication is authorized, push the final commits and update the draft PR. (ship-pr)
-
-Reply: what you built, the data shape, what you chose and why, the throughput checkpoint, the entry-point evidence, and open decisions. Use a table for design alternatives, and show the design with the `writing` show-me visuals.
+Reply: what you built, the data shape, design choices and why, entry-point verification evidence (with rung and verdict), and any open decisions.

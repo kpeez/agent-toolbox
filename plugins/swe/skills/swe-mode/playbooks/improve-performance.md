@@ -10,7 +10,7 @@ Tie every fix to a measurement. Do not read source instead of measuring. The per
 2-ground-hypotheses: Trace the slow path. Do not claim a ceiling you have not run.
 3-name-limiter: Name the limiting resource with profiling evidence.
 4-try-mantras: Try the mantras in order and stop at the first that meets the target.
-5-plan-fix: When the fix crosses a function boundary, run architect first. Give the code delegate a specific scope and review its diff. (architect, implement)
+5-plan-fix: When the fix crosses a function boundary, run codebase-design (Design mode) first. Give the code delegate a specific scope and review its diff. (codebase-design, implement)
 6-change-one-thing: Change one thing at a time, capture a post-fix trace, and verify each attempt before the next.
 7-compare-artifacts: Parse and compare the baseline and post-fix artifacts, such as JSON loaded into sqlite. Inconclusive or wrong-surface is not a pass. (benchmark-checklist)
 8-explain-the-gain: Explain the gain and why it is not larger.

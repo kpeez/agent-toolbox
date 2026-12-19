@@ -163,7 +163,7 @@ user asks, normally after the whole stack exists. A babysit for each new pull
 request stalls the build and spends checks on commits that later waves
 restart. A subagent that opens a pull request posts the URL and returns
 without a babysit, unless its brief assigns one, as an owner in the
-`autopilot-full` or `autopilot-stack` playbook does. When feedback drifts from
+`autopilot-full` playbook does. When feedback drifts from
 the intent of the work, push back. A draft is not
 human-review-ready; product delivery and merge remain separate outcomes.
 

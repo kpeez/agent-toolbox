@@ -7,7 +7,7 @@ This page is for people who change this repository. Agent rules live in
 
 | Path | Holds |
 | --- | --- |
-| `plugins/swe/` | swe skills, the router and its playbooks, hooks, scripts, and the swe guide in `docs/` |
+| `plugins/swe/` | swe skills, the router and its 16 playbooks, hooks, and scripts |
 | `plugins/lab/` | lab skills and their scripts and references |
 | `plugins/uni/` | tutoring skills, the teaching workspace, templates, and evaluations |
 | `claude-mods/<mod>/` | Claude Code mods, one plugin per mod |
@@ -58,6 +58,15 @@ a single-quoted `sh -c` wrapper.
 `hooks.json`, skills, and agents. Keep agent `tools` as a YAML list and omit
 host-specific model tier names so every plugin passes `agy plugin validate`
 with zero errors.
+
+## Local testing
+
+- Claude Code: start `claude --plugin-dir <checkout>/plugins/swe` to test local
+  edits without reinstalling.
+- Codex CLI: `codex plugin marketplace add <checkout>` then
+  `codex plugin add swe@agent-toolbox` (installs a copy; re-run after edits).
+- Antigravity (`agy`): `agy plugin install <checkout>/plugins/swe` (installs a
+  copy; re-run after edits, or symlink only during active local development).
 
 ## Checks
 

@@ -10,7 +10,7 @@ Delegate the investigation and the fix to subagents and stay in the lead. Be sci
 2-binary-search-cause: Seed hypotheses with a trace of the affected code and with why. Each pass, take the split that cuts the most problem space, get runtime evidence, and eliminate. Instrument when state is unclear. Do not guess. (why, diagnose)
 3-confirm-mechanism: Confirm the surviving mechanism with runtime evidence before you plan the fix. When two fixes on one premise have failed, question the premise.
 4-sweep-for-pattern: Search for other instances of the same faulty pattern.
-5-plan-fix: When the fix crosses a function boundary, run architect first. Give the code delegate a specific scope. (architect, implement)
+5-plan-fix: When the fix crosses a function boundary, run codebase-design (Design mode) first. Give the code delegate a specific scope. (codebase-design, implement)
 6-decide-regression-test: Choose the strongest rung that reproduces the bug, and decide through the admission gate whether that check stays. (verifying-work)
 7-commit-failing-repro: When a cheap check reproduces the bug, commit it failing before the fix. Skip when no such check is clear. (verifying-work)
 8-apply-smallest-fix: Apply the smallest fix the evidence justifies, nothing more. (implement)

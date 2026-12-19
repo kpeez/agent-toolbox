@@ -1,42 +1,25 @@
 # Plan storage
 
-A plan is one HTML file. Copy [plan-template.html](plan-template.html) and
-fill it in: the title, the goal, the plan sections, and one decision block for
-each open decision. Each decision has an id (`d1`, `d2`), its options, and one
-recommended option. Keep the inline CSS and JS. Add no external asset and no
-network call.
+A plan is one Markdown file at `.agents/scratch/<branch-slug>/<slug>.plan.md`,
+where `<slug>` names the work and `<branch-slug>` is the branch name with `/`
+changed to `-` ([agent scratch](agent-scratch.md)). Plans are local only; they
+do not go to the vault or tracker, and they go away with the worktree when the
+PR merges.
 
-The plan lives at `.agents/scratch/<branch-slug>/<slug>.plan.html`, always.
-`<slug>` names the work. `<branch-slug>` is the branch name with `/` changed
-to `-`. [Agent scratch](agent-scratch.md) defines the folder; it goes away with the worktree.
-Plans do not go to the vault.
+Include:
 
-Show the page to the user the way the user's own instructions say to show an
-HTML file. When no instruction says how, give the file path.
+- Title and goal.
+- PR IDs in landing order with dependency graph (which branch off trunk, which
+  stack on another PR, and the files each touches).
+- One section per PR with checkboxes for dependencies, files edited, single
+  change built, observed result, and verification check.
+- One explicit **Open decisions** list (`d1`, `d2`, ...) with options and a
+  recommended choice for each.
 
-Settle the decisions one of two ways:
+Settle open decisions through [interview-user](../skills/interview-user/SKILL.md)
+before execution starts.
 
-- Interview the user in chat, with the
-  [interview-user](../skills/interview-user/SKILL.md) skill.
-- The user taps answers on the page and pastes the copy block back. The block
-  has one line for each decision:
-
-  ```
-  d1: Option text | note: the user's note
-  d2: (no answer)
-  ```
-
-A note with no option picked reads `d2: (no answer) | note: <text>`.
-
-Treat a pasted block as the user's answers. Ask about each `(no answer)` line,
-or take your recommended option and say so.
-
-- Plans are local only. Nothing syncs them to a tracker.
-- Delete a plan when its pull request merges. The pull request and the code
-  are the record.
-
-Handoffs are not files. The [handoff](../skills/handoff/SKILL.md) skill writes
-the work's current state to its tracker issue, or to a pull request comment
-when the project has no tracker. The
-[log-decisions](../skills/log-decisions/SKILL.md) skill keeps the decision log
-at `.agents/scratch/<branch-slug>/decisions.jsonl` during the run.
+Handoffs are not files: [handoff](../skills/handoff/SKILL.md) writes resume
+state to the tracker issue (or PR comment fallback).
+[log-decisions](../skills/log-decisions/SKILL.md) keeps the append-only run
+trail at `.agents/scratch/<branch-slug>/decisions.jsonl`.

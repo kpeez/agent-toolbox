@@ -1,6 +1,6 @@
 ---
 name: verify-pr-lifecycle
-description: Model-check the swe pull-request lifecycle with TLA+ (TLC) - publication authority, the patch-id verdict, ready and merge, the stack frontier, and the tracker issue status - for one PR and for a stack. Use when a change touches the Publish, Land, or Finalize rules in plugins/swe/skills/ship-pr, its stacked reference, or the babysit-pr, ship-stack, autopilot-full, or autopilot-stack playbooks, or when the check fails.
+description: Model-check the swe pull-request lifecycle with TLA+ (TLC) - publication authority, the patch-id verdict, ready and merge, the stack frontier, and the tracker issue status - for one PR and for a stack. Use when a change touches the Publish, Land, or Finalize rules in plugins/swe/skills/ship-pr, its stacked reference, or the babysit-pr, ship-stack, or autopilot-full playbooks, or when the check fails.
 paths:
   - plugins/swe/skills/ship-pr/SKILL.md
   - plugins/swe/skills/ship-pr/references/stacked.md
@@ -8,7 +8,6 @@ paths:
   - plugins/swe/skills/swe-mode/playbooks/babysit-pr.md
   - plugins/swe/skills/swe-mode/playbooks/ship-stack.md
   - plugins/swe/skills/swe-mode/playbooks/autopilot-full.md
-  - plugins/swe/skills/swe-mode/playbooks/autopilot-stack.md
 ---
 
 # Verify the pull-request lifecycle
@@ -60,28 +59,16 @@ check.
 
 ## Findings in the current protocol
 
-Each finding is a `finding` run. When a fix lands, move its run to `holds`,
-and remove the finding from this file.
+None open. Both historical findings below are now closed and retained as
+`past bug` regression checks in `scripts/check.py`:
 
-- **`gh stack merge` lands a head that was pushed after the recheck.**
-  `MergedPatchVerified`. Path: `Publish -> GetVerdict -> GetVerdict ->
-  Recheck -> Push -> Recheck -> MarkReady -> MarkReady -> StackMerge`. The
-  Land stack paragraph (`ship-pr/SKILL.md:273-280`), `stacked.md:36-41`, and
-  `ship-stack.md:12` land a fully verified stack with
-  `gh stack merge <stack> --yes`. `gh stack merge --help` says that it
-  checks only that each PR is open and not a draft, and it takes no head
-  SHA. A push to any PR between the last recheck and the merge lands a patch
-  that no verdict judged. A single PR merges with `--match-head-commit`,
-  which GitHub refuses when the head moved, so it is safe.
-- **ship-stack step 3 keeps a verdict across a push that changes only tests
-  or docs.** `MergedPatchVerified`. Path: `Publish -> GetVerdict -> Push ->
-  Recheck -> MarkReady -> Merge`. `ship-stack.md:11` lets "a lane's result
-  stand" when only tests, docs, or lint config differ, and step 4 merges once
-  "its verdict survives step 3". `autopilot-full.md:7` lets that rule "carry
-  a lane's result", and its step 6 (`autopilot-full.md:14`) gives a
-  wording-only change no new verifier. Land step 3
-  (`ship-pr/SKILL.md:243-245`) says that a changed patch-id needs a new
-  verdict. The playbooks disagree with Land.
+- **`gh stack merge` unpinned merge (`StackMergeOn`)** — closed by `98e6ea4`,
+  which banned bulk `gh stack merge` in `pr_body.ts`, `ship-pr`, `stacked.md`,
+  and `ship-stack.md` in favor of bottom-up head-pinned merges.
+- **Verdict carry-over across test/doc/wording edits (`noiseCarry`)** — closed
+  by `98e6ea4` in `ship-stack.md` and by unifying `autopilot-full.md` to
+  require a fresh independent verdict whenever `git patch-id --verbatim`
+  changes.
 
 ## How the model maps to the protocol
 
@@ -91,17 +78,17 @@ commit below.
 | Action | Protocol |
 | --- | --- |
 | `Init` (`request`) | Publication authority, `ship-pr/SKILL.md:12-29`. `hold` is a question, a review, a local-only request, or a hold point; `publish` is `/ship-pr`; `finalize` is `/ship-pr finalize`; `implement` is an implementation request or a request to merge. |
-| `Publish` | Publish 1-7, `ship-pr/SKILL.md:95-166`; a stack is one `gh stack submit --auto`, `stacked.md:16-25`. |
+| `Publish` | Publish 1-7, `ship-pr/SKILL.md:95-155`; a stack is one `gh stack submit --auto`, `stacked.md:16-25`. |
 | `Push` | Any push to an open PR's branch: a fix wave (Drive to green 4), a conflict move (`ship-stack.md:12`), an owner's fix round (`autopilot-full.md:11`), a bot, or a person. `MaxPushes` bounds them. |
-| `GetVerdict` | Land 1-2, `ship-pr/SKILL.md:227-242`, and `verdict-brief.md`: the verdict names the head it judged. |
-| `Recheck` | Land 3, `ship-pr/SKILL.md:243-249`; `ship-stack.md:11`. |
-| `MarkReady` | Land 4, `ship-pr/SKILL.md:250-258`. It acts on the last recheck, not on the live head. |
-| `Merge`, `MergeRefused` | Land 5, `ship-pr/SKILL.md:259-271`: `gh pr merge --match-head-commit <head-sha>`; `ship-stack.md:12` for each PR of a partial run. |
-| `MergeAtFrontier`, the `Frontier` guard | `ship-stack.md:10` and `:12`, `babysit-pr.md:8`, `ship-pr/SKILL.md:276-280`. |
-| `StackMerge` | `ship-pr/SKILL.md:273-276`, `stacked.md:36-41`, `ship-stack.md:12`. |
-| `FinalizeReady` | Finalize 1-4, `ship-pr/SKILL.md:284-297`, with no merge authority. |
-| `IssueToReview`, `IssueToDone` | Finalize 5, `ship-pr/SKILL.md:298-305`. |
-| `TrackerClosesIssue` | Publish 6, `ship-pr/SKILL.md:153-164`: the top PR carries `Closes <key>`, and the tracker closes the issue when it merges. |
+| `GetVerdict` | Land 1-2, `ship-pr/SKILL.md:215-229`, and `verdict-brief.md`: the verdict names the head it judged. |
+| `Recheck` | Land 3, `ship-pr/SKILL.md:230-236`; `ship-stack.md:11`. |
+| `MarkReady` | Land 4, `ship-pr/SKILL.md:237-249`. It acts on the last recheck, not on the live head. |
+| `Merge`, `MergeRefused` | Land 5, `ship-pr/SKILL.md:250-262`: `gh pr merge --match-head-commit <head-sha>`; `ship-stack.md:12` for each PR of a partial run. |
+| `MergeAtFrontier`, the `Frontier` guard | `ship-stack.md:10` and `:12`, `babysit-pr.md:8`, `ship-pr/SKILL.md:263-270`. |
+| `StackMerge` | Historical bulk `gh stack merge` path removed by `98e6ea4` (now explicitly blocked in `ship-pr/SKILL.md:265-268`, `stacked.md`, `ship-stack.md:12`, and `pr_body.ts`; retained in `PrLifecycle.tla` for the `StackMergeOn` past-bug run). |
+| `FinalizeReady` | Finalize 1-4, `ship-pr/SKILL.md:273-286`, with no merge authority. |
+| `IssueToReview`, `IssueToDone` | Finalize 5, `ship-pr/SKILL.md:287-294`. |
+| `TrackerClosesIssue` | Publish 6, `ship-pr/SKILL.md:141-152`: the top PR carries `Closes <key>`, and the tracker closes the issue when it merges. |
 | `DraftUntilLandOrFinalize` | `ship-pr/SKILL.md:83-85`. |
 
 `Variant` selects the current protocol or a past or broken one. Each past
@@ -150,10 +137,10 @@ for one issue, or the swarm and its verifier rounds.
 `plugins/swe/skills/ship-pr/SKILL.md` (Publication authority, Shared rules on
 drafts and merges, Publish 5-6, Land, Finalize),
 `plugins/swe/skills/ship-pr/references/stacked.md`, `verdict-brief.md`, and
-the playbooks `babysit-pr.md` (step 2), `ship-stack.md` (steps 2-4),
-`autopilot-full.md` (line 7 and steps 2, 6, and 8, for one PR), and `autopilot-stack.md` (steps 2-3).
+the playbooks `babysit-pr.md` (step 2), `ship-stack.md` (steps 2-4), and
+`autopilot-full.md` (line 7 and steps 2, 5, and 7).
 
-Sync commit: `70183a0`. At that commit the model describes the protocol.
+Sync commit: `02ffb2ea` (parent commit of the Layer 5 `autopilot-full` consolidation). At that commit and its child consolidation, the model describes the protocol.
 Move it forward only after you confirm that the model describes the protocol
 at the new commit.
 

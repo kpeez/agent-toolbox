@@ -139,13 +139,7 @@ TRANSITIVE = {
 WHOLE_RUNS = {
     ("lab", "bootstrap-project", "5-codify-the-top-procedure"): "codify-procedure"
 }
-EXTRA_ROUTES = {
-    ("swe", "figure-it-out"): (
-        "When that playbook is `fix-bug`, `build-feature`, or `refactor-structure` and the "
-        "code change is large, cross-cutting, or a multi-day program, use `figure-it-out` instead.",
-        "Work that no playbook fits also goes to `figure-it-out`.",
-    )
-}
+EXTRA_ROUTES: dict[tuple[str, str], tuple[str, ...]] = {}
 TRIGGER_IGNORE: set[tuple[str, str]] = {
     ("swe", "Read <path>/worker.md before anything else."),
     ("swe", "<path>"),

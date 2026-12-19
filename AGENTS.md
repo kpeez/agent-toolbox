@@ -49,4 +49,4 @@ Preserve unrelated working-tree changes.
 | Eval-batch budget in `evals/skills/run_eval.py` (`Batch`, `spend`, `finished`, `prepare`, `launch`, `execute`) | `uv run .agents/skills/verify-eval-budget/scripts/check.py` |
 | `plugins/lab/skills/autoresearch/scripts/cleanup.py` or `references/cleanup.md` | `uv run .agents/skills/verify-autoresearch-cleanup/scripts/check.py` |
 | Install or update steps in READMEs, `docs/contributing.md`, catalogs, or `.github/scripts/` packaging scripts | `uv run .agents/skills/verify-plugin-rollout/scripts/check.py` |
-| Publish, Land, or Finalize rules in `plugins/swe/skills/ship-pr/` or `babysit-pr`, `ship-stack`, `autopilot-full`, `autopilot-stack` | `uv run .agents/skills/verify-pr-lifecycle/scripts/check.py` |
+| Publish, Land, or Finalize rules in `plugins/swe/skills/ship-pr/` or `babysit-pr`, `ship-stack`, `autopilot-full` | `uv run .agents/skills/verify-pr-lifecycle/scripts/check.py` |

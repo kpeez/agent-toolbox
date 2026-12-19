@@ -1,53 +1,51 @@
 ---
 name: handoff
-description: "Write the current state of the work to its tracker issue so a new session can continue it. Use when the user asks for a handoff, or before a session ends with work left to do."
+description: "Stop in-flight work cleanly or write current work state to its Linear/GitHub tracker issue (or PR comment) so a new session can resume it. Use for 'handoff', 'pause safely', 'going offline', or ending a session with work left to do."
 ---
 
 # Write a handoff
 
-A handoff writes the current state of one piece of work to its tracker issue.
-A new session reads the issue and continues. The issue is the record: it
-outlives the session, the worktree, and the host. Write no handoff file.
+Write the current state of one piece of work to its tracker issue (Linear or
+GitHub) so a new session on any host can continue it. The issue is the record:
+write no handoff file.
+
+When the user explicitly asks to pause in-flight work ("pause safely", going
+offline, restart, or imminent compaction), first stop at a safe boundary (stop
+nested subagents, start nothing new, take no irreversible action, push nothing
+unless a PR already exists), and commit uncommitted edits on the current branch
+as one local `wip:` commit (leaving unrelated changes untouched; note in one
+commit-body line if the tree is broken). "Keep going" or "going to bed, keep
+going" is never a pause; route that to `run-autonomously`.
 
 ## 1-find-the-record
 
-Find the work's issue in the project's tracker. The issue key in the branch
-name, the pull request's linked issue, or the session's brief names it. Read
-the issue and its comments first. Then find the work's decision log at
-`.agents/scratch/<branch-slug>/decisions.jsonl`, where `<branch-slug>` is the
-branch name with `/` changed to `-`.
-[Agent scratch](../../references/agent-scratch.md) defines the folder and how
-to make it.
+Find the work's Linear or GitHub issue from the branch key, linked PR, or
+session brief. Read the issue and its comments first. Locate any scratch
+decision log at `.agents/scratch/<branch-slug>/decisions.jsonl` (`/` replaced
+by `-`; see [agent scratch](../../references/agent-scratch.md)).
 
 ## 2-update-the-issue
 
-Update the issue with the current state. Cover the state of the work, what
-landed, what is next, and the open decisions. Give each decision its reason.
+Update the issue with current state: what landed, what is verified versus
+unverified, what is on disk (`wip:` commit SHA and tree status) versus still
+only in context, next steps, key files, and open decisions with reasons.
 
-- Write only facts from this session and the issue. Mark a claim that you did
-  not check as not verified.
-- Name files, commands, branches, and pull requests exactly. Leave out what
-  the next session can read from the code or `git log`.
-- With no tracker, post the same state as one comment on the pull request:
-  `gh pr comment <pr> --body-file <file>`. Keep it out of the pull request
-  body, which describes the change as it will merge.
-- With neither a tracker nor a pull request, keep the state in your reply.
+- State only verified facts; mark unchecked claims as not verified.
+- Name files, commands, branches, and PRs exactly. Omit details readable from
+  `git log` or the code.
+- With no tracker issue, post the same state as one PR comment via
+  `gh pr comment <pr> --body-file <file>` (never put handoff prose in the PR
+  body). With neither tracker nor PR, keep the state in your reply.
 
-Apply the [prose rules](../writing/references/prose.md). Show a design or a
-code path with [show-me](../writing/references/show-me.md) visuals.
+Apply [prose rules](../writing/references/prose.md) when helpful.
 
 ## 3-close-the-log
 
-When a decision log exists, read its rows. Post the key rows to the issue as
-one comment: each fork, pivot, and blocker that shaped the work, with its
-reason. With no tracker, add the rows to the pull request comment; with
-neither, keep them in your reply. Then delete the log file. The comment holds the
-trail; the file is scratch. [log-decisions](../log-decisions/SKILL.md) owns
-the row format.
+If a decision log exists, read its rows and post the key forks, pivots, and
+blockers as one comment on the tracker issue (or PR comment / reply fallback),
+then delete the scratch log file ([log-decisions](../log-decisions/SKILL.md)).
 
 ## 4-seed-the-next-session
 
-Print this prompt for the new session: `Continue <issue key>.` With no issue,
-print `Continue the work on <branch>.` The prompt is the handoff's last line.
-A new session on any host starts from it: Claude Code, Codex, or another
-agent reads the issue and picks up the work.
+Print the cold-start resume prompt as the last line: `Continue <issue key>.`
+(or `Continue the work on <branch>.` with no issue).

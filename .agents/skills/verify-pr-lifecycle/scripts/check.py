@@ -79,14 +79,14 @@ RUNS = [
     ),
     Run("the chart config (chart.cfg)", "holds", ALL_RULES, config_file=CHART),
     Run(
-        "finding: gh stack merge lands a head pushed after the recheck",
-        "finding",
+        "98e6ea4: gh stack merge lands a head pushed after the recheck",
+        "past bug",
         ["MergedPatchVerified"],
         STACK_OF_TWO | {"StackMergeOn": "TRUE"},
     ),
     Run(
-        "finding: ship-stack step 3 and autopilot-full keep a verdict across a tests-or-docs push",
-        "finding",
+        "98e6ea4 + autopilot-full: keeping a verdict across a tests-or-docs push",
+        "past bug",
         ["MergedPatchVerified"],
         {"Variant": '"noiseCarry"'},
     ),

@@ -48,8 +48,8 @@ fixture as plain files that the prompt names, and the prompt says the copy has n
 state, and the decision log of a four-day run; `swe-route-reflect` holds a past session's transcript; and
 `swe-route-clean-worktrees` holds the worktree list, merge state, sizes, and the open sessions.
 
-No `hidden-skill-fallback` case covers `autopilot-full` or `autopilot-stack`. Their hidden skill sits in a step that a
-PR owner reaches: `6-swarm-verify-once` (`swarm`) needs a code-ready head,
+No `hidden-skill-fallback` case covers `autopilot-full`. Its hidden skill sits in a step that a
+PR owner reaches: `5-swarm-verify-once` (`swarm`) needs a code-ready head,
 which an owner commits and reports. The native tool set has no subagent tool to spawn an owner and no shell to commit,
 and the playbook forbids the coordinator to write a PR itself. A correct run therefore stops before those steps, and
 files cannot supply an owner or a head, so no case lists their reads.

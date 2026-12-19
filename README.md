@@ -91,20 +91,19 @@ Give the swe router a task with `/swe:swe-mode` (`$swe:swe-mode` in Codex):
 ```
 
 New here? Ask `swe-mode` which workflow fits, or read the
-[swe guide](./plugins/swe/docs/README.md). Each plugin README lists its skills.
+[swe README](./plugins/swe/README.md). Each plugin README lists its skills.
 
 ## Docs
 
-- [swe guide](./plugins/swe/docs/README.md): ten pages from setup to long runs.
+- [swe README](./plugins/swe/README.md): setup, routing, 16 playbooks, and 21 skills.
 - [Claude Code mods](./docs/mods.md): live panes for the Claude Code interface.
 - [Contributing](./docs/contributing.md): how to change this repository.
 
 ## Credits
 
-- [`plugins/swe/THIRD_PARTY_NOTICES`](./plugins/swe/THIRD_PARTY_NOTICES) holds the pstack MIT license and the list of files that `swe` copies or adapts from it.
-- The `swe` router, its playbooks and principles, and most `swe` skills adapt
+- [`plugins/swe/THIRD_PARTY_NOTICES`](./plugins/swe/THIRD_PARTY_NOTICES) holds the pstack MIT license and attribution.
+- The `swe` router, playbooks, and several skills originally adapted
   Lauren Tan's [pstack](https://github.com/cursor/plugins/tree/8519d086ddfcc39141ee186d63fb30f27e30f4fb/pstack).
-  The [swe guide](./plugins/swe/docs/README.md) follows the layout of the pstack guide.
 - Many `swe` skills, and `uni/skills/teach`, adapt Matt Pocock's
   [skills](https://github.com/mattpocock/skills).
 - The `ship-pr` PR-body template copies Matt Pocock's
