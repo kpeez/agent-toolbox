@@ -61,16 +61,16 @@ Run the numbered procedure of the chosen mode, in order.
   `refactor`, `test`, `chore`, or `perf`. The scope is the area. The subject
   is short and imperative, and names a real symbol when one carries the
   change, for example `fix(parser): reject empty headers`.
-- Before each commit, apply the `writing` prose rules to new prose and review your
-  own diff for slop. Before review, run the `no-comments` skill. Write each
-  title, body, and commit body with the `writing` skill.
+- Before each commit, apply the `writing` prose rules to new prose and review
+  your own diff for slop. Write each title, body, and commit body with the
+  `writing` skill.
 - Size the work before you publish it. One concern (a part a reviewer could
   approve or revert alone) in at most 200 changed lines, lockfiles and
   generated files excluded, is a small patch: one pull request. Anything else
   is a [stack](references/stacked.md) with one layer per concern, bottom to
   top, published with `gh stack`. Cut a long single-concern diff into layers at
-  its natural seam; with no seam, ship one pull request. Concerns that do not depend on each other are separate pull
-  requests from trunk.
+  its natural seam; with no seam, ship one pull request. Concerns that do not
+  depend on each other are separate pull requests from trunk.
 - Give each writer its own worktree. Parallel subagents on one branch each
   get a separate worktree. When a branch holds unrelated dirty work, leave it
   in place, start a fresh worktree from the base, and apply your patch there.
@@ -119,49 +119,37 @@ instruction.
    against the privacy rule above. Build the smallest coherent commit groups.
    Stage and commit one group at a time, checking status between groups.
 4. `4-push`: Push the current branch without force. Confirm the intended
-   remote and upstream when they are ambiguous. When the host rejects the push
-   with an email-privacy restriction, it refuses an author or committer address
-   on your unpushed commits, not the branch and not the token. An address that
-   already appears in the repository history proves nothing: the block follows
-   the pushing account's setting. Rewrite both addresses on the unpushed
-   commits to that account's noreply form, then push again. Keep the messages
-   and the content; only the identity fields change. Rewrite only the commits
-   that are not on the remote, so the push needs no force, and keep the branch
-   on its current base.
-
-   ```bash
-   # The branch has no upstream yet: keep its current base.
-   git -c user.name="<name>" -c user.email="<id>+<login>@users.noreply.github.com" \
-     rebase --keep-base <base> --exec 'git commit --amend --no-edit --author="<name> <id>+<login>@users.noreply.github.com>"'
-   # The branch has an upstream (its own remote branch or trunk): rewrite only
-   # the commits after it, on the same base.
-   git -c user.name="<name>" -c user.email="<id>+<login>@users.noreply.github.com" \
-     rebase --keep-base @{upstream} --exec 'git commit --amend --no-edit --author="<name> <id>+<login>@users.noreply.github.com>"'
-   ```
+   remote and upstream when they are ambiguous. When GitHub rejects the push
+   for email privacy, rewrite only the unpushed commits' author and committer
+   addresses to `<id>+<login>@users.noreply.github.com` while keeping the same
+   base (`git -c user.name="<name>" -c user.email="<noreply>" rebase --keep-base <base-or-upstream> --exec 'git commit --amend --no-edit --author="<name> <noreply>"'`),
+   then push again without force.
 5. `5-open-draft-pr`: Reuse the branch's existing pull request. Otherwise
-   create one draft against the confirmed base. Build the body with
-   `scripts/pr_body.ts render` from slot files, as the
-   [pull-request body template](references/pr-body.md) says, and pass it with
-   `--body-file`. Never write the body by hand. For a dependent stack in a
-   `gh stack` repository, do not hand-chain `--base`: the coordinator adopts
-   the branches with `gh stack init <bottom> <middle>... <top>` (every branch, bottom to top) and runs
-   `gh stack submit --auto` (see [stacked pull requests](references/stacked.md)), then
-   runs `gh pr edit <n> --title "<title>" --body-file <rendered>` on each pull
-   request because `gh stack` writes its own titles and bodies, and verifies
+   create one draft against the confirmed base. Write one body file that
+   matches the [pull-request body template](references/pr-body.md) (or build
+   it with `scripts/pr_body.ts render`), check it with
+   `sh <ship-pr>/../../scripts/run-ts <ship-pr>/scripts/pr_body.ts check <body.md>`,
+   and pass it with `--body-file`. For a dependent stack in a `gh stack`
+   repository, do not hand-chain `--base`: the coordinator adopts the branches
+   with `gh stack init <bottom> <middle>... <top>` (every branch, bottom to
+   top) and runs `gh stack submit --auto` (see
+   [stacked pull requests](references/stacked.md)), then runs
+   `gh pr edit <n> --title "<title>" --body-file <body.md>` on each pull
+   request because `gh stack` writes its own titles and bodies, and checks
    each published body with
    `gh pr view <n> --json body --jq .body | sh <ship-pr>/../../scripts/run-ts <ship-pr>/scripts/pr_body.ts check -`.
-6. `6-link-issue`: When the work has an issue, pass a link to `render`. The
-   pull request that finishes the issue uses `--link "Closes ABC-123"` (or
-   `Closes #123` on GitHub). `Closes` reads correctly for features, docs, and
-   config, and the tracker's GitHub integration treats it as a closing word.
-   Every other pull request for the issue uses `Part of ABC-123`, so the first
-   merge does not close an issue that has more pull requests. Use `Part of`
-   also when this pull request ships the code but the remaining acceptance
-   needs an interactive step or a credential only the owner holds: `Closes`
-   closes the issue on merge and hides that work. For an issue with several
-   pull requests, the coordinator may change the last link from `Part of` to
-   `Closes` just before that pull request merges. `render` also accepts
-   `Fixes`, a synonym of `Closes`.
+6. `6-link-issue`: When the work has an issue, add its link line at the end of
+   the PR body (or pass `--link` to `render`). The pull request that finishes
+   the issue uses `Closes ABC-123` (or `Closes #123` on GitHub). `Closes`
+   reads correctly for features, docs, and config, and the tracker's GitHub
+   integration treats it as a closing word. Every other pull request for the
+   issue uses `Part of ABC-123`, so the first merge does not close an issue
+   that has more pull requests. Use `Part of` also when this pull request
+   ships the code but the remaining acceptance needs an interactive step or a
+   credential only the owner holds: `Closes` closes the issue on merge and
+   hides that work. For an issue with several pull requests, the coordinator
+   may change the last link from `Part of` to `Closes` just before that pull
+   request merges. `Fixes` is accepted as a synonym of `Closes`.
 7. `7-report`: Give the branch, base, commits, pull-request URL and state,
    the linked issue, checks run, behavior evidence, and known gaps.
 
@@ -212,9 +200,9 @@ pull-request number.
    `gh api --method POST repos/{owner}/{repo}/pulls/<pr>/comments/<comment-id>/replies --input <file.json>`.
    `<comment-id>` is the thread's top-level comment; GitHub rejects a reply to
    a reply. Comment text never goes into a shell command line.
-6. `6-update-pr-body`: Keep the pull-request body's Evidence section
-   current. Edit the slot files, render again, and pass the new body with
-   `gh pr edit --body-file`.
+6. `6-update-pr-body`: Keep the pull-request body's Evidence section current.
+   Update the body file, check it with `pr_body.ts check <body.md>`, and pass
+   it with `gh pr edit --body-file <body.md>`.
 
 Reply with the pull-request state, each failed check with its class and
 evidence, and what still blocks.

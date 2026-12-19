@@ -8,7 +8,14 @@ argument-hint: "[procedure, or context]"
 
 Target: $ARGUMENTS
 
-A project skill holds one procedure of this project: its real commands, the domain's validity checks, one known-good run, and the gotchas found so far. The next agent reads it cold, mid-task, with no memory of this session. Write it for that agent. Lay the skill out as [project skill layout](../../references/project-skill-layout.md) says.
+A project skill holds one procedure of this project: its real commands, the domain's validity checks, one known-good run, and the gotchas found so far. The next agent reads it cold, mid-task, with no memory of this session. Write it for that agent.
+
+Store each project skill in `.agents/skills/<name>/` (with helper scripts under `scripts/` and relative paths in `SKILL.md`) and expose it to Claude Code without clobbering teammates' local `.claude/skills/` files:
+- Keep `.agents/skills/<name>/` tracked (if `.gitignore` ignores `.agents/`, replace that line with `/.agents/*` and `!/.agents/skills/`).
+- If `.claude/skills` is already a committed symlink (`git ls-files -s .claude/skills` shows `120000`) pointing to `../.agents/skills`, do nothing.
+- Else if `.claude/skills/<name>` is a real file or directory, stop and report it rather than overwriting it.
+- Else link per-skill: `mkdir -p .claude/skills && ln -sfn ../../.agents/skills/<name> .claude/skills/<name> && git add -f .claude/skills/<name>` (`-f` is needed when `.gitignore` ignores `.claude/`).
+- Confirm `git ls-files -s .claude/skills/<name>` shows `120000` and `.claude/skills/<name>/SKILL.md` resolves.
 
 ## Choose the mode
 
@@ -42,7 +49,7 @@ When the target is unclear and several skills could fit, ask which one, and name
 
    Done when all three answers match the files.
 
-4. `4-hand-over`: Confirm that the link script of [project skill layout](../../references/project-skill-layout.md) exited 0 for `research-context`. Report the path and the three proof answers.
+4. `4-hand-over`: Confirm that `.claude/skills/research-context` (or a committed `.claude/skills` link to `../.agents/skills`) is tracked as mode `120000` and resolves to `SKILL.md`. Report the path and the three proof answers.
 
    Done when the report states each of these, or names the one that is unverified.
 
@@ -72,7 +79,7 @@ When the target is unclear and several skills could fit, ask which one, and name
 
    Done when one full run followed the text with no unwritten step.
 
-7. `7-hand-over`: Add the skill to the Procedure skills list in `research-context` marked live, or change its proposed entry to live. Confirm that the link script of [project skill layout](../../references/project-skill-layout.md) exited 0 for the skill. Report the skill path, the checks, and the known-good result.
+7. `7-hand-over`: Add the skill to the Procedure skills list in `research-context` marked live, or change its proposed entry to live. Confirm that `.claude/skills/<procedure>` (or a committed `.claude/skills` link to `../.agents/skills`) is tracked as mode `120000` and resolves to `SKILL.md`. Report the skill path, the checks, and the known-good result.
 
    Done when the report states each of these, or names the one that is unverified.
 

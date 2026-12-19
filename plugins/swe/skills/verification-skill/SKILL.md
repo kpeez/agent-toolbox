@@ -31,7 +31,12 @@ Say which mode you chose.
 
 2. `2-fix-the-checkout`: Build and start the app as it is. A skill written against a broken base teaches wrong steps. Fix the break, or report it precisely and stop. An irrelevant missing asset can block startup (a static dir the API never serves, a sample config). The generated skill may create it, mark it as verification scaffolding, and remove it in Cleanup.
 
-3. `3-generate-the-skill`: Write `.agents/skills/verify-<app>/SKILL.md`, and lay the skill out as [project skill layout](../../references/project-skill-layout.md) says: helper scripts under the skill's `scripts/`, paths in `SKILL.md` relative to the skill folder, and the `.claude/skills` link, committed with the skill. Codex reads `.agents/skills/` directly. Claude Code reads it through the link.
+3. `3-generate-the-skill`: Write `.agents/skills/verify-<app>/SKILL.md` with helper scripts under its `scripts/` folder and paths relative to the skill folder. Commit the skill folder and expose it to Claude Code without clobbering teammates' local `.claude/skills/` files:
+   - Keep `.agents/skills/verify-<app>/` tracked (if `.gitignore` ignores `.agents/`, replace that line with `/.agents/*` and `!/.agents/skills/`).
+   - If `.claude/skills` is already a committed symlink (`git ls-files -s .claude/skills` shows `120000`) pointing to `../.agents/skills`, do nothing.
+   - Else if `.claude/skills/verify-<app>` is a real file or directory, stop and report it rather than overwriting it.
+   - Else link per-skill: `mkdir -p .claude/skills && ln -sfn ../../.agents/skills/verify-<app> .claude/skills/verify-<app> && git add -f .claude/skills/verify-<app>` (`-f` is needed when `.gitignore` ignores `.claude/`).
+   - Confirm `git ls-files -s .claude/skills/verify-<app>` shows `120000` and `.claude/skills/verify-<app>/SKILL.md` resolves.
 
    The frontmatter needs `name: verify-<app>` and a `description` that names the app, the surface, and when to use the skill. Without frontmatter the skill never registers. Give the body these sections. Ground each in what the interview found. Leave no placeholder.
    - **Launch.** The exact command that starts the app for verification, and how to tell it is ready (a log line, a prompt). Ready means usable, not only that a process answers: a database health check can pass while its init scripts still run. Launch reaches a usable state from an empty data dir, including migrations and seed data. Include teardown. A short-lived CLI or TUI has no server to keep alive. Its Launch builds the binary or installs dependencies once, and each drive starts in its own isolated PTY or tmux session.
@@ -50,7 +55,7 @@ Say which mode you chose.
 
 5. `5-prove-the-generated-skill`: Run the skill's own instructions once, end to end: launch, doctor, drive one mapped feature, capture evidence, clean up. One feature is enough; the map exists so later runs cover the rest. After cleanup, confirm the evidence still exists at its named location. A cleanup that deletes the evidence fails this step. Fix what fails. Run the generated Cleanup after every failed attempt, so broken attempts strand no processes or ports. A generated skill that never ran is a draft, not a deliverable. If you ran it against a stand-in for the real target (a container for a fresh VM, a local stack for a remote one), list every setup step the stand-in did that the target will not do. Those steps stay unverified until a run on the real target covers them.
 
-6. `6-hand-over`: Report the skill's path, the features the map covers, the feature you proved, and any unverified stand-in steps. Confirm that the link script of [project skill layout](../../references/project-skill-layout.md) exited 0 for `verify-<app>`, or report the link as unverified. Tell the user that `/verification-skill` run again will audit the skill as the app changes. Suggest a cadence only if the user asks.
+6. `6-hand-over`: Report the skill's path, the features the map covers, the feature you proved, and any unverified stand-in steps. Confirm that `.claude/skills/verify-<app>` (or a committed `.claude/skills` link to `../.agents/skills`) is tracked as mode `120000` and resolves to `SKILL.md`, or report the link as unverified. Tell the user that `/verification-skill` run again will audit the skill as the app changes. Suggest a cadence only if the user asks.
 
 ## Maintain mode
 

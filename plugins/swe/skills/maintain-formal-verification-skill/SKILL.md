@@ -38,8 +38,7 @@ describe the code again, and then the property fails on it.
 ## Edit scope
 
 Edit only the verification: models, harnesses, property files, the verify
-skill itself, and the `.claude/skills` link, check recipe, and `AGENTS.md` line that
-[project skill layout](../../references/project-skill-layout.md) asks for. Do
+skill itself, and its `.claude/skills` link, check recipe, and `AGENTS.md` line. Do
 not edit product code unless the user asks. When a property
 fails on the current code, do not weaken the property or the model to make it
 pass. Report the failure.
@@ -100,8 +99,7 @@ pass. Report the failure.
 6. `6-update-the-verify-skill`: Update the covered code, the commands, the
    bounds, the assumptions, and the sync commit of each check. Set the sync
    commit to the commit you checked. Do not move it for a blocked check, and
-   say so. When the skill does not follow
-   [project skill layout](../../references/project-skill-layout.md), move it
+   say so. When the skill does not follow the project skill layout, move it
    into that layout: the skill and its files in `.agents/skills/<skill-name>/`,
    no top-level `formal/` directory, the skill folder committed, the
    `.claude/skills` link committed, and one

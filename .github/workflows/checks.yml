@@ -87,14 +87,6 @@ jobs:
         run: uv run evals/skills/facets.py check
       - name: Eval cases are valid
         run: uv run evals/skills/skill_eval.py validate
-      # The PR-body hook property test runs real `nu -c` and `fish -c` commands.
-      - name: Install nu and fish
-        run: |
-          sudo apt-get update -q && sudo apt-get install -y -q fish
-          curl -fsSL -o "$RUNNER_TEMP/nu.tar.gz" https://github.com/nushell/nushell/releases/download/0.117.0/nu-0.117.0-x86_64-unknown-linux-gnu.tar.gz
-          echo "33b907da92b0e80bd10fea9fa0e8a1624cabfebd89ee2568e365da3c492ffc68  $RUNNER_TEMP/nu.tar.gz" | sha256sum -c -
-          tar -xzf "$RUNNER_TEMP/nu.tar.gz" -C "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/nu-0.117.0-x86_64-unknown-linux-gnu" >> "$GITHUB_PATH"
       - name: Unit tests
         run: |
           status=0
@@ -262,18 +254,6 @@ jobs:
       - name: Eval-batch budget rules hold in every model state and on the real code
         timeout-minutes: 2
         run: uv run .agents/skills/verify-eval-budget/scripts/check.py
-
-  project-skill-link:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          enable-cache: false
-      - name: The swe and lab link scripts are identical
-        run: diff plugins/swe/scripts/link_project_skill.py plugins/lab/scripts/link_project_skill.py
-      - name: The link script works end to end in throwaway repositories
-        run: uv run .agents/skills/verify-project-skill-link/scripts/check.py
 
   autoresearch-cleanup-crash-check:
     runs-on: ubuntu-latest
