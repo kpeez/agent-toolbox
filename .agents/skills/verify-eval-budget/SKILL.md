@@ -1,6 +1,6 @@
 ---
 name: verify-eval-budget
-description: Model-check the eval-batch budget in evals/skills/run_eval.py (Batch.reserve, Batch.release, spend, finished, prepare, and a resume after a kill) with TLC, and replay every model state on the real code. Use when a change touches those functions, the run.json fields they read, or how execute hands runs to workers, or when the check fails.
+description: Verify the eval-batch budget in evals/skills/run_eval.py (Batch.reserve, Batch.release, spend, finished, prepare, and a resume after a kill) directly on the real Python code with exhaustive BFS, Hypothesis stateful testing, and real-code mutants. Use when a change touches those functions, the run.json fields they read, or how execute hands runs to workers, or when the check fails.
 paths:
   - evals/skills/run_eval.py
 ---
@@ -8,6 +8,8 @@ paths:
 # Verify the eval-batch budget
 
 ## The rules
+
+Each rule holds in every state that the workers and restarts can reach:
 
 | Rule | Plain sentence | Harm when it breaks |
 | --- | --- | --- |
@@ -22,93 +24,95 @@ From the repository root:
 uv run .agents/skills/verify-eval-budget/scripts/check.py
 ```
 
-It needs uv and mise. It takes TLC and Java from `TLA2TOOLS` and `JAVA`, or
-installs pinned TLC and Java through
-`.github/scripts/statechart_tlc.py`. It takes about 20 seconds. CI runs it
-in the `eval-budget-model-check` job of `.github/workflows/checks.yml`. It
-exits 0 only when all three stages pass:
+It needs `uv` and nothing else (its PEP 723 header pulls `hypothesis`). It takes
+about 10 seconds and exits 0 only when all three stages pass:
 
-1. `now`: TLC checks `EvalBudget.tla` on `EvalBudget.cfg`, the current code.
-   Both rules hold.
-2. Past-bug variants: each one must break its rule, so each rule can fail.
-   - `in-flight-counter` (`InFlight = "counter"` and
-     `MoveAside = "prepare"`, the code before `3df0eca`) breaks
-     `NoFalseStop`: a launch that saved run.json with no cost counts twice,
-     once in spend and once in flight.
-   - `move-aside-in-prepare` (`MoveAside = "prepare"`, the code before
-     `9fb690e`) breaks `CapSafe`: on a resume, spend skips a stale folder
-     that a worker reserved but has not moved aside yet.
-3. Real code: TLC saves the state graph of `Replay.cfg`. In each state, each
-   `Reserve`, `Prepare`, `Release`, and `Resume` step runs on the real
-   `run_eval` functions in a temporary `--out` folder. The real next states
-   must equal the model's next states. A real step that raises, for
-   example after a signature change, also fails this stage.
+1. **Stage 1 (Exhaustive BFS on real code):** Explores every reachable state
+   for 2 workers, 2 runs, 1 kill-and-resume, caps `{1, 4, 5}`, stop amount `2`,
+   known cost `1`, and all four launch ends (`known`, `unknown`, `apiError`,
+   `started`). Every step runs directly on real `run_eval` objects and temporary
+   directories (3,141 states, 6,586 real transitions). Both `CapSafe` and
+   `NoFalseStop` must hold in every state.
+2. **Stage 2 (Hypothesis `RuleBasedStateMachine` on real code):** Runs a
+   derandomized, seeded stateful search directly on real `run_eval` for the
+   larger bound of 3 workers, 3 runs, 2 kills-and-resumes, caps `{1..8}`, stop
+   amount `2`, and known cost `1` (250 examples). A reach probe fails the check
+   if any lifecycle action, launch end, cap value, 3-worker concurrency, or
+   resume with stale directories does not fire.
+3. **Stage 3 (Real-code mutants):** Loads fresh copies of `run_eval.py` and
+   injects both historical bugs directly into the Python code, so each rule is
+   proved able to fail:
+   - `in-flight-counter` (the code before `3df0eca`: tracks an integer
+     `in_flight` count without skipping `active` in `spend()`) must break
+     `NoFalseStop`.
+   - `move-aside-in-prepare` (the code before `9fb690e`: moves stale run
+     folders aside in `prepare()` outside `Batch.lock` instead of in
+     `Batch.reserve()`) must break `CapSafe`.
 
-`--no-variants` skips stage 2. `--no-replay` skips stage 3.
+`--no-mutants` skips stage 3.
 
 ## Read a result
 
-`scripts/check.py` prints the violated invariant and shortest failing action
-path directly for any failure in stages 1 or 2, and prints the exact
-divergent model state and action for any mismatch in stage 3. `Chart.cfg` and
-`view.mjs` remain in this folder for small-bound inspection.
+`scripts/check.py` prints the broken rule and the shortest failing action path
+for any failure in stage 1 or stage 3, and prints the shrunk failing trace for
+any failure in stage 2.
 
-## How the model maps to the code
+## How it drives the real code
 
-Each action is one indivisible step in the code:
+This is not a separate hand model. `scripts/check.py` loads
+`evals/skills/run_eval.py` directly, stubs only `skill_eval.materialize` to
+create the run folder (`mkdir(exist_ok=False)`), and executes every lifecycle
+step against real temporary `--out` directories:
 
-| Action | Code | Lock |
+| Action | Real code executed | Lock |
 | --- | --- | --- |
-| `Reserve(w, r)` | `execute.one`: `finished(run)`, then `Batch.reserve(run)`: move a stale folder to `interrupted/`, `spend`, the cap check, `active.add` | `Batch.lock` for `reserve`. `finished` reads only this run's folder, and no other worker writes it, so it joins the step. |
-| `Prepare(w)` | `prepare` (and `se.materialize`, which writes no run.json) | none |
-| `LaunchStart(w)` | the first `save_json` of run.json in `launch`, with `cost_usd` null | none |
-| `LaunchEnd(w)` | the last `save_json` in `launch`; `"started"` stands for `launch` raising | none |
-| `Release(w)` | `Batch.release` with the run's record, or the stand-in record of the `except` branch | `Batch.lock` |
-| `Resume` | the process dies at any step, and a rerun builds a new `Batch` from the same `--out` | none |
+| `Reserve(w, r)` | `finished(run)`, then `Batch.reserve(run)`: move any stale folder to `interrupted/`, call `spend`, check cap, add to `active` | `Batch.lock` inside `reserve` |
+| `Prepare(w)` | `prepare(out, item, args)` (creating the run folder through stubbed `materialize`) | none |
+| `LaunchStart(w)` | first `save_json` of `run.json`, with `cost_usd` null | none |
+| `LaunchEnd(w, end)` | final `save_json` of `run.json` (`started` leaves the initial record in place, as when `launch` raises) | none |
+| `Release(w)` | `Batch.release(run, record)` using `run.json`, or the stand-in error record from `execute.one`'s `except` branch | `Batch.lock` |
+| `Resume` | process dies at any step; a new `Batch` is constructed from the same `--out` directory on disk | none |
 
-`spend` reads files under the lock, but `launch` writes run.json outside it.
-That is safe to treat as one step: in the current code, each file that
-another worker writes during a `reserve` is in `Batch.active`, and `spend`
-skips it. `save_json` replaces a file in one step, so a read never sees half
-a file. Only `reserve` moves a run folder, under the lock, so no file leaves
-`runs/` between the two `glob` calls of `spend`.
+The checker computes `TrueWorst` independently from its own attempt ledger and
+a direct disk scan of `runs/` and `interrupted/`, without calling
+`run_eval.spend`, so a bug in `spend` or silent folder deletion cannot hide
+itself. It also asserts that `stop.json` on disk matches `Batch.stop`.
 
-Assumptions: a launch costs at most the stop amount (`launch_argv` passes it
-as `--max-cost-usd`). Workers take plan items in any order, which includes
-the pool's order.
+Assumptions: a launch costs at most the stop amount (`launch_argv` passes it as
+`--max-cost-usd`). Workers take plan items in any order, which includes the
+thread pool's order.
 
 ## Bounds
 
-- `EvalBudget.cfg`: 3 workers, 3 runs, 2 kills and resumes, caps from 1 to 8
-  with a stop amount of 2 and a known cost of 1, and all four launch ends.
-  About 614,000 states.
-- `Replay.cfg`: 2 workers, 2 runs, 1 resume, caps 1, 4, and 5. About 2,800
-  states and 4,000 real steps.
+- Stage 1 (exhaustive BFS): 2 workers, 2 runs, 1 restart, caps `{1, 4, 5}`,
+  stop amount `2`, known cost `1`, all four launch ends. 3,141 states and 6,586
+  real transitions.
+- Stage 2 (Hypothesis stateful search): 3 workers, 3 runs, 2 restarts, caps
+  `{1..8}`, stop amount `2`, known cost `1`, all four launch ends.
 - Not covered: `canary`, `violations` in a record, a known cost with an
   `error` (it only counts toward the errors stop), `prepare` raising, a cost
-  over the stop amount, and the launch writes themselves (stage 3 writes
-  run.json in their place).
+  over the stop amount, and the external `claude plugin eval` subprocess itself
+  (the checker writes `run.json` through `save_json` in its place).
 
 ## Coverage
 
 `Batch.reserve`, `Batch.release`, `Batch.halt`, `Batch.__init__`, `spend`,
-`finished`, `prepare`, `execute.one`, and the two `save_json` calls of
-`launch` in `evals/skills/run_eval.py`. The
-run.json fields read: `cost_usd`, `ended_at`, `api_error`, `error`.
+`finished`, `prepare`, `save_json`, `run_dir`, and the `execute.one` control
+flow in `evals/skills/run_eval.py`. The `run.json` fields read: `cost_usd`,
+`ended_at`, `api_error`, `error`.
 
-Sync commit: `325ba0e`. At that commit the model describes the code.
+Sync commit: `0db1bb7`. At that commit the check describes the code.
 
 ## When a change touches the covered code
 
 1. Run the check before and after the change.
-2. A `now` or variant failure is in the model. A `real code` failure prints
-   a model state, the step, and what only the real code or only the model
-   reaches.
-3. Tell a real bug from a modeling error: build the printed state in a
-   scratch `--out` folder and call the real function. When the real result
-   breaks a rule, it is a bug in the change. When the change is intended,
-   the model is out of date: update the action in `EvalBudget.tla`, the
-   table above, and stage 3 in `scripts/check.py` in the same change.
-4. Never weaken a rule or remove a variant only to make the check pass.
-5. After you confirm that the model describes the code, set the sync commit
+2. When stage 1 or stage 2 fails, read the printed action trace. Every step ran
+   directly on `evals/skills/run_eval.py`, so it is a bug in the change or an
+   intended behavior change.
+3. When the change is intended (for example, a new `run.json` field or
+   lifecycle step), update the harness in `scripts/check.py` and the action
+   table above in the same change.
+4. Never weaken `CapSafe`, weaken `NoFalseStop`, or remove a mutant only to
+   make the check pass.
+5. After you confirm that the check describes the code, set the sync commit
    above to the commit you checked.
