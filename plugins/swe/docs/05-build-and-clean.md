@@ -81,13 +81,9 @@ To audit and prune an existing suite, ask for `test-audit`. It also finds states
 /swe:test-audit audit the tests under src/export/. delete what does not earn its cost.
 ```
 
-## Apply the TypeScript rules
-
-[`typescript-best-practices`](../skills/typescript-best-practices/SKILL.md) turns the type-system principle into rules such as discriminated unions and branded types. In Claude Code, it loads when the agent reads or edits a `.ts` or `.tsx` file. In Codex, the agent picks it from its description. To load it by name, type `/swe:typescript-best-practices`.
-
 ## Clean the diff before you commit
 
-[`ship-pr`](../skills/ship-pr/SKILL.md) sets the cleanup rules. Before each commit, the agent applies the `writing` prose rules to new prose and reviews its own diff for slop. Before review, it runs `no-comments`. The router holds the same rule for comments in every file it writes. A comment stays only for a non-obvious why that the code cannot show.
+[`implement`](../skills/implement/SKILL.md) and the [review brief](../references/review-brief.md) keep diffs clean: remove narration comments, commented-out code, and unapproved correctness lint or type suppressions from touched code. Keep comments only for license headers, public API contracts, external bug or RFC links, and non-obvious `why` invariants.
 
 If the diff feels padded, say so before you commit:
 
@@ -95,22 +91,12 @@ If the diff feels padded, say so before you commit:
 /swe:swe-mode clean the diff. remove narrating comments, unneeded guards, dead paths, and unrelated edits.
 ```
 
-## Strip the comments with no-comments
+## Write docs and visuals with writing
 
-The agent that wrote a comment defends it. So comments go to a reviewer that did not write them:
-
-```text
-/swe:no-comments the diff
-```
-
-[`no-comments`](../skills/no-comments/SKILL.md) spawns [Comment Sicko](../agents/comment-sicko.md), a reviewer that deletes comments and never edits application code. Its keep list is short. It keeps license headers, doc comments on a public API, issue or RFC links, and notes on behavior forced by a dependency you cannot change. A surprise in your own code gets no pass. Comment Sicko deletes the comment and flags the symbol `MUST KILL`, so the code gets a rename, a type, or a reshape instead. `no-comments` then fixes the flags it accepts at the root cause. When a comment claims a constraint such as `do not remove`, it offers to encode the constraint as a type, check, test, or lint, and waits for your approval.
-
-## Write prose with writing
-
-[`writing`](../skills/writing/SKILL.md) owns every prose surface. It sends a README or docs page to the human-docs rules, a skill or `AGENTS.md` to `writing-for-agents`, and a PR body or commit message to the PR-body rules. The [prose rules](../skills/writing/references/prose.md) apply to all of them. The router runs `writing` on every reply as well.
+[`writing`](../skills/writing/SKILL.md) owns human documentation, plans, handoffs, and design visuals. It sends a README or docs page to the human-docs rules, a skill or `AGENTS.md` to `writing-for-agents`, and a PR body or commit message to the PR-body rules. The [prose rules](../skills/writing/references/prose.md) apply to all of them.
 
 ```text
-/swe:writing tighten the readme changes. no long dashes.
+/swe:writing tighten the readme changes.
 ```
 
 Next: [Verify and ship](06-verify-and-ship.md).

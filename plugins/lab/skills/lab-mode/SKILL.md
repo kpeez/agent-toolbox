@@ -37,13 +37,11 @@ Two project skills have a fixed role:
 
 1. Match again each time this skill is invoked and whenever the user says
    "new task".
-2. Run `go-deeper` on a new task, unless it already ran for this task or its
-   skip rule applies. Match the rewritten task.
-3. When one skill owns the whole task, use its line in
+2. When one skill owns the whole task, use its line in
    [Single-skill routes](#single-skill-routes).
-4. Otherwise, pick the first playbook in [Playbooks](#playbooks) whose line
+3. Otherwise, pick the first playbook in [Playbooks](#playbooks) whose line
    fits. The list runs from narrow to broad.
-5. Say `Playbook: <slug>. Reason: <one clause>.` or
+4. Say `Playbook: <slug>. Reason: <one clause>.` or
    `Route: <skill>. Reason: <one clause>.`
 
 When the task also changes code, this skill keeps the claims: what the code

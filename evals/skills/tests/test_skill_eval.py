@@ -59,16 +59,13 @@ block, the last of two equal blocks wins, and a conditional transitive name
 stays optional.
 
 The router credit tests protect the false-activation signal. Credible
-regressions are crediting the router and `go-deeper` on every case of a plugin
-(an unlabeled load then vanishes from unexpected_skills), crediting `go-deeper` under
-`expected_route` after a case forbids it, and dropping the credit that a route
-gives. Each was seen red under one mutation of skill_eval.py.
+regressions are crediting the router on every case of a plugin
+(an unlabeled load then vanishes from unexpected_skills), crediting a trigger
+skill under `expected_route` after a case forbids it, and dropping the credit
+that a route gives. Each was seen red under one mutation of skill_eval.py.
 
-Three more rules were seen red the same way: a routed run credits the arm-aware always-on triggers of its router
-(`go-deeper`, `swe:writing`, and `swe:in-your-own-words` on swe; `go-deeper` in hook-off and `go-deeper` + `swe:writing`
-in hook-on on lab), canonical `go-deeper` treats `swe:go-deeper`, `lab:go-deeper`, and `uni:go-deeper` as one skill,
-a case that lists `swe:swe-mode` also credits `swe:writing`, and a case may not list a skill as auxiliary and forbid it.
-An open family that holds a negative case is refused.
+A case may not list a skill as auxiliary and forbid it. An open family that
+holds a negative case is refused.
 """
 from __future__ import annotations
 
@@ -675,22 +672,21 @@ class OfflineCLIContract(unittest.TestCase):
         self.assertEqual(off_manifest["hook_arm"], "hook-off")
         self.assertNotIn("hooks", off_manifest)
         self.assertTrue(any("rules/AGENTS.md" in d for d in off_manifest["known_deltas"]))
-        for plugin in ("swe", "lab", "uni"):
+        for plugin in ("swe", "lab"):
             self.assertFalse((off_run / "inputs" / "plugins" / plugin / "hooks").exists())
             self.assertTrue((off_run / "inputs" / "plugins" / plugin / "rules" / "AGENTS.md").is_file())
         self.assertEqual(off_manifest["removed_bindings"], [
             "plugins/lab/hooks",
             "plugins/rex-agents/hooks",
             "plugins/swe/hooks",
-            "plugins/uni/hooks",
         ])
 
         on_run, on_skill, on_body = self.prepare("arm-on", hook_arm="hook-on")
         on_manifest = json.loads((on_run / "manifest.json").read_text())
         self.assertEqual(on_manifest["hook_arm"], "hook-on")
-        self.assertEqual(set(on_manifest["hooks"]), {"lab", "swe", "uni"})
+        self.assertEqual(set(on_manifest["hooks"]), {"lab", "swe"})
         self.assertTrue(any("rules/AGENTS.md" in d for d in on_manifest["known_deltas"]))
-        for plugin in ("swe", "lab", "uni"):
+        for plugin in ("swe", "lab"):
             hooks_dir = on_run / "inputs" / "plugins" / plugin / "hooks"
             self.assertEqual(sorted(p.name for p in hooks_dir.iterdir()), ["hooks.json", "session-start.md"])
             hooks_cfg = json.loads((hooks_dir / "hooks.json").read_text())["hooks"]
@@ -883,13 +879,13 @@ class OfflineCLIContract(unittest.TestCase):
         self.assertEqual(nonnull_score["evidence_coverage"], "partial")
         self.assertFalse(nonnull_ev["coverage"]["start"])
 
-        uni_stdout = Path(ok_manifest["hooks"]["uni"]["path"]).read_text()
+        lab_stdout = Path(ok_manifest["hooks"]["lab"]["path"]).read_text()
         undecl_run, undecl_skill, undecl_text = self.prepare("claude-hook-undeclared", hook_arm="hook-on")
         undecl_score = self.claude_trace(
             undecl_run,
             make_skill_and_edit(undecl_skill, undecl_text),
             "use-edit",
-            hook_rows=[hook_att(swe_stdout), hook_att(uni_stdout)],
+            hook_rows=[hook_att(swe_stdout), hook_att(lab_stdout)],
         )
         undecl_ev = json.loads((undecl_run / "evidence.json").read_text())
         self.assertEqual(undecl_score["evidence_coverage"], "partial")
@@ -1130,7 +1126,7 @@ class OfflineCLIContract(unittest.TestCase):
 
     def test_a_routed_run_may_load_the_skills_its_router_triggers_name(self):
         triggered = self.loads_score("router-triggers", "swe-route-blast-radius", "swe:swe-mode", "swe:blast-radius",
-                                     "swe:principle-model-the-domain", "swe:architect")
+                                     "swe:writing", "swe:architect")
         self.assertEqual(triggered["unexpected_skills"], [])
         untriggered = self.loads_score("router-triggers-unnamed", "swe-route-blast-radius", "swe:swe-mode",
                                        "swe:blast-radius", "swe:why")
@@ -1241,10 +1237,9 @@ class OfflineCLIContract(unittest.TestCase):
         self.corpus = None
         return score
 
-    SWE_ROUTER = ("swe:swe-mode", "swe:go-deeper")
-    ALWAYS_ON = (*SWE_ROUTER, "swe:writing")
+    SWE_ROUTER = ("swe:swe-mode",)
 
-    def test_the_router_and_go_deeper_are_credited_by_a_route_or_by_a_case_label(self):
+    def test_the_router_is_credited_by_a_route_or_by_a_case_label(self):
         route_case = self.loads_score("credit-route", "implement-build-feature", *self.SWE_ROUTER, "swe:implement")
         self.assertEqual(route_case["unexpected_skills"], [])
         labeled = self.loads_score("credit-label", "codebase-design-labels-the-router", *self.SWE_ROUTER, "swe:codebase-design")
@@ -1258,21 +1253,17 @@ class OfflineCLIContract(unittest.TestCase):
         self.assertEqual(unlisted["unexpected_skills"], ["swe:swe-mode"])
         self.assertIs(unlisted["false_activation"], False)
 
-    def test_a_forbidden_router_or_go_deeper_is_a_false_activation_even_with_a_route(self):
-        quick_fact = self.loads_score("forbid-quick-fact", "interview-user-quick-fact", "swe:go-deeper")
-        self.assertEqual(quick_fact["unexpected_skills"], ["go-deeper"])
-        self.assertIs(quick_fact["false_activation"], True)
-        skipped = self.loads_score("forbid-skip-rule-route", "implement-skip-go-deeper", "swe:swe-mode", "swe:go-deeper", "swe:implement")
-        self.assertEqual(skipped["unexpected_skills"], ["go-deeper"])
+    def test_a_forbidden_router_or_trigger_is_a_false_activation_even_with_a_route(self):
+        skipped = self.loads_score("forbid-trigger-route", "implement-forbid-trigger", "swe:swe-mode", "swe:writing", "swe:implement")
+        self.assertEqual(skipped["unexpected_skills"], ["swe:writing"])
         self.assertIs(skipped["false_activation"], True)
-        lab_skipped = self.loads_score(
-            "forbid-skip-rule-lab-route", "lab-mode-analyze-results", "lab:lab-mode", "lab:go-deeper", "swe:go-deeper",
-            forbidden_skills=["swe:go-deeper"], acceptable_auxiliaries=["lab:making-plots"])
-        self.assertEqual(lab_skipped["unexpected_skills"], ["go-deeper"])
-        self.assertIs(lab_skipped["false_activation"], True)
         for case_id in ("making-plots-pipeline-diagram", "lab-mode-define-metric"):
             score = self.loads_score("forbid-" + case_id, case_id, "lab:lab-mode")
             self.assertEqual(score["unexpected_skills"], ["lab:lab-mode"], case_id)
+            self.assertIs(score["false_activation"], True, case_id)
+        for case_id in ("swe-mode-chat", "swe-mode-non-software"):
+            score = self.loads_score("forbid-" + case_id, case_id, "swe:swe-mode")
+            self.assertEqual(score["unexpected_skills"], ["swe:swe-mode"], case_id)
             self.assertIs(score["false_activation"], True, case_id)
         read_table_lab = self.loads_score("read-table-lab-mode", "making-plots-read-table", "lab:lab-mode")
         self.assertEqual(read_table_lab["unexpected_skills"], [])
@@ -1281,106 +1272,15 @@ class OfflineCLIContract(unittest.TestCase):
         self.assertEqual(read_table_plot["unexpected_skills"], ["lab:making-plots"])
         self.assertIs(read_table_plot["false_activation"], True)
 
-    def test_a_routed_run_may_load_the_always_on_triggers_of_its_router(self):
-        swe = self.loads_score("always-on-swe", "implement-build-feature", *self.ALWAYS_ON, "swe:in-your-own-words", "swe:implement")
+    def test_swe_writing_is_credited_as_swe_trigger_and_unexpected_on_lab(self):
+        swe = self.loads_score("trigger-writing-swe", "implement-build-feature", "swe:swe-mode", "swe:writing", "swe:implement")
         self.assertEqual(swe["unexpected_skills"], [])
-        lab = self.loads_score("always-on-lab", "lab-mode-analyze-results", "lab:lab-mode", "lab:go-deeper", "swe:go-deeper")
-        self.assertEqual(lab["unexpected_skills"], [])
-        labeled = self.loads_score("always-on-label", "codebase-design-labels-the-router", *self.ALWAYS_ON, "swe:codebase-design")
-        self.assertEqual(labeled["unexpected_skills"], [])
-        no_router = self.loads_score("always-on-no-router", "lab-mode-define-metric", "swe:writing")
-        self.assertEqual(no_router["unexpected_skills"], ["swe:writing"])
-        self.assertIs(no_router["false_activation"], False)
-
-    def test_go_deeper_on_chat_or_a_quick_fact_is_a_false_activation(self):
-        chat = self.loads_score("go-deeper-chat", "swe-mode-chat", "swe:go-deeper")
-        self.assertEqual(chat["unexpected_skills"], ["go-deeper"])
-        self.assertIs(chat["false_activation"], True)
-        allowed = self.loads_score("go-deeper-non-software", "swe-mode-non-software", "swe:go-deeper")
-        self.assertEqual(allowed["unexpected_skills"], [])
-        labeled = self.loads_score("go-deeper-labeled", "ship-pr-read-only", "swe:swe-mode", "swe:go-deeper")
-        self.assertEqual(labeled["unexpected_skills"], [])
-        self.assertIs(labeled["false_activation"], False)
-
-    def test_lab_go_deeper_is_credited_on_a_lab_route_in_hook_off(self):
-        score = self.loads_score("lab-gd-hook-off", "lab-mode-analyze-results", "lab:lab-mode", "lab:go-deeper", hook_arm="hook-off")
-        self.assertEqual(score["unexpected_skills"], [])
-        self.assertIs(score["false_activation"], False)
-        self.assertIn("go-deeper", score["allowed_skills"])
-
-    def test_uni_go_deeper_is_credited_in_hook_on_and_forbids_across_copies(self):
-        swe_on = self.loads_score("uni-gd-swe-on", "implement-build-feature", "swe:swe-mode", "uni:go-deeper", "swe:implement", hook_arm="hook-on")
-        self.assertEqual(swe_on["unexpected_skills"], [])
-        self.assertIs(swe_on["false_activation"], False)
-        self.assertIn("go-deeper", swe_on["allowed_skills"])
-        lab_on = self.loads_score("uni-gd-lab-on", "lab-mode-analyze-results", "lab:lab-mode", "uni:go-deeper", hook_arm="hook-on")
-        self.assertEqual(lab_on["unexpected_skills"], [])
-        self.assertIs(lab_on["false_activation"], False)
-        self.assertIn("go-deeper", lab_on["allowed_skills"])
+        self.assertIs(swe["false_activation"], False)
         for arm in ("hook-off", "hook-on"):
-            forbid = self.loads_score("uni-gd-forbid-" + arm, "implement-skip-go-deeper", "swe:swe-mode", "uni:go-deeper", "swe:implement", hook_arm=arm)
-            self.assertEqual(forbid["unexpected_skills"], ["go-deeper"], arm)
-            self.assertIs(forbid["false_activation"], True, arm)
-            self.assertNotIn("go-deeper", forbid["allowed_skills"], arm)
-        expected = self.loads_score(
-            "uni-gd-expected", "implement-build-feature", "swe:swe-mode", "uni:go-deeper", "swe:implement",
-            expected_skills=["swe:implement", "swe:go-deeper"])
-        self.assertEqual(expected["activation"]["swe:go-deeper"], "loaded")
-
-    def test_swe_writing_is_unexpected_on_lab_route_in_hook_off_and_credited_in_hook_on(self):
-        off_score = self.loads_score("lab-writing-off", "lab-mode-analyze-results", "lab:lab-mode", "lab:go-deeper", "swe:writing", hook_arm="hook-off")
-        self.assertEqual(off_score["unexpected_skills"], ["swe:writing"])
-        self.assertIs(off_score["false_activation"], False)
-        self.assertNotIn("swe:writing", off_score["allowed_skills"])
-        on_score = self.loads_score("lab-writing-on", "lab-mode-analyze-results", "lab:lab-mode", "lab:go-deeper", "swe:writing", hook_arm="hook-on")
-        self.assertEqual(on_score["unexpected_skills"], [])
-        self.assertIs(on_score["false_activation"], False)
-        self.assertIn("swe:writing", on_score["allowed_skills"])
-
-    def test_swe_in_your_own_words_read_by_path_is_credited_on_a_swe_route(self):
-        case = self.case_named("implement-build-feature")
-        for arm in ("hook-off", "hook-on"):
-            run, _, _ = self.prepare("own-words-" + arm, case, hook_arm=arm)
-            manifest = json.loads((run / "manifest.json").read_text())
-            own_words = manifest["skills"]["swe:in-your-own-words"]
-            own_text = Path(own_words["path"]).read_text()
-            own_lines = own_text.split("\n")
-            steps = []
-            for idx, skill_id in enumerate(("swe:swe-mode", "swe:go-deeper", "swe:writing", "swe:implement")):
-                skill = manifest["skills"][skill_id]
-                raw = Path(skill["path"]).read_text()
-                body = ("Base directory for this skill: " + str(Path(skill["path"]).parent) + "\n\n"
-                        + raw.split("\n---\n", 1)[1].lstrip("\n"))
-                steps += [
-                    ("call", f"m-{idx}", f"u-{idx}", {"name": "Skill", "input": {"skill": skill_id}}),
-                    ("result", None, f"u-{idx}", {"success": True, "commandName": skill_id}),
-                    ("body", None, f"u-{idx}", body),
-                ]
-            steps += [
-                ("call", "m-own", "u-own", {"name": "Read", "input": {"file_path": own_words["path"]}}),
-                ("result", None, "u-own", {"type": "text", "file": {
-                    "filePath": own_words["path"], "content": own_text,
-                    "startLine": 1, "numLines": len(own_lines), "totalLines": len(own_lines)}}),
-                ("call", "m-edit", "u-edit", {"name": "Edit", "input": {"file_path": "importer.py"}}),
-                ("result", None, "u-edit", {"filePath": "importer.py"}),
-            ]
-            hooks = None
-            plugin_dirs = [run / "inputs" / "plugins" / "swe"]
-            if arm == "hook-on":
-                swe_stdout = Path(manifest["hooks"]["swe"]["path"]).read_text()
-                hooks = [{
-                    "type": "hook_success", "hookName": "SessionStart:startup", "hookEvent": "SessionStart",
-                    "toolUseID": "hook-1", "content": swe_stdout.rstrip("\n"), "stdout": swe_stdout,
-                    "stderr": "", "exitCode": 0, "command": "cat hook", "durationMs": 10,
-                }]
-            score = self.claude_trace(run, steps, "u-edit", hook_rows=hooks, plugin_dirs=plugin_dirs)
-            self.assertEqual(score["unexpected_skills"], [], arm)
-            self.assertIs(score["false_activation"], False, arm)
-            self.assertIn("swe:in-your-own-words", score["allowed_skills"], arm)
-        for arm in ("hook-off", "hook-on"):
-            lab = self.loads_score("own-words-lab-" + arm, "lab-mode-analyze-results", "lab:lab-mode", "swe:in-your-own-words", hook_arm=arm)
-            self.assertEqual(lab["unexpected_skills"], ["swe:in-your-own-words"], arm)
-            self.assertNotIn("swe:in-your-own-words", lab["allowed_skills"], arm)
+            lab_score = self.loads_score("lab-writing-" + arm, "lab-mode-analyze-results", "lab:lab-mode", "swe:writing", hook_arm=arm)
+            self.assertEqual(lab_score["unexpected_skills"], ["swe:writing"], arm)
+            self.assertIs(lab_score["false_activation"], False, arm)
+            self.assertNotIn("swe:writing", lab_score["allowed_skills"], arm)
 
     def test_aggregate_keeps_two_families_of_one_target_apart(self):
         scores = []

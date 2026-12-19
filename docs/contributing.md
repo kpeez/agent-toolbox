@@ -7,7 +7,7 @@ This page is for people who change this repository. Agent rules live in
 
 | Path | Holds |
 | --- | --- |
-| `plugins/swe/` | swe skills, the `comment-sicko` agent, the router and its playbooks, hooks, scripts, and the swe guide in `docs/` |
+| `plugins/swe/` | swe skills, the router and its playbooks, hooks, scripts, and the swe guide in `docs/` |
 | `plugins/lab/` | lab skills and their scripts and references |
 | `plugins/uni/` | tutoring skills, the teaching workspace, templates, and evaluations |
 | `claude-mods/<mod>/` | Claude Code mods, one plugin per mod |
@@ -44,7 +44,7 @@ A mod has the Claude manifest only.
 Antigravity CLI (agy) reads plugin hooks from `hooks.json` at the plugin root
 and skips `hooks/hooks.json`. `plugins/swe` and `plugins/rex-agents` ship a root
 `hooks.json` for native Antigravity hooks. Plugins with `rules/AGENTS.md`
-(`swe`, `lab`, and `uni`) load startup guidance through `rules/AGENTS.md` and
+(`swe` and `lab`) load startup guidance through `rules/AGENTS.md` and
 omit `SessionStart` from root `hooks.json` so agy does not inject the rule
 twice. `rules/AGENTS.md` is a copy of `hooks/session-start.md`, not a symlink,
 because the skill-eval harness rejects symlinks. Edit both files together: the

@@ -113,7 +113,7 @@ reference before step 1.
    report it. Run `wt remove --foreground --force -D external-agents/<stamp>`
    to discard the throwaway worktree, branch, and any file changes the workers
    made.
-8. `8-report`: Give one report per [swarm](../swarm/SKILL.md#phase-d-report)
+8. `8-report`: Give one report per [swarm](../swarm/SKILL.md#procedure)
    with the verified results, the CLI and model of each worker, and the gaps.
    Then delete each OpenCode worker session as the reference says.
 

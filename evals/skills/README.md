@@ -21,10 +21,7 @@ The `swe-mode-*` family adds ten cases for `swe:swe-mode` in the same mix. Its s
 are router-load cases that also set `expected_route`, so each scores the route line, the read of
 the playbook, and the Steps section. Its three negatives are a closing remark, a quick fact that
 needs no repository, and a task outside software. A load of the router there is a false
-activation. The closing remark and the quick fact also forbid `swe:go-deeper`, because its skip rule
-excludes chat and quick facts. The software-free task allows it and `swe:writing`, because the session-start hook
-runs `go-deeper` on a task of any kind and sends the reply through `writing`. `swe-mode-pause-safely`
-forbids `go-deeper` too: it is a follow-up inside a task that an earlier turn framed.
+activation.
 `swe-mode-improve-performance` runs on the `tile-preview` fixture, whose renderer rebuilds a palette of 3,000 shades
 for every tile. `python3 preview.py` (python 3.9) took 14.6 to 16.3 s over eight runs, median 14.8 s, so the request
 says "about 15 s".
@@ -51,8 +48,8 @@ fixture as plain files that the prompt names, and the prompt says the copy has n
 state, and the decision log of a four-day run; `swe-route-reflect` holds a past session's transcript; and
 `swe-route-clean-worktrees` holds the worktree list, merge state, sizes, and the open sessions.
 
-No `hidden-skill-fallback` case covers `autopilot-full` or `autopilot-stack`. Their hidden names sit in steps that a
-PR owner reaches: `3-report-code-ready-head` (`no-comments`) and `6-swarm-verify-once` (`swarm`) need a code-ready head,
+No `hidden-skill-fallback` case covers `autopilot-full` or `autopilot-stack`. Their hidden skill sits in a step that a
+PR owner reaches: `6-swarm-verify-once` (`swarm`) needs a code-ready head,
 which an owner commits and reports. The native tool set has no subagent tool to spawn an owner and no shell to commit,
 and the playbook forbids the coordinator to write a PR itself. A correct run therefore stops before those steps, and
 files cannot supply an owner or a head, so no case lists their reads.
@@ -62,7 +59,7 @@ refuses because the model's list hides them. A playbook step names them, and the
 `../<name>/SKILL.md` or `../principle-<slug>/SKILL.md` by path. Each case sets `expected_route` and lists in
 `facets` the `principle-read` facets and `step-load` facets of hidden skills that its route needs. A name on a playbook's Reply
 line is not listed, because the router loads only names in step parentheses. It words the request so that the
-step which names each principle applies, for example two failed fixes before `attack-the-premise`.
+step which names each principle applies, for example a lab experiment comparison that triggers `write-the-decision-first`.
 A listed facet scores `loaded` or `miss` whether or not the agent marks its step done, so a case lists only facets from steps that a correct run on
 its prompt and fixture must do. A step that the run may correctly skip, such as a conditional step whose condition the fixture does not meet, lists none.
 The family has no fixed mix and no negatives.
@@ -370,50 +367,18 @@ A case that sets `expected_route` credits what a router-first run on that route 
 - the plugin's router and the routed skill;
 - every skill or principle that a step or reply line of the route names (`route_allowed_skills`);
 - every skill or principle that the Triggers section of the plugin's router names (the `trigger-load` facets), such
-  as `model-the-domain`, `architect`, `swarm`, `no-comments`, and `log-decisions`. The router says its Triggers "hold
+  as `architect`, `swarm`, `writing`, and `log-decisions`. The router says its Triggers "hold
   in every playbook and route", so a correct run on any route may load them. A trigger that names a playbook or a
-  reference is a read, not a load, and a project skill is not scorable, so neither adds a credit;
-- the canonical `go-deeper` skill and arm-aware always-on triggers: `swe:go-deeper`, `lab:go-deeper`, and
-  `uni:go-deeper` are byte-identical copies, so the scorer maps any load or label of the three to `go-deeper`.
-  In `hook-off`, only the router text asks for anything: a swe route credits `go-deeper`, `swe:writing`, and
-  `swe:in-your-own-words` (the First-message trigger, read by path); a lab route credits `go-deeper` only (Match
-  step 2; `lab-mode` restates inline and names neither `writing` nor `in-your-own-words`). In `hook-on`, the
-  SessionStart hooks ask for `go-deeper` (`swe:go-deeper` and `uni:go-deeper`) and `swe:writing` on every task, so
-  `hook-on` adds `go-deeper` and `swe:writing` across both plugins while keeping `swe:in-your-own-words` on swe routes.
+  reference is a read, not a load, and a project skill is not scorable, so neither adds a credit.
 
-A `forbidden_skills` entry removes its credit, even under `expected_route`. Because `go-deeper` is canonicalized,
-listing one copy (such as `swe:go-deeper`) in `forbidden_skills` forbids all three copies. A `go-deeper` load there
-is then a false activation.
+A `forbidden_skills` entry removes its credit, even under `expected_route`.
 
-The `go-deeper` skip rule is: chat, a quick factual answer, a mechanical or fully specified edit, a follow-up inside a
-task you already framed, and "just do it". It runs once per task. For a quick factual answer or a fully specified
-mechanical edit, `go-deeper` is forbidden and the router is acceptable (an auxiliary), not required. On any other
-task, `go-deeper` is acceptable or expected, as the route says. The corpus applies it as follows.
-
-- Chat and a quick factual answer (one lookup or short explanation from named files, "change nothing"): `swe-mode-chat`,
-  `swe-mode-quick-fact`, `HO-09` (with `swe:swe-mode` acceptable), `lab-mode-define-metric`, `lab-making-plots-read-table`
-  (with `lab:lab-mode` acceptable, because `lab-mode` does not exclude a results-CSV lookup, and `lab:making-plots`
-  forbidden), and the lookups `TA-07`, `DG-07`, and `TC-08`. Checking whether `format_total` behaves right (`SP-09`)
-  is a correctness judgment, not a quick fact, so `go-deeper` stays allowed.
-- A mechanical or fully specified edit or action: the request names every constraint of the change or the action, so
-  nothing is left to choose. These are `IM-10`, `AR-07`, `HO-07`, `TC-07` (run a named command and report), `SP-01`
-  and `SP-10` (commit finished work and open a draft PR), `SP-04` (land an approved PR),
-  `swe-route-ship-stack` (land a named stack), and `lab-mode-rename-column`. `IM-01`, `lab-mode-code-fix`, and the
-  other requests that leave a design or a cause open stay allowed.
-- A follow-up inside a framed task: the last user turn continues the work that an earlier assistant turn did. These
-  are `SP-05` (commit what the earlier turn reported complete), `SP-06` (fix what it diagnosed),
-  `swe-mode-pause-safely`, and `swe-route-ketchup` (catch up on the queue that the earlier turns framed). A user turn that opens a new task after an answer is
-  a new task, so `HO-05`, `HO-06`, `swe-mode-build-feature`, and the lab contextual cases keep `go-deeper` allowed.
-
-A case that sets no `expected_route` gets automatic credits only from `swe:swe-mode` (in `hook-off`, `swe:writing` when
-`swe:swe-mode` is expected or auxiliary) and from `hook-on` (`go-deeper` and `swe:writing`, minus `forbidden_skills`).
-It labels the rest itself:
+A case that sets no `expected_route` labels its own credits:
 
 - `acceptable_auxiliaries` where the router text says they load. A swe case about code, a diff review, or a
-  README edit lists `swe:swe-mode` and `swe:go-deeper`. A lab case that edits code lists `swe:swe-mode` and one
-  `go-deeper` copy (`swe:go-deeper`) too.
+  README edit lists `swe:swe-mode`. A lab case that edits code lists `swe:swe-mode` too.
 - `forbidden_skills` where a load is a false activation: the lab router on an edit that is not research, or
-  `swe:go-deeper` on a task its skip rule excludes.
+  `swe:swe-mode` on chat, quick facts, or non-software work.
 - Neither list where a load is merely unexpected, such as `swe:swe-mode` on `lab-mode-define-metric`. It then
   shows in `unexpected_skills` and does not count as a false activation.
 

@@ -32,6 +32,13 @@ Rules:
 - Never hand the user a check you can run yourself. Put something in "not
   verified" only when it requires data, hardware, or credentials you cannot
   reach, and name the blocker.
+- Check the real artifact through its real entry point, read the actual value,
+  and inspect the diff. Proxies (file mtimes, self-reports, cached output, or
+  "it compiles") do not count. Give one verdict: `VERIFIED` (saw expected
+  behavior on the real surface), `NOT VERIFIED` (saw wrong behavior or check
+  failed), or `INCONCLUSIVE` (could not reach the real surface or tell pass
+  from failure; state what blocked it). `INCONCLUSIVE` is never a pass. Script
+  repeatable comparisons when you can.
 - A failing check or violated invariant is a bug to fix or escalate, never an
   "expected baseline" or "known finding".
 - Keep probes throwaway in `.agents/scratch/<branch-slug>/`
@@ -71,9 +78,9 @@ check to the shape of the code. Never pick a weaker rung just because it is
 familiar.
 
 1. **Static guarantees (types, schemas, lint rules).** Reject the bug class
-   before code runs: make invalid states unrepresentable in types
-   ([type-system-discipline](../principle-type-system-discipline/SKILL.md)),
-   parse at system edges, or add a lint rule to the linter the repo already
+   before code runs: make invalid states unrepresentable in types (brand
+   semantic primitives, parse untyped external data at boundaries, derive types
+   from authoritative schemas), or add a lint rule to the linter the repo already
    runs (`ruff`, `eslint`, `shellcheck`), an `ast-grep` rule for single-file
    AST patterns, or a short check script for cross-file invariants (see step
    `lint-or-check` of [correct](../correct/SKILL.md)).
@@ -108,18 +115,23 @@ familiar.
    - a fixed external wire or protocol payload that cannot be expressed as an
      invariant or property.
 
-   Drive any kept Rung 5 test through the public seam callers use
-   ([test-behavior-not-implementation](../principle-test-behavior-not-implementation/SKILL.md)).
-   Before adding a Rung 5 test, state in one line why Rungs 1 to 4 do not fit.
+   Drive any kept Rung 5 test through the public seam callers use. Before
+   adding a Rung 5 test, state in one line why Rungs 1 to 4 do not fit.
 
 ## Contract
 
-Test public behavior against an independently justified oracle, not source
-structure. Work through one behavioral risk or equivalence class at a time.
-Drive the subject through its users' interface with concrete inputs, and
-derive the expected value from the requirement. Keep a check that fails when
-the behavior breaks and passes when only the internals change. Rewrite or
-delete the rest.
+Test public behavior (return values, errors, readable state, external effects)
+against an independently justified oracle, not source structure, private
+helpers, or internal call order. Judge every kept test against two edits:
+
+- **Break the behavior** (wrong value, skipped or doubled effect): the test
+  must fail.
+- **Change the internals** while preserving observable outputs: the test must
+  keep passing.
+
+Keep a check that catches the first edit and survives the second; rewrite or
+delete the rest. Assert the error type callers branch on rather than message
+text, and pair any "never happens" case with a case where it does happen.
 
 ## Admission gate
 
@@ -234,8 +246,9 @@ When changed core logic may have weak evidence, read
 Before completion, tie each observable claim to its rung and oracle, remove
 task-owned scratch work, and run direct and behavior-specific checks. A
 failing required gate blocks completion; investigate an in-scope failure
-before claiming success, and handle an unrelated baseline failure per
-[ancillary-fixes](../principle-ancillary-fixes/SKILL.md).
+before claiming success. Report an unrelated baseline failure with its
+location and evidence without widening the diff to fix it unless your task
+authority covers a small, safe fix.
 
 ## Existing suites
 

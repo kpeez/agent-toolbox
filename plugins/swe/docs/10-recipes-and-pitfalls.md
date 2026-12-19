@@ -5,18 +5,10 @@ This page gives prompts you can copy, then the mistakes most people make once. S
 ## Understand an unfamiliar subsystem
 
 ```text
-/swe:how how does session initialization work? then /swe:why to find out why it broke last week.
+/swe:swe-mode explain how session initialization works, then /swe:why to find out why it broke last week. don't change any code yet.
 ```
 
 Mechanics first, history second.
-
-## Restate a noisy report before you touch code
-
-```text
-/swe:in-your-own-words read this thread and restate the underlying issue. don't change any code yet.
-```
-
-A misreading shows up in the restatement, where it costs one message to correct. Keep your own theory to yourself until the agent has stated its own.
 
 ## Prototype before you pick
 
@@ -106,15 +98,7 @@ apply prove it works. show me the real output, not the build log.
 new task. the export bug is done. now look at the import timeout.
 ```
 
-"new task" makes the router match again instead of continuing the earlier playbook. You rarely need more words. You need the right name, and [the principles page](08-principles.md) is the vocabulary.
-
-## Get the reply in plain words
-
-```text
-/swe:wait-what
-```
-
-That is the whole prompt. [wait-what](../skills/wait-what/SKILL.md) restates the last message in simpler words, with a little context and the project's own terms.
+"new task" makes the router match again instead of continuing the earlier playbook.
 
 ## Avoid these pitfalls
 

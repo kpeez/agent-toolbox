@@ -9,8 +9,8 @@ argument-hint: "[app, module, or invariant]"
 A verification skill is a project-local skill in `.agents/skills/verify-<target>/`
 that gives cold agents a repeatable way to prove behavior against the real
 codebase. Its evidence supports a VERIFIED, NOT VERIFIED, or INCONCLUSIVE
-verdict, as [principle-prove-it-works](../principle-prove-it-works/SKILL.md)
-defines. Write it for an agent who reads it cold, mid-task, with no prior
+verdict, as [verifying-work](../verifying-work/SKILL.md) defines. Write it for
+an agent who reads it cold, mid-task, with no prior
 knowledge of the repository.
 
 ## Project skill layout (teammate-safe)

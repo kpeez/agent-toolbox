@@ -116,4 +116,4 @@ Reviews and searches use the host's own subagents, with the rules in the [review
 | Decision logs | `.agents/scratch/<branch-slug>/decisions.jsonl`, one per branch. The handoff posts the key rows to the tracker issue and deletes the file. |
 | Handoffs | The work's tracker issue. With no tracker, one pull request comment. |
 
-Next: [Steer with principle names](08-principles.md).
+Next: [Make it yours](09-make-it-yours.md).

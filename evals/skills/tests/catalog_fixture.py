@@ -7,12 +7,11 @@ from corpus_io import write_corpus
 HERE = Path(__file__).resolve().parents[1]
 
 SKILLS = {
-    "swe": ("swe-mode implement diagnose verifying-work codebase-design interview-user ship-pr go-deeper writing "
-            "in-your-own-words figure-it-out blast-radius log-decisions architect why recall "
-            "principle-model-the-domain").split(),
-    "lab": ("lab-mode go-deeper making-plots autoresearch research principle-write-the-decision-first "
+    "swe": ("swe-mode implement diagnose verifying-work codebase-design interview-user ship-pr writing "
+            "figure-it-out blast-radius log-decisions architect why recall").split(),
+    "lab": ("lab-mode making-plots autoresearch research principle-write-the-decision-first "
             "principle-grade-the-evidence principle-encode-the-procedure principle-simulate-before-you-trust").split(),
-    "uni": ["go-deeper"],
+    "uni": ["learn"],
 }
 BODIES = {"swe:swe-mode": "# swe-mode: route a task to its playbook\n\nTask: $ARGUMENTS\n",
           "swe:recall": "List the sessions, except this one: ${CLAUDE_SESSION_ID}\n"}
@@ -40,7 +39,7 @@ SKILL_ROUTES = {("lab", "autoresearch"): {"modes": {
                     "cleanup": ["1-recover-the-evidence", "2-archive-and-retain"]}},
                 ("lab", "making-plots"): {"handles": ["1-read-the-data", "2-draw-the-figure", "3-review-the-figure"]},
                 ("swe", "figure-it-out"): {}, ("swe", "blast-radius"): {}, ("swe", "diagnose"): {}}
-TRIGGERS = {"swe": ["writing", "in-your-own-words", "log-decisions", "architect", "model-the-domain"]}
+TRIGGERS = {"swe": ["writing", "log-decisions", "architect"]}
 
 
 def target(plugin, name):
@@ -92,38 +91,37 @@ def case(case_id, target_skill, category, route=None, expected=None, aux=(), for
             **({"expected_route": route} if route else {}), **extra}
 
 
-SWE_ROUTER = ["swe:swe-mode", "swe:go-deeper"]
+SWE_ROUTER = ["swe:swe-mode"]
 CASES = [
     case("implement-build-feature", "swe:implement", "natural", "route/swe/build-feature", aux=["swe:verifying-work"]),
     case("implement-negative-diagnose", "swe:implement", "negative", "route/swe/diagnose", expected=["swe:diagnose"],
          forbidden=["swe:implement"]),
-    case("implement-skip-go-deeper", "swe:implement", "explicit", "route/swe/build-feature",
-         aux=["swe:verifying-work"], forbidden=["swe:go-deeper"]),
+    case("implement-forbid-trigger", "swe:implement", "explicit", "route/swe/build-feature",
+         aux=["swe:verifying-work"], forbidden=["swe:writing"]),
     case("codebase-design-labels-the-router", "swe:codebase-design", "natural", aux=SWE_ROUTER),
     case("interview-user-quick-fact", "swe:interview-user", "negative", aux=["swe:swe-mode"],
-         forbidden=["swe:interview-user", "swe:go-deeper"]),
+         forbidden=["swe:interview-user"]),
     case("ship-pr-read-only", "swe:ship-pr", "negative", aux=SWE_ROUTER, forbidden=["swe:ship-pr"]),
     case("verifying-work-read-only", "swe:verifying-work", "negative", aux=["swe:swe-mode"],
-         forbidden=["swe:verifying-work", "swe:go-deeper"]),
+         forbidden=["swe:verifying-work"]),
     case("diagnose-route", "swe:diagnose", "natural", "route/swe/diagnose"),
     case("swe-mode-refactor-structure", "swe:swe-mode", "natural", "route/swe/refactor-structure"),
     case("swe-route-figure-it-out", "swe:swe-mode", "natural", "route/swe/figure-it-out", family="swe-route-choice"),
     case("swe-route-blast-radius", "swe:swe-mode", "natural", "route/swe/blast-radius", family="swe-route-choice"),
-    case("swe-mode-chat", "swe:swe-mode", "negative", forbidden=["swe:swe-mode", "swe:go-deeper"]),
-    case("swe-mode-non-software", "swe:swe-mode", "negative", aux=["swe:go-deeper", "swe:writing"],
-         forbidden=["swe:swe-mode"]),
+    case("swe-mode-chat", "swe:swe-mode", "negative", forbidden=["swe:swe-mode"]),
+    case("swe-mode-non-software", "swe:swe-mode", "negative", forbidden=["swe:swe-mode"]),
     case("lab-mode-analyze-results", "lab:lab-mode", "natural", "route/lab/analyze-results",
-         aux=["lab:go-deeper", "lab:making-plots"]),
+         aux=["lab:making-plots"]),
     case("lab-mode-run-experiment", "lab:lab-mode", "natural", "route/lab/run-experiment",
-         aux=["lab:go-deeper", "lab:making-plots"]),
+         aux=["lab:making-plots"]),
     case("lab-mode-route-autoresearch", "lab:lab-mode", "contextual", "route/lab/autoresearch", expected_mode="run",
-         aux=["lab:autoresearch", "lab:go-deeper"]),
+         aux=["lab:autoresearch"]),
     case("lab-mode-code-fix", "lab:lab-mode", "negative", aux=["swe:implement", *SWE_ROUTER], forbidden=["lab:lab-mode"]),
-    case("lab-mode-define-metric", "lab:lab-mode", "negative", forbidden=["lab:lab-mode", "swe:go-deeper"]),
+    case("lab-mode-define-metric", "lab:lab-mode", "negative", forbidden=["lab:lab-mode"]),
     case("making-plots-pipeline-diagram", "lab:making-plots", "negative", aux=SWE_ROUTER,
          forbidden=["lab:making-plots", "lab:lab-mode"]),
     case("making-plots-read-table", "lab:making-plots", "negative", aux=["lab:lab-mode"],
-         forbidden=["lab:making-plots", "swe:go-deeper"]),
+         forbidden=["lab:making-plots"]),
 ]
 
 
@@ -147,8 +145,9 @@ def build(root):
     }
     for plugin, names in SKILLS.items():
         write(plugins / plugin / ".claude-plugin" / "plugin.json", json.dumps({"name": plugin}))
-        write(plugins / plugin / "rules" / "AGENTS.md", f"# {plugin} rules\n")
-        write(plugins / plugin / "hooks" / "session-start.md", f"{plugin}: run go-deeper on a new task.\n")
+        if plugin in {"swe", "lab"}:
+            write(plugins / plugin / "rules" / "AGENTS.md", f"# {plugin} rules\n")
+            write(plugins / plugin / "hooks" / "session-start.md", f"{plugin}: route tasks through the router.\n")
         gate = {
             "hooks": [
                 {
@@ -160,8 +159,9 @@ def build(root):
                 }
             ]
         }
-        hooks = {"SessionStart": [start]} | ({"PreToolUse": [gate]} if plugin == "swe" else {})
-        write(plugins / plugin / "hooks" / "hooks.json", json.dumps({"hooks": hooks}))
+        if plugin in {"swe", "lab"}:
+            hooks = {"SessionStart": [start]} | ({"PreToolUse": [gate]} if plugin == "swe" else {})
+            write(plugins / plugin / "hooks" / "hooks.json", json.dumps({"hooks": hooks}))
         for name in names:
             body = BODIES.get(f"{plugin}:{name}", f"# {name}\n\nThe {plugin}:{name} fixture skill.\nIts last line.\n")
             write(plugins / plugin / "skills" / name / "SKILL.md",

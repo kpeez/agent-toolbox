@@ -1,6 +1,6 @@
 ---
 name: swe-mode
-description: "Route a software task to its playbook and track every step. Use for /swe:swe-mode, or when the user asks which swe workflow fits a task."
+description: "Route a software task to its playbook and track every step. Use for multi-step, cross-file, bug-diagnosis, PR/stack, or ambiguous software tasks, or when the user asks which swe workflow fits a task."
 argument-hint: "<task>"
 ---
 
@@ -11,23 +11,21 @@ Task: $ARGUMENTS
 When the task line is empty or still holds an unreplaced placeholder, the task
 is the user's current request.
 
-Relative paths in this file resolve against this skill's base directory: the
-"Base directory for this skill" line at the top of this body or, when that
-line is absent, the directory that holds this `SKILL.md`. The Read tool does
-not resolve them for you: build the absolute path from that directory, then
-read it. Put this file's absolute path in every delegate's brief.
+Relative paths in this file resolve against `<skill-dir>`, the directory that
+holds this `SKILL.md` (also given by `Base directory for this skill` or
+`skill_dir` when the host supplies it). Build the absolute path from
+`<skill-dir>` before reading a file. Put this file's absolute path in every
+delegate's brief.
 
 ## Match
 
 1. Match again each time this skill is invoked and whenever the user says
    "new task". Do not continue an earlier playbook silently.
-2. Run `go-deeper` on a new task, unless it already ran for this task or
-   its skip rule applies. Match the rewritten task.
-3. Observe any fact you need to choose a playbook: read code or run a
+2. Observe any fact you need to choose a playbook: read code or run a
    command. Ask the user only for a choice that no observation can settle.
-4. When one skill owns the whole task, use its line in
+3. When one skill owns the whole task, use its line in
    [Single-skill routes](#single-skill-routes).
-5. A queue of PRs to build goes to `autopilot-full` when the PRs are
+4. A queue of PRs to build goes to `autopilot-full` when the PRs are
    independent and should merge, and to `autopilot-stack` when they depend
    on each other or the user lands them. A dependent stack goes to
    `autopilot-stack` also when the user asks for the merge. That request is
@@ -35,14 +33,14 @@ read it. Put this file's absolute path in every delegate's brief.
    after its handoff. This step holds also when the user is away.
    A request to plan the queue only is not a build. It goes to
    `plan-multi-phase`.
-6. Otherwise, pick the first playbook in [Playbooks](#playbooks) whose line
+5. Otherwise, pick the first playbook in [Playbooks](#playbooks) whose line
    fits the whole task. The list runs from narrow to broad. When that
    playbook is `fix-bug`, `build-feature`, or `refactor-structure` and the
    code change is large, cross-cutting, or a multi-day program, use
    `figure-it-out` instead. It writes a bespoke playbook in the same step
    format.
-7. Work that no playbook fits also goes to `figure-it-out`.
-8. Say `Playbook: <slug>. Reason: <one clause>.` or, for a route,
+6. Work that no playbook fits also goes to `figure-it-out`.
+7. Say `Playbook: <slug>. Reason: <one clause>.` or, for a route,
    `Route: <skill>. Reason: <one clause>.`
 
 ## Track
@@ -71,12 +69,10 @@ read it. Put this file's absolute path in every delegate's brief.
 
 Load a name this way:
 
-- A swe skill, such as `diagnose`: the Skill tool, as `swe:diagnose`. Some swe
-  skills are hidden from the model's skill list. When the Skill tool refuses
-  one, read `../<name>/SKILL.md` in full.
-- A principle slug, such as `fix-root-causes`: read
-  `../principle-fix-root-causes/SKILL.md` in full. Principles are not in the
-  model's skill list. [Principles](#principles) lists the slugs.
+- A swe skill, such as `diagnose`: load it with the host's skill loader (as
+  `swe:diagnose` when namespaced, else `diagnose`). When the skill is hidden
+  from the skill loader or the host has no skill tool, read
+  `../<name>/SKILL.md` in full relative to `<skill-dir>`.
 - `reviewer agent`: start a fresh native subagent with the
   [review brief](../../references/review-brief.md) and the step's criteria.
   When the step gives none, brief it as the independent reviewer line in
@@ -84,112 +80,26 @@ Load a name this way:
 - A playbook slug: read `playbooks/<slug>.md` as reference for that step. Its
   steps do not join the list, and the step text sets the scope.
 
-Where the host has no Skill tool, read the skill's `SKILL.md` instead.
-
 ## Triggers
 
 These hold in every playbook and route, in addition to the steps.
 
-- First message: restate the user's goal and the smallest change that meets
-  it (`in-your-own-words`), then proceed. Open each subagent brief and final
-  report with the goal. A PR body follows the
-  [PR body template](../ship-pr/references/pr-body.md) and never names the
-  requester or the chat.
 - Starting any subagent: the first line of its brief is
   `Read <path>/worker.md before anything else.`, with `<path>` the absolute
   path of this skill's folder.
 - A fork that a run can settle: prototype it with `build-prototype` instead of
   asking. A product or preference call no run can settle: `interview-user`.
-- Code: name the data shape first (`model-the-domain`). Across a function
-  boundary: `architect`. Fan-out: `swarm`, or `external-agents` when the user
-  asked for another agent CLI. Contested design: a `reviewer agent`.
-- Prose, the reply included: `writing`, in ASD-STE100 Simplified Technical
-  English. Before review: `no-comments`.
+- Design across a function boundary: `architect`. Fan-out: `swarm`, or
+  `external-agents` when the user asked for another agent CLI. Contested
+  design: a `reviewer agent`.
+- Authoring or editing a README, docs page, or design visual: `writing`.
 - A number you measured: `benchmark-checklist`.
-- PR status: the `babysit-pr` playbook. Landing a green stack: the
-  `ship-stack` playbook.
+- PR body: follow the [PR body template](../ship-pr/references/pr-body.md) and
+  never name the requester or the chat. PR status: `babysit-pr`. Landing a
+  green stack: `ship-stack`.
 - Review bot comments: judge each on its merits per
   [bot triage](../ship-pr/references/bot-triage.md).
 - Long or unattended work: `log-decisions`.
-
-## Principles
-
-Read the leaf skill in full for any principle you apply. Each entry says when
-it applies. The leaf is `../principle-<slug>/SKILL.md`.
-
-**Core**
-
-- `laziness-protocol`: refactoring, sizing a diff, or tempted to add
-  abstractions or layers. Bias to deletion and the smallest change.
-- `foundational-thinking`: before logic. Core types and data structures,
-  scaffold-before-feature order, and what concurrent actors share.
-- `redesign-from-first-principles`: a new requirement meets an existing
-  design. Redesign as if it had been there from day one.
-- `attack-the-premise`: two or more fixes that share one premise failed the
-  same check. Write the premise down and test it before the next fix.
-- `subtract-before-you-add`: sequencing an addition, refactor, or rewrite.
-  Remove dead weight first.
-- `minimize-reader-load`: code that is hard to trace. Count layers and hidden
-  state, and collapse layers that do not pay for themselves.
-- `outcome-oriented-execution`: planned rewrites and migrations. Converge on
-  the target; keep no throwaway compatibility states.
-- `experience-first`: product, UX, or scope tradeoffs. Choose the user's
-  experience over implementation convenience.
-- `exhaust-the-design-space`: a novel interaction or architecture with no
-  precedent. Build 2 or 3 competing sketches and compare.
-- `build-the-lever`: many similar edits, a migration, an analysis, or a check.
-  Build the script, codemod, or generator a reviewer can rerun.
-
-**Architecture**
-
-- `model-the-domain`: stateful logic, heavy branching, or one shape assumption
-  repeated across files. Encode the domain in a structure. In existing
-  code, find implicit state machines and make them explicit.
-- `boundary-discipline`: validation, error handling, or framework adapters.
-  Guard at the system edge and trust internal types.
-- `type-system-discipline`: types or signatures in a typed language. Make
-  illegal states unrepresentable and parse external data at the edge.
-- `make-operations-idempotent`: commands, jobs, retries, or resume paths.
-  Converge to the same end state after a crash at any point.
-- `migrate-callers-then-delete-legacy-apis`: a new internal API while old
-  callers exist. Migrate and delete in one change.
-- `separate-before-serializing-shared-state`: two actors could write the same
-  file, branch, key, or object. Remove the sharing before you add a lock.
-
-**Verification**
-
-- `prove-it-works`: before you say a change works. Verify on the real
-  artifact and give a VERIFIED, NOT VERIFIED, or INCONCLUSIVE verdict.
-- `fix-root-causes`: debugging. Trace each symptom to the first place the
-  system went wrong and fix it there. A guard is a fix only for a legitimate
-  state.
-- `sequence-verifiable-units`: multi-step work and how you stack commits and
-  PRs. Check each unit before the next.
-- `test-behavior-not-implementation`: writing, changing, or keeping a test.
-  Assert what users observe: fail when behavior breaks, pass when internals
-  change.
-- `explain-the-number`: before you measure, and before you trust, report, or act on a measured number.
-  Name what limits it, with run count and spread.
-
-**Delegation**
-
-- `guard-the-context-window`: large outputs, long files, or fan-out planning.
-  Send bulk to subagents and keep summaries in the main thread.
-- `never-block-on-the-human`: tempted to ask "should I do X?" on reversible
-  work. Do it, report it, and let the user correct it.
-
-**Meta**
-
-- `encode-lessons-in-structure`: you write the same instruction a second
-  time. Encode it as a lint, flag, check, or script instead.
-- `ancillary-fixes`: you find an issue outside the task. Decide to fix it now
-  or report it.
-
-Only these are principles; another skill, such as `verifying-work`, is not.
-
-Load a principle before you apply it. In the final reply, name each principle
-that changed a decision and the choice it changed. Cite only principles you
-loaded in this session.
 
 ## Autonomy
 
@@ -224,8 +134,8 @@ loaded in this session.
   reviewer gets the [review brief](../../references/review-brief.md).
 - In Hermes, call `delegate_task` with `tasks: [{goal, context, option}]`.
   The parent selects `option` from the configured `model_map`. Hermes ignores
-  plugin `agents/` and `rules/`. Pass the role or reference file's absolute path in
-  `context`, for example `Read /home/demo/.hermes/plugins/swe/agents/comment-sicko.md`.
+  plugin `agents/` and `rules/`. Pass any reference file's absolute path in
+  `context`, for example `Read /home/demo/.hermes/plugins/swe/references/review-brief.md`.
 - Match the model to the job: the strongest model for judgment, prose, and
   the hardest code; a faster one for routine and mechanical work.
 - Fresh subagents by default. A fix round, a retry, or a follow-up goes to a
@@ -233,13 +143,6 @@ loaded in this session.
   prior agent's report and branch. Resume an agent only when the work needs
   state that lives in it, such as uncommitted changes or a running process.
 - You own every subagent's work. Read the diff and write your own summary.
-
-## Writing the reply
-
-Write short declarative sentences with no long dash and no colon as a
-connector. Lead with what changes for the user. Give each claim its evidence
-or a label (measured, inferred, or guess). Never hand the user a check you
-could run.
 
 ## Playbooks
 
@@ -306,8 +209,10 @@ Long runs and sessions:
 ## Single-skill routes
 
 - Explain a failure, crash, hang, or leak; no fix requested: `diagnose`.
-- Choose how to verify a change, or design or judge a new test or a
-  disposable probe: `verifying-work`.
+- Verify a fact or caveat empirically before claiming it, choose the strongest
+  check (1 static/types/lint, 2 e2e, 3 stateful sim/BFS/model check, 4
+  property test, 5 example unit test last resort), or design or judge tests:
+  `verifying-work`.
 - Audit or prune an existing test suite: `test-audit`.
 - Explore competing designs before code: `architect`.
 - Propose deepening refactors; no implementation: `codebase-design`.
@@ -327,9 +232,13 @@ Long runs and sessions:
 
 ## Reply
 
-Give the playbook slug or route, then what the playbook's Reply line asks
-for or, for a route, the skill's own report. Then give the principle
-citations. End with the "Steps" section. Give each claim the confidence
-label its skill defines: VERIFIED, NOT VERIFIED, or INCONCLUSIVE for a
-change; a blast-radius rung for a safety fact; and reproduced, inferred from
-the evidence, or unresolved for a failure's cause.
+Lead with what changed for the user in concise plain sentences. Give the
+playbook slug or route, then what the playbook's Reply line asks for or, for a
+route, the skill's own report. Before you raise a caveat, call something
+missing or overlapping, or claim a job is still running, run the empirical
+check first (`verifying-work` Part 1). Never hand the user a check you could
+run. Cite the rung (`1` to `5`) for permanent regression checks, and label each
+claim: `VERIFIED`, `NOT VERIFIED`, or `INCONCLUSIVE` for a change (proxied or
+unreached checks are `INCONCLUSIVE`, never a pass); a `blast-radius` rung for
+a safety fact; and `reproduced`, `inferred from the evidence`, or `unresolved`
+for a failure's cause. End with the "Steps" section.

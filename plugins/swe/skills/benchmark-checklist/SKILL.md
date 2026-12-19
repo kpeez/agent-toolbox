@@ -11,9 +11,19 @@ Use this when you produce a performance number: a PR's before and after, a
 regression claim, a hillclimb harness, or a library or config choice. Answer
 each question with evidence from a run, not a guess about the code.
 
-This checklist vets the measurement. The
-[explain-the-number](../principle-explain-the-number/SKILL.md) principle
-covers how to explain the number you then report.
+This checklist both vets the measurement and defines what every reported number
+must carry:
+
+- **Pre-register the decision.** Name the result that changes the decision and
+  the noise floor before running. Stop when run-to-run spread exceeds the
+  effect.
+- **Name the profiled limiter ("why not double?").** Get it from a profiler or
+  runtime counters, never from guessing by reading code.
+- **Rule out confounds with evidence.** Account for errors, skipped or cached
+  work, code that never ran, untuned configurations, and noise.
+- **Keep run count, spread, and limiter with every number.** For an eval
+  result, verify that every run performed the task, the gap holds across trials
+  and models, and the scenario matches real use.
 
 For a quick ballpark the user asked for, one run is enough. Still check
 questions 4 and 7, and say that it is one run. Skip the rest unless that run

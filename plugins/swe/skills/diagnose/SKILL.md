@@ -63,9 +63,12 @@ For each probe, state the prediction it tests and change one variable at a time.
 > If <X> is the cause, then changing <Y> makes the bug disappear or changing
 > <Z> makes it worse.
 
-If a prediction cannot be stated, sharpen or discard the hypothesis. A
-standalone developer may show the ranked list when the user can change its
-order. A bounded worker reports consequential uncertainty to its caller.
+If a prediction cannot be stated, sharpen or discard the hypothesis. When two
+or more fixes sharing one premise fail the same check, stop patching: write
+down the shared premise in one sentence and run one discriminating observation
+before starting the next fix. A standalone developer may show the ranked list
+when the user can change its order. A bounded worker reports consequential
+uncertainty to its caller.
 
 ## Label the cause
 
@@ -77,9 +80,11 @@ confirm the mechanism in the source or with a probe. For a query or a listing,
 read the actual predicate and any alias or group expansion, because the column
 that looks like the discriminator can be expanded or overridden. Give an
 unconfirmed mechanism as inferred, never as the answer. Diagnosis itself does
-not edit the implementation; an authorized fix goes through implement. Before
-you recommend a fix, follow
-[fix-root-causes](../principle-fix-root-causes/SKILL.md). Keep the minimized
+not edit the implementation; an authorized fix goes through implement. Trace
+the symptom to the first wrong decision in the code before recommending a fix:
+handle a legitimate triggering state where it broke, never mask an impossible
+state with a null guard, retry, clamped value, or swallowed error, and find
+every in-scope instance of the faulty pattern. Keep the minimized
 reproduction: an authorized fix reruns it and decides through the
 `verifying-work` admission gate whether it becomes a permanent test. If no
 correct public seam exists for that test, record it as an architectural

@@ -55,8 +55,7 @@ for research work, such as reading or judging sources, designing or analyzing a
 model experiment, or improving a project's own research skills,
 [`lab-mode`](./skills/lab-mode/SKILL.md) routes the task to a playbook. The
 hook tells the agent to load `lab-mode` when a task fits, and does not load
-the skill itself. lab-mode then runs
-[`go-deeper`](./skills/go-deeper/SKILL.md) and tracks each step. A plain
+the skill itself. `lab-mode` tracks each step. A plain
 figure request goes straight to `making-plots`.
 
 Antigravity CLI (`agy`) loads the same reminder from
@@ -129,7 +128,6 @@ in place of `/`.
 
 | Command | Use for |
 | --- | --- |
-| [`/lab:go-deeper <task>`](./skills/go-deeper/SKILL.md) | A task made deeper, not bigger: expert moves, raw sources, real methods, and an outside check. lab-mode runs it at the start of a research task |
 | [`/lab:lab-mode <task>`](./skills/lab-mode/SKILL.md) | Route a research task to its playbook and track each step. The session-start hook tells the agent to load it |
 | [`/lab:research-skill [procedure, or context]`](./skills/research-skill/SKILL.md) | Create or maintain a project's own research skills: its `research-context` and one skill per recurring procedure |
 | [`/lab:research <question>`](./skills/research/SKILL.md) | One cited memo for a bounded question or a source audit |

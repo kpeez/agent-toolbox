@@ -10,9 +10,8 @@ Find what a change breaks outside its diff before it ships. A caller list is
 the easy part; a symbol search gives it in seconds. The job is the breakage
 that a symbol search does not show.
 
-This skill sits beside [how](../how/SKILL.md) and [why](../why/SKILL.md).
-`how` tells you what the code does. `why` tells you why it has its shape.
-Blast radius tells you what the change breaks somewhere else.
+This skill sits beside [why](../why/SKILL.md). `why` tells you why the code
+has its shape. Blast radius tells you what the change breaks somewhere else.
 
 A risk write-up reads as convincing whether or not it is true. Do not hand
 back a write-up alone. Find the one or two facts the change is safe because

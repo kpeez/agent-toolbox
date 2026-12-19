@@ -49,17 +49,14 @@ CLAUDE_ATTACHMENT_TYPES = {
     "mcp_instructions_delta", "model", "prompt_snapshot", "remote_session_change",
     "session_context", "silent_turn_reminder", "skill_listing", "total_tokens_reminder"}
 ROUTERS = {"swe": "swe-mode", "lab": "lab-mode"}
-GO_DEEPER_COPIES = {"swe:go-deeper", "lab:go-deeper", "uni:go-deeper"}
-HOOK_ON_ALWAYS_ON = {"go-deeper", "swe:writing"}
+HOOK_ON_ALWAYS_ON: set[str] = set()
 # What a router-first run loads on any task its router takes, by (plugin, hook_arm).
-# In hook-off, only the router text asks for anything: swe-mode asks for go-deeper, swe:writing, and
-# swe:in-your-own-words; lab-mode asks for go-deeper only. In hook-on, the SessionStart hooks add
-# go-deeper and swe:writing on every task. A forbidden_skills entry withholds a credit.
-ALWAYS_ON = {
-    ("swe", "hook-off"): {"go-deeper", "swe:writing", "swe:in-your-own-words"},
-    ("lab", "hook-off"): {"go-deeper"},
-    ("swe", "hook-on"): {"go-deeper", "swe:writing", "swe:in-your-own-words"},
-    ("lab", "hook-on"): {"go-deeper", "swe:writing"},
+# A forbidden_skills entry withholds a credit.
+ALWAYS_ON: dict[tuple[str, str], set[str]] = {
+    ("swe", "hook-off"): set(),
+    ("lab", "hook-off"): set(),
+    ("swe", "hook-on"): set(),
+    ("lab", "hook-on"): set(),
 }
 LINE_KIND = {"Playbook": "playbook", "Route": "skill"}
 ROUTE_LINE = re.compile(r"^\s*(?:[-*+]\s+)?\**(Playbook|Route)(?::\**|\*\*:)\s*`?(?:[a-z]+:)?([a-z0-9-]+)`?", re.M)
@@ -79,8 +76,8 @@ CLAUDE_IDENTITY_LOSS = {"base directory outside the declared snapshot",
 
 
 def canonical_skill(skill):
-    """Collapse the three byte-identical go-deeper copies into one canonical skill name."""
-    return "go-deeper" if skill in GO_DEEPER_COPIES else skill
+    """Return the canonical skill name."""
+    return skill
 
 
 def digest(data):
@@ -1239,8 +1236,6 @@ def score(args):
         route_skills = {canonical_skill(s) for s in route_allowed(facets, facets[case["expected_route"]])}
         route_allowed_skills = (route_skills | ALWAYS_ON[(plugin, hook_arm)]) - forbidden
     else:
-        if "swe:swe-mode" in case["expected_skills"] + case["acceptable_auxiliaries"]:
-            route_allowed_skills |= {"swe:writing"}
         if hook_arm == "hook-on":
             route_allowed_skills |= HOOK_ON_ALWAYS_ON
         route_allowed_skills -= forbidden

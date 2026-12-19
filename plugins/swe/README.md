@@ -66,8 +66,7 @@ Antigravity CLI (`agy`) loads the same startup rule from
 [`hooks.json`](./hooks.json). For the skills-only install (which has no hooks),
 [Set up swe](./docs/01-setup.md) gives the lines to put in `AGENTS.md`.
 
-New here? Ask [`/swe:help`](./skills/help/SKILL.md) a question, such as "which
-skill reviews a PR?". The [swe guide](./docs/README.md) walks you through a
+New here? Ask [`swe-mode`](./skills/swe-mode/SKILL.md) which workflow fits. The [swe guide](./docs/README.md) walks you through a
 first real task, from setup and prompts through verification and long runs.
 
 ## Usage
@@ -102,7 +101,6 @@ sequenceDiagram
     You->>Hook: task
     Hook->>Router: start the router
   end
-  Router->>Router: go-deeper rewrites the task
   alt one skill owns the task
     Router->>Steps: route to that skill
   else a queue of PRs to build
@@ -113,7 +111,7 @@ sequenceDiagram
     Router->>Steps: figure-it-out writes a bespoke playbook
   end
   loop each step
-    Steps->>Steps: load the step's skills and principles
+    Steps->>Steps: load the step's skills
     Steps->>Sub: send bulk work, under the router rules
     Sub-->>Steps: summary
   end
@@ -121,12 +119,10 @@ sequenceDiagram
   opt code change, and publication is allowed
     Steps->>PR: commit, push, update the draft PR
   end
-  Steps-->>You: result, evidence, principles cited, and Steps
+  Steps-->>You: result, evidence, and Steps
 ```
 
-The [router](./skills/swe-mode/SKILL.md#match) first runs
-[`go-deeper`](./skills/go-deeper/SKILL.md) on a new task, then matches the
-rewritten task in this order:
+The [router](./skills/swe-mode/SKILL.md#match) matches a new task in this order:
 
 1. When one skill owns the whole task, it routes to that skill. "Explain this
    crash, no fix" goes to `diagnose`, for example.
@@ -184,20 +180,6 @@ Here is one prompt with all five:
 Leave the how out. Say what to achieve, and let the agent find a better path
 than the one you would pick. Hold back your theory of the cause at first,
 because a stated guess narrows the search to where you pointed.
-
-When you cannot name what you want to build yet, run
-[`/swe:reframe`](./skills/reframe/SKILL.md) on your own description and files
-first:
-
-```text
-/swe:reframe the settings page saves some fields right away and others only on submit, and people lose edits.
-```
-
-The agent gives 8 to 12 expert terms ranked by how much each changes what you
-build, each tied to your description and to a real cited project whose link it
-checked. It also borrows terms from 2 or 3 neighboring fields, states where each
-analogy breaks, and rewrites your description with the new words. Send the
-rewrite to `/swe:swe-mode`.
 
 ### Follow up short
 
@@ -307,10 +289,6 @@ The router runs most skills for you when a step needs them. Type one directly
 when you want only that job:
 
 ```text
-/swe:how how do we cancel runs? is there an n+1 when we look up each run?
-```
-
-```text
 /swe:blast-radius what else could this diff break?
 ```
 
@@ -339,9 +317,8 @@ Each of these also starts on its own when its task comes up.
 | [`/swe:ship-pr [PR number or action]`](./skills/ship-pr/SKILL.md) | You want a commit, a push, and a draft PR driven to green |
 | [`/swe:verification-skill [app, module, or invariant]`](./skills/verification-skill/SKILL.md) | Your project needs a scripted app-surface driver or a reusable single-language invariant/stateful check |
 | [`/swe:external-agents <task>`](./skills/external-agents/SKILL.md) | You want workers on another agent CLI, OpenCode (Zen, Go, Copilot) or Antigravity (Gemini): a swarm of small questions, or a whole spec to build that Claude then reviews |
-| [`/swe:writing <document or path>`](./skills/writing/SKILL.md) | You write prose: docs, PR bodies, handoffs, plans, or replies |
-| [`/swe:writing-for-agents <skill or AGENTS.md path>`](./skills/writing-for-agents/SKILL.md) | You write a skill, `AGENTS.md`, or `CLAUDE.md` |
-| [`/swe:wait-what`](./skills/wait-what/SKILL.md) | You want the last message again in simpler words |
+| [`/swe:writing <document or path>`](./skills/writing/SKILL.md) | You write docs, plans, handoffs, or design visuals |
+| [`/swe:writing-for-agents <skill or AGENTS.md path>`](./skills/writing-for-agents/SKILL.md) | You write, edit, or prune a skill, `AGENTS.md`, or `CLAUDE.md` |
 
 </details>
 
@@ -349,76 +326,24 @@ Each of these also starts on its own when its task comes up.
 <summary>Skills hidden from the model's skill list</summary>
 
 Playbook steps and router triggers read these by path. You can still type
-them, such as `/swe:how`.
+them, such as `/swe:swarm`.
 
 | Command | Use it when |
 | --- | --- |
-| [`/swe:help [question]`](./skills/help/SKILL.md) | You want to know which swe skill, playbook, or principle fits |
-| [`/swe:how <subsystem or question>`](./skills/how/SKILL.md) | You want a walkthrough of how a subsystem works. Nothing routes to it. It starts one read-only subagent |
 | [`/swe:architect <feature or interface>`](./skills/architect/SKILL.md) | You want a design shape picked before code |
 | [`/swe:swarm <task>`](./skills/swarm/SKILL.md) | You want parallel workers: coverage matrices, races, or verifier lanes |
 | [`/swe:figure-it-out <task>`](./skills/figure-it-out/SKILL.md) | No playbook fits, and you want a bespoke one |
 | [`/swe:benchmark-checklist <number and how you measured it>`](./skills/benchmark-checklist/SKILL.md) | You measured a number and want it vetted before you report it |
-| [`/swe:go-deeper <task>`](./skills/go-deeper/SKILL.md) | You want a task made deeper, not bigger: expert moves, raw sources, real methods, and an outside check. It also runs on its own at the start of a new task |
-| [`/swe:reframe <what you are building>`](./skills/reframe/SKILL.md) | You cannot name what you are building yet and want the expert terms, checked citations, neighboring analogies, and a rewritten description |
-| [`/swe:no-comments [path or diff]`](./skills/no-comments/SKILL.md) | You want comments that do not explain a non-obvious why removed |
-| [`/swe:no-prose [dir or path]`](./skills/no-prose/SKILL.md) | You want agent-facing Markdown audited, enforceable rules replaced by code and checks, and surviving prose pruned by blinded ablation |
 | [`/swe:ketchup`](./skills/ketchup/SKILL.md) | You come back after time away and want to catch up |
 | [`/swe:ketchup-video`](./skills/ketchup-video/SKILL.md) | You want the catch-up as a short subtitled video of slides, with the waiting calls as text under it |
 | [`/swe:recall [topic]`](./skills/recall/SKILL.md) | You want recent context rebuilt from chat history and the tracker issue |
 | [`/swe:reflect`](./skills/reflect/SKILL.md) | You want a session reviewed for agent mistakes |
-| [`/swe:in-your-own-words`](./skills/in-your-own-words/SKILL.md) | You want the agent to restate your goal before it starts |
-| [`/swe:typescript-best-practices`](./skills/typescript-best-practices/SKILL.md) | You read or edit TypeScript. It also loads on its own for `.ts` and `.tsx` files |
 
 </details>
 
 ## Agents
 
 The chat that runs `/swe:swe-mode` owns the playbook, the task list, and every
-subagent. swe ships one agent:
-[`comment-sicko`](./agents/comment-sicko.md) reviews a diff for comments to
-delete. `no-comments` starts it.
-
-Code, review, and search delegates use the host's own subagents. Each one
-reads [worker.md](./skills/swe-mode/worker.md) first. A reviewer also gets the
-[review brief](./references/review-brief.md).
-
-## Principles
-
-The 25 principles are short hidden skills, one rule each. The router lists each
-one with the moment it applies, and reads it by path at that step. Name one in
-a prompt to steer the agent, as in "fix the root cause, not the symptom".
-[Steer with principle names](./docs/08-principles.md) shows how.
-
-<details>
-<summary>The 25 principles</summary>
-
-| Principle | Group | Rule |
-| --- | --- | --- |
-| [laziness-protocol](./skills/principle-laziness-protocol/SKILL.md) | core | Bias toward deletion and the smallest change that solves the problem. |
-| [foundational-thinking](./skills/principle-foundational-thinking/SKILL.md) | core | Choose the core types and data structures before logic, so the downstream code becomes obvious. |
-| [redesign-from-first-principles](./skills/principle-redesign-from-first-principles/SKILL.md) | core | Redesign as if a new requirement had been there from the start. |
-| [attack-the-premise](./skills/principle-attack-the-premise/SKILL.md) | core | When two fixes that share one premise fail the same check, write the premise down and test it. |
-| [subtract-before-you-add](./skills/principle-subtract-before-you-add/SKILL.md) | core | Remove dead code and redundant checks first, then build on the simpler base. |
-| [minimize-reader-load](./skills/principle-minimize-reader-load/SKILL.md) | core | Count the layers and state a reader must hold, then collapse wrappers. |
-| [outcome-oriented-execution](./skills/principle-outcome-oriented-execution/SKILL.md) | core | In a planned migration, converge on the target with no throwaway compatibility code. |
-| [experience-first](./skills/principle-experience-first/SKILL.md) | core | Choose the user's experience over implementation convenience. |
-| [exhaust-the-design-space](./skills/principle-exhaust-the-design-space/SKILL.md) | core | With no precedent, build two or three competing prototypes and compare them. |
-| [build-the-lever](./skills/principle-build-the-lever/SKILL.md) | core | Build the script, codemod, or generator that does or proves the work. |
-| [model-the-domain](./skills/principle-model-the-domain/SKILL.md) | architecture | Encode the domain in a data structure instead of scattered conditionals. Find implicit state machines in existing code. |
-| [boundary-discipline](./skills/principle-boundary-discipline/SKILL.md) | architecture | Guard at system boundaries, trust internal types, keep business logic pure. |
-| [type-system-discipline](./skills/principle-type-system-discipline/SKILL.md) | architecture | Make the compiler reject impossible states and unhandled variants. |
-| [make-operations-idempotent](./skills/principle-make-operations-idempotent/SKILL.md) | architecture | Make every rerun reach the same end state. |
-| [migrate-callers-then-delete-legacy-apis](./skills/principle-migrate-callers-then-delete-legacy-apis/SKILL.md) | architecture | Migrate every caller and delete the old API in the same change. |
-| [separate-before-serializing-shared-state](./skills/principle-separate-before-serializing-shared-state/SKILL.md) | architecture | Remove shared writes before you add a lock. |
-| [prove-it-works](./skills/principle-prove-it-works/SKILL.md) | verification | Check the real artifact and give a VERIFIED, NOT VERIFIED, or INCONCLUSIVE verdict. |
-| [fix-root-causes](./skills/principle-fix-root-causes/SKILL.md) | verification | Trace each symptom to the first place the system went wrong and fix it there. |
-| [sequence-verifiable-units](./skills/principle-sequence-verifiable-units/SKILL.md) | verification | Split work into small units and check each before the next. |
-| [test-behavior-not-implementation](./skills/principle-test-behavior-not-implementation/SKILL.md) | verification | Assert what users observe, so the test fails when behavior breaks and passes when internals change. |
-| [explain-the-number](./skills/principle-explain-the-number/SKILL.md) | verification | Find what limits a measured number before you trust or report it. |
-| [guard-the-context-window](./skills/principle-guard-the-context-window/SKILL.md) | delegation | Send bulk work to subagents and keep summaries in the main thread. |
-| [never-block-on-the-human](./skills/principle-never-block-on-the-human/SKILL.md) | delegation | Do reversible work, show the result, and let the human correct it. |
-| [encode-lessons-in-structure](./skills/principle-encode-lessons-in-structure/SKILL.md) | meta | Encode a repeated rule as a lint, flag, check, or script. |
-| [ancillary-fixes](./skills/principle-ancillary-fixes/SKILL.md) | meta | For an issue outside the task, decide to fix it now or report it. |
-
-</details>
+subagent. Code, review, and search delegates use the host's own subagents.
+Each one reads [worker.md](./skills/swe-mode/worker.md) first. A reviewer also
+gets the [review brief](./references/review-brief.md).

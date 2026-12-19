@@ -13,17 +13,18 @@ opened, copies the nearest example, and takes the shortest path that passes.
 Design the repository so that a change that looks right from one file is
 right for the whole repository.
 
-This skill applies
-[encode-lessons-in-structure](../principle-encode-lessons-in-structure/SKILL.md).
-Run it again each time the user corrects you.
+When an instruction repeats, text is not working: encode the rule in structure
+and delete the replaced prose. Run this skill again each time the user corrects
+you.
 
 ## 1-find-the-mistake-classes
 
 Read the current correction, recent commits and reverts, review comments,
 agent instruction files, and comments that explain workarounds. Group the
 mistakes into classes. A class counts at its second occurrence. A first
-occurrence gets its fix and nothing more. A bug whose faulty pattern the code
-alone shows counts at its first occurrence; the `fix-bug` playbook encodes it.
+occurrence gets its fix and nothing more. A bug whose code alone shows a
+generalizable faulty pattern counts at its first occurrence; the `fix-bug`
+playbook encodes it. Skip one-off logic errors.
 
 ## 2-fix-each-class
 
