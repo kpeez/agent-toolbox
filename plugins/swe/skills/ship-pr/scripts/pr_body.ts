@@ -2313,15 +2313,36 @@ function checkPrSegment(
 function hook(): number {
   const event: unknown = JSON.parse(readFileSync(0, "utf-8"));
   if (!isRecord(event)) throw new TypeError("hook event must be an object");
-  const toolInput = event.tool_input || {};
-  if (!isRecord(toolInput)) throw new TypeError("tool_input must be an object");
-  const command = toolInput.command ?? "";
-  if (!command) return 0;
+  const toolCall = isRecord(event.toolCall) ? event.toolCall : null;
+  const isAntigravity = toolCall !== null;
+  let command: unknown = "";
+  let cwd: unknown = event.cwd || ".";
+  if (toolCall !== null) {
+    const args = isRecord(toolCall.args) ? toolCall.args : {};
+    command = args.CommandLine ?? "";
+    if ((!event.cwd || typeof event.cwd !== "string") && Array.isArray(event.workspacePaths) && typeof event.workspacePaths[0] === "string") {
+      cwd = event.workspacePaths[0];
+    }
+  } else {
+    const toolInput = event.tool_input || {};
+    if (!isRecord(toolInput)) throw new TypeError("tool_input must be an object");
+    command = toolInput.command ?? "";
+  }
+  if (!command) {
+    if (isAntigravity) process.stdout.write('{"decision":"allow"}\n');
+    return 0;
+  }
   if (typeof command !== "string") throw new TypeError("command must be a string");
-  const cwd = event.cwd || ".";
   if (typeof cwd !== "string") throw new TypeError("cwd must be a string");
   const reason = checkCommand(command, cwd);
-  if (reason === null) return 0;
+  if (reason === null) {
+    if (isAntigravity) process.stdout.write('{"decision":"allow"}\n');
+    return 0;
+  }
+  if (isAntigravity) {
+    process.stdout.write(`${JSON.stringify({ decision: "deny", reason })}\n`);
+    return 0;
+  }
   process.stderr.write(reason);
   return 2;
 }

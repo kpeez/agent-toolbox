@@ -1,5 +1,6 @@
 {
   "name": "lab",
+  "displayName": "Lab",
   "description": "Research router and project skills, source-backed research, reproducible experiment loops, and data visualization guidance",
   "author": {
     "name": "kpeez",

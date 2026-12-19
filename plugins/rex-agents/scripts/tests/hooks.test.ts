@@ -423,3 +423,77 @@ test("node runs subagent_start.ts", () => {
   assert.equal(outside.status, 0);
   assert.equal(outside.stdout, "");
 });
+
+test("supports Antigravity SessionStart, PreToolUse overwrite, fast-exit gate, and Stop envelopes", () => {
+  const startHook = join(HOOKS, "session_start.ts");
+  const endHook = join(HOOKS, "session_end.ts");
+  const gate = join(HOOKS, "mirror-gate.sh");
+
+  const startRes = spawnSync(process.execPath, [startHook], {
+    input: JSON.stringify({ conversationId: "conv-agy-1", hookEventName: "SessionStart", cwd: "/tmp" }),
+    env: { ...NO_REX, REX_SESSION: "session:x" },
+    encoding: "utf8",
+    timeout: 30_000,
+  });
+  assert.equal(startRes.status, 0, startRes.stderr);
+  const startOut = JSON.parse(startRes.stdout);
+  assert.match(startOut.injectSteps[0].systemMessage.systemMessage, /rex-agents: Session runs in Rex/);
+  assert.match(startOut.injectSteps[0].systemMessage.systemMessage, /Subagents must never open/);
+
+  const startOutside = spawnSync(process.execPath, [startHook], {
+    input: JSON.stringify({ conversationId: "conv-agy-1", hookEventName: "SessionStart", cwd: "/tmp" }),
+    env: NO_REX,
+    encoding: "utf8",
+    timeout: 30_000,
+  });
+  assert.equal(startOutside.status, 0);
+  assert.deepEqual(JSON.parse(startOutside.stdout), {});
+
+  // Synchronous foreground run_command (WaitMsBeforeAsync=5000) exits in sh without starting a JS runtime.
+  const fgRes = spawnSync("sh", [gate], {
+    input: JSON.stringify({
+      conversationId: "conv-agy-1",
+      hookEventName: "PreToolUse",
+      toolCall: { id: "t1", name: "run_command", args: { CommandLine: "git status", WaitMsBeforeAsync: 5000 } },
+    }),
+    env: { ...NO_REX, PATH: "/usr/bin:/bin", REX_SESSION: "session:x" },
+    encoding: "utf8",
+    timeout: 10_000,
+  });
+  assert.equal(fgRes.status, 0, fgRes.stderr);
+  assert.deepEqual(JSON.parse(fgRes.stdout), { decision: "allow" });
+
+  // Background daemon run_command mirrors via Antigravity overwrite.CommandLine.
+  withSandbox((sb) => {
+    const bgRes = spawnSync("sh", [gate], {
+      input: JSON.stringify({
+        conversationId: "conv-agy-1",
+        hookEventName: "PreToolUse",
+        toolCall: {
+          id: "t2",
+          name: "run_command",
+          args: { CommandLine: "make test", IsDaemon: true, toolSummary: "Run tests" },
+        },
+      }),
+      env: { ...NO_REX, PATH: `${dirname(process.execPath)}:${sb.path}`, HOME: sb.home, REX_SESSION: "session:x" },
+      encoding: "utf8",
+      timeout: 30_000,
+    });
+    assert.equal(bgRes.status, 0, bgRes.stderr);
+    const bgOut = JSON.parse(bgRes.stdout);
+    assert.equal(bgOut.decision, "allow");
+    assert.match(bgOut.overwrite.CommandLine, /rex_mirror\.ts/);
+    assert.match(bgOut.overwrite.CommandLine, /\[agy\] Run tests/);
+    assert.match(bgOut.overwrite.CommandLine, /conv-agy-1/);
+
+    // Stop event returns {"decision":"stop"} on Antigravity.
+    const stopRes = spawnSync(process.execPath, [endHook], {
+      input: JSON.stringify({ conversationId: "conv-agy-1", hookEventName: "Stop", fullyIdle: true }),
+      env: { ...NO_REX, PATH: sb.path, HOME: sb.home, REX_SESSION: "session:x" },
+      encoding: "utf8",
+      timeout: 30_000,
+    });
+    assert.equal(stopRes.status, 0, stopRes.stderr ?? String(stopRes.error));
+    assert.deepEqual(JSON.parse(stopRes.stdout), { decision: "stop" });
+  });
+});

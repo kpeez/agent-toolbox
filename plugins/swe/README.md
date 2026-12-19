@@ -52,19 +52,19 @@ To update:
 - agy: run the `agy plugin install` command again. It replaces the old copy.
 - npx skills: `npx skills update`.
 
-In Claude Code, a SessionStart hook tells the agent to start the router for
-each new software task, so you can also type the task without the command.
-A PreToolUse hook blocks `gh pr create` and `gh pr edit` unless the body is
-the filled `ship-pr` template, built with `pr_body.ts render`. It also blocks
-`gh api` calls that create a pull request or change its body or base. When the
-repository uses `gh-stack`, it also blocks a `gh pr create` or `gh pr edit`
-whose `--base` is not trunk. The hook needs `bun`, or Node 22.18 or later,
-on PATH. Without one, each Bash call that can run `gh` shows a hook error
-that names the fix.
-agy runs no hooks, but it loads the same rule from
-[`rules/AGENTS.md`](./rules/AGENTS.md). It skips the swe agents. Codex plugins
-have no hooks. [Set up swe](./docs/01-setup.md) gives the lines to put in
-`AGENTS.md`.
+In Claude Code and Codex CLI, a SessionStart hook tells the agent to start the
+router for each new software task, so you can also type the task without the
+command. A PreToolUse hook blocks `gh pr create` and `gh pr edit` unless the
+body is the filled `ship-pr` template, built with `pr_body.ts render`. It also
+blocks `gh api` calls that create a pull request or change its body or base.
+When the repository uses `gh-stack`, it also blocks a `gh pr create` or
+`gh pr edit` whose `--base` is not trunk. The hook needs `bun`, or Node 22.18
+or later, on PATH. Without one, each command that can run `gh` shows a hook
+error that names the fix.
+Antigravity CLI (`agy`) loads the same startup rule from
+[`rules/AGENTS.md`](./rules/AGENTS.md) and runs the same PR guard hook from
+[`hooks.json`](./hooks.json). For the skills-only install (which has no hooks),
+[Set up swe](./docs/01-setup.md) gives the lines to put in `AGENTS.md`.
 
 New here? Ask [`/swe:help`](./skills/help/SKILL.md) a question, such as "which
 skill reviews a PR?". The [swe guide](./docs/README.md) walks you through a

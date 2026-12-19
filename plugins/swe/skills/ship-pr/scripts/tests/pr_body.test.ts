@@ -776,3 +776,47 @@ test("rejects private home and scratch paths in prose and fenced code blocks", (
     }
   });
 });
+
+test("supports Antigravity PreToolUse toolCall envelope through pr-body-gate.sh", () => {
+  withTemp((root) => {
+    const gate = resolve(dirname(SCRIPT), "../../..", "hooks", "pr-body-gate.sh");
+    const runAgy = (command: string, env: Record<string, string> = process.env as Record<string, string>) =>
+      spawnSync("sh", [gate], {
+        input: JSON.stringify({
+          conversationId: "conv-1",
+          workspacePaths: [root],
+          cwd: root,
+          hookEventName: "PreToolUse",
+          toolCall: { id: "toolu_01", name: "run_command", args: { CommandLine: command } },
+        }),
+        encoding: "utf-8",
+        env,
+      });
+
+    // Non-gh call exits 0 with protojson allow without starting Bun/Node.
+    const fast = runAgy("git status --short", { PATH: "/usr/bin:/bin" });
+    assert.equal(fast.status, 0, fast.stderr);
+    assert.deepEqual(JSON.parse(fast.stdout), { decision: "allow" });
+
+    // Bad gh pr create denies with exit 0 + protojson deny.
+    const blocked = runAgy("gh pr create --title t --body bad");
+    assert.equal(blocked.status, 0, blocked.stderr);
+    const blockedJson = JSON.parse(blocked.stdout);
+    assert.equal(blockedJson.decision, "deny");
+    assert.match(blockedJson.reason, /PR body blocked by ship-pr/);
+
+    // Valid draft gh pr create with rendered body allows with exit 0 + protojson allow.
+    const slots = join(root, "slots");
+    mkdirSync(slots, { recursive: true });
+    writeFileSync(join(slots, "summary.md"), "Adds native Antigravity PreToolUse hook.\n", "utf-8");
+    writeFileSync(join(slots, "evidence.md"), "Unit tests pass.\n", "utf-8");
+    writeFileSync(join(slots, "reversible.md"), "yes\n", "utf-8");
+    writeFileSync(join(slots, "blast_radius.md"), "hooks only\n", "utf-8");
+    const rendered = render(slots, null);
+    assert.ok(rendered.body !== null, rendered.errors.join("\n"));
+    writeFileSync(join(root, "good.md"), rendered.body, "utf-8");
+    const allowed = runAgy("gh pr create --draft --title t --body-file good.md");
+    assert.equal(allowed.status, 0, allowed.stderr);
+    assert.deepEqual(JSON.parse(allowed.stdout), { decision: "allow" });
+  });
+});

@@ -42,17 +42,23 @@ A plugin has up to four manifests:
 
 A mod has the Claude manifest only.
 
-Antigravity CLI (agy) reads plugin hooks only from `hooks.json` at the plugin
-root, so it skips `hooks/hooks.json`. agy loads `rules/AGENTS.md` as a plugin
-rule instead. That file is a copy of `hooks/session-start.md`, not a symlink,
+Antigravity CLI (agy) reads plugin hooks from `hooks.json` at the plugin root
+and skips `hooks/hooks.json`. `plugins/swe` and `plugins/rex-agents` ship a root
+`hooks.json` for native Antigravity hooks. Plugins with `rules/AGENTS.md`
+(`swe`, `lab`, and `uni`) load startup guidance through `rules/AGENTS.md` and
+omit `SessionStart` from root `hooks.json` so agy does not inject the rule
+twice. `rules/AGENTS.md` is a copy of `hooks/session-start.md`, not a symlink,
 because the skill-eval harness rejects symlinks. Edit both files together: the
 `checks` workflow fails when they differ.
 
-`agy plugin validate plugins/swe` reports errors for the agents in
-`plugins/swe/agents/`. agy accepts only its own model tiers and a YAML list
-for `tools`, so it skips these agents and loads the rest of the plugin. Keep
-the Claude values (`model: opus`, `model: sonnet`, comma-separated `tools`):
-changing them to suit agy changes which model Claude Code runs.
+Claude Code and Codex CLI read `hooks/hooks.json`, which resolves the plugin
+root through `PLUGIN_ROOT`, `AGENT_PLUGIN_ROOT`, or `CLAUDE_PLUGIN_ROOT` inside
+a single-quoted `sh -c` wrapper.
+
+`agy plugin validate plugins/<plugin>` validates each plugin manifest, root
+`hooks.json`, skills, and agents. Keep agent `tools` as a YAML list and omit
+host-specific model tier names so every plugin passes `agy plugin validate`
+with zero errors.
 
 ## Checks
 

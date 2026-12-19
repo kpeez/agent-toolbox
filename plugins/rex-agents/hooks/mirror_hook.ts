@@ -57,12 +57,19 @@ export function mirrored(command: string, label: string, sessionId: string, runt
   );
 }
 
-type MirrorDecision = {
-  hookSpecificOutput: {
-    hookEventName: "PreToolUse";
-    updatedInput: Record<string, unknown>;
-  };
-};
+type MirrorDecision =
+  | {
+      hookSpecificOutput: {
+        hookEventName: "PreToolUse";
+        updatedInput: Record<string, unknown>;
+      };
+    }
+  | {
+      decision: "allow";
+      overwrite?: {
+        CommandLine: string;
+      };
+    };
 
 function isDrivenAgentRexCall(command: string): boolean {
   return command.startsWith("rex ");
@@ -72,8 +79,33 @@ function isAlreadyMirrored(command: string): boolean {
   return command.includes("rex_mirror.ts");
 }
 
+function decideAntigravity(
+  data: Record<string, unknown>,
+  toolCall: Record<string, unknown>,
+  env: Record<string, string | undefined>,
+): MirrorDecision {
+  const args = isRecord(toolCall.args) ? toolCall.args : {};
+  const command = args.CommandLine;
+  if (toolCall.name !== "run_command" || typeof command !== "string") return { decision: "allow" };
+  const isBackground =
+    args.IsDaemon === true || (typeof args.WaitMsBeforeAsync === "number" && args.WaitMsBeforeAsync <= 1000);
+  if (!isBackground) return { decision: "allow" };
+  if (!env.REX_SESSION || env.REX_AGENTS_MIRROR === "0") return { decision: "allow" };
+  if (!which("rex")) return { decision: "allow" };
+  if (isAlreadyMirrored(command) || isDrivenAgentRexCall(command)) return { decision: "allow" };
+  const raw = args.toolSummary || command;
+  const text = String(raw).trim().replace(/\s+/g, " ").slice(0, LABEL_MAX);
+  const label = `[agy] ${text}`;
+  const sessionId = String(data.conversationId ?? "");
+  return {
+    decision: "allow",
+    overwrite: { CommandLine: mirrored(command, label, sessionId, process.execPath) },
+  };
+}
+
 function decide(data: unknown, env: Record<string, string | undefined>): MirrorDecision | null {
   if (!isRecord(data)) return null;
+  if (isRecord(data.toolCall)) return decideAntigravity(data, data.toolCall, env);
   const toolInput = isRecord(data.tool_input) ? data.tool_input : {};
   const command = toolInput.command;
   if (data.tool_name !== "Bash" || typeof command !== "string") return null;

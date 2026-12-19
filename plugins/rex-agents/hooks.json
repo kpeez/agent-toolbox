@@ -1,0 +1,30 @@
+{
+  "rex-session": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "[ -n \"$REX_SESSION\" ] || { printf '{}\\n'; exit 0; }; sh ./scripts/run-ts ./hooks/session_start.ts",
+        "timeout": 5
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -n \"$REX_SESSION\" ] || { printf '{\"decision\":\"allow\"}\\n'; exit 0; }; sh ./hooks/mirror-gate.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "[ -n \"$REX_SESSION\" ] || { printf '{\"decision\":\"stop\"}\\n'; exit 0; }; sh ./scripts/run-ts ./hooks/session_end.ts",
+        "timeout": 30
+      }
+    ]
+  }
+}

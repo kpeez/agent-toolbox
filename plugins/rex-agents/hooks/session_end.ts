@@ -128,11 +128,20 @@ function settle(rex: string, file: string): void {
 
 function main(): number {
   const data: unknown = JSON.parse(readFileSync(0, "utf8"));
-  const sessionId = isRecord(data) && typeof data.session_id === "string" ? data.session_id : "";
+  const isAntigravity =
+    isRecord(data) && (typeof data.conversationId === "string" || typeof data.hookEventName === "string");
+  const sessionId =
+    isRecord(data) && typeof data.session_id === "string"
+      ? data.session_id
+      : isRecord(data) && typeof data.conversationId === "string"
+        ? data.conversationId
+        : "";
   const rex = which("rex");
-  if (!sessionId || !rex) return 0;
-  drainLegacyList(CACHE, sessionId);
-  for (const file of rowFiles(CACHE, sessionId)) settle(rex, file);
+  if (sessionId && rex) {
+    drainLegacyList(CACHE, sessionId);
+    for (const file of rowFiles(CACHE, sessionId)) settle(rex, file);
+  }
+  if (isAntigravity) console.log(JSON.stringify({ decision: "stop" }));
   return 0;
 }
 

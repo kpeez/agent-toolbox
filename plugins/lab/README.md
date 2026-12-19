@@ -50,8 +50,8 @@ To update:
 
 ## Route each research task
 
-The Claude Code plugin adds a SessionStart hook with one reminder: for
-research work, such as reading or judging sources, designing or analyzing a
+The Claude Code and Codex CLI plugins add a SessionStart hook with one reminder:
+for research work, such as reading or judging sources, designing or analyzing a
 model experiment, or improving a project's own research skills,
 [`lab-mode`](./skills/lab-mode/SKILL.md) routes the task to a playbook. The
 hook tells the agent to load `lab-mode` when a task fits, and does not load
@@ -59,11 +59,10 @@ the skill itself. lab-mode then runs
 [`go-deeper`](./skills/go-deeper/SKILL.md) and tracks each step. A plain
 figure request goes straight to `making-plots`.
 
-agy runs no hooks, but it loads the same reminder from
-[`rules/AGENTS.md`](./rules/AGENTS.md). Codex plugins and the skills-only
-install have no hooks. Copy the line in
-[`hooks/session-start.md`](./hooks/session-start.md) into `AGENTS.md` or
-`CLAUDE.md` to get the same behavior.
+Antigravity CLI (`agy`) loads the same reminder from
+[`rules/AGENTS.md`](./rules/AGENTS.md). The skills-only install has no hooks.
+Copy the line in [`hooks/session-start.md`](./hooks/session-start.md) into
+`AGENTS.md` or `CLAUDE.md` to get the same behavior.
 
 ## Project skills: the flywheel
 
