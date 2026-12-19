@@ -245,8 +245,9 @@ launch it adds the known spend, the stop amount for each launch with unknown cos
 `interrupted/`), and the stop amount for each launch in flight and the next one. It launches only
 when that sum stays within `--max-total-usd`. A launch in flight counts once, at the stop amount.
 The sum covers one `--out` folder only, so pass the budget that is left across all folders.
-`uv run .agents/skills/verify-eval-budget/scripts/check.py` model-checks this budget, with
-parallel workers and resumes, in every order of steps within its bounds. Three runs in a row that end with an error also
+`uv run .agents/skills/verify-eval-budget/scripts/check.py` verifies this budget directly on
+`run_eval.py` with exhaustive BFS, Hypothesis stateful testing, and real-code mutants, covering
+parallel workers and resumes in every order of steps within its bounds. Three runs in a row that end with an error also
 stop the batch. Runs go repeat by repeat, then case, then arm, so a stop leaves the arms within
 one run of each other. A rerun skips each finished run. A run folder whose launch did not finish
 moves to `interrupted/` and runs again. A run whose stream ends with `terminal_reason: api_error`
