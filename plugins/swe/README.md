@@ -1,349 +1,141 @@
 # swe
 
-swe gives the agent one entry point for software work: a router that matches
-your task to a playbook, runs each step with the skills and principles that
-step needs, and ends with the evidence and the state of every step. The aim is
-less code of higher quality, and work you can check without a replay of the
-session.
+swe gives coding agents one structured workflow for software engineering: a
+router (`swe-mode`) that matches a task to 16 playbooks or single-skill routes,
+empirical and automated verification (`verifying-work`), and gated PR shipping
+(`ship-pr`).
 
 ## Install
 
-Each plugin installs alone. Pick one way, then start a new session.
+Each plugin installs on its own across Claude Code, Codex CLI, Antigravity
+(`agy`), Hermes Agent, and Agent Skills hosts. Start a new session after
+install.
 
-Claude Code plugin:
+- **Claude Code:**
+  ```text
+  /plugin marketplace add kpeez/agent-toolbox
+  /plugin install swe@agent-toolbox
+  ```
+- **Codex CLI:**
+  ```text
+  codex plugin marketplace add kpeez/agent-toolbox
+  codex plugin add swe@agent-toolbox
+  ```
+- **Antigravity (`agy`):**
+  ```text
+  agy plugin install https://github.com/kpeez/agent-toolbox/tree/main/plugins/swe
+  ```
+- **Hermes Agent:** reads root [`plugin.json`](./plugin.json).
+- **Skills only (`npx skills`):**
+  ```text
+  npx skills@latest add https://github.com/kpeez/agent-toolbox/tree/main/plugins/swe
+  ```
+  Skills-only installs omit hooks and rules.
 
-```text
-/plugin marketplace add kpeez/agent-toolbox
-/plugin install swe@agent-toolbox
-```
+### Host Hooks and Rules
 
-Codex CLI plugin:
+| Host | Startup rule | PR guard (`PreToolUse`) | Runtime needed |
+| --- | --- | --- | --- |
+| Claude Code | [`hooks/hooks.json`](./hooks/hooks.json) -> `hooks/session-start.md` | `Bash` -> `hooks/pr-body-gate.sh` | `bun` or Node 22.18+ |
+| Codex CLI | [`hooks/hooks.json`](./hooks/hooks.json) -> `hooks/session-start.md` | `Bash` -> `hooks/pr-body-gate.sh` | `bun` or Node 22.18+ |
+| Antigravity (`agy`) | [`rules/AGENTS.md`](./rules/AGENTS.md) (native rule, no `SessionStart` hook) | Root [`hooks.json`](./hooks.json) (`run_command` -> `hooks/pr-body-gate.sh`) | `bun` or Node 22.18+ |
+| Hermes / skills-only | Copy [`rules/AGENTS.md`](./rules/AGENTS.md) if desired | Manual `pr_body.ts check` | `bun` or Node 22.18+ |
 
-```text
-codex plugin marketplace add kpeez/agent-toolbox
-codex plugin add swe@agent-toolbox
-```
+The `PreToolUse` guard blocks `gh pr create` without `--draft`, non-trunk
+`--base` in `gh-stack` repos, private-path or requester-attribution leaks, raw
+`gh api` PR writes, bulk `gh stack merge`, and `gh pr ready`/`merge` without a
+verified `Verification record` matching the live `git patch-id --verbatim` and
+40-hex `--match-head-commit`.
 
-Antigravity CLI (`agy`):
+### Update
 
-```text
-agy plugin install https://github.com/kpeez/agent-toolbox/tree/main/plugins/swe
-```
+- Claude Code: `claude plugin marketplace update agent-toolbox && claude plugin update swe@agent-toolbox`
+- Codex: `codex plugin marketplace upgrade agent-toolbox && codex plugin add swe@agent-toolbox`
+- Antigravity: rerun `agy plugin install https://github.com/kpeez/agent-toolbox/tree/main/plugins/swe`
+- Skills-only: `npx skills update`
 
-Skills only, with [`npx skills`](https://github.com/vercel-labs/skills), for
-Claude Code, Codex, and other agents that read Agent Skills:
+## Routing and PR Lifecycle
 
-```text
-npx skills@latest add https://github.com/kpeez/agent-toolbox/tree/main/plugins/swe
-```
-
-This installs the swe skills and no other plugin. Install all of them, because
-they read each other by path. Add `-g` to install for your user instead of
-the current project. The skills-only install has no hooks and no
-agents. [Set up swe](./docs/01-setup.md#install-the-skills-only) says what
-changes.
-
-To update:
-
-- Claude Code: `claude plugin marketplace update agent-toolbox`, then
-  `claude plugin update swe@agent-toolbox`.
-- Codex: `codex plugin marketplace upgrade agent-toolbox`, then
-  `codex plugin add swe@agent-toolbox` again.
-- agy: run the `agy plugin install` command again. It replaces the old copy.
-- npx skills: `npx skills update`.
-
-In Claude Code and Codex CLI, a SessionStart hook tells the agent to start the
-router for each new software task, so you can also type the task without the
-command. A PreToolUse hook blocks `gh pr create` and `gh pr edit` unless the
-body is the filled `ship-pr` template, built with `pr_body.ts render`. It also
-blocks `gh api` calls that create a pull request or change its body or base.
-When the repository uses `gh-stack`, it also blocks a `gh pr create` or
-`gh pr edit` whose `--base` is not trunk. The hook needs `bun`, or Node 22.18
-or later, on PATH. Without one, each command that can run `gh` shows a hook
-error that names the fix.
-Antigravity CLI (`agy`) loads the same startup rule from
-[`rules/AGENTS.md`](./rules/AGENTS.md) and runs the same PR guard hook from
-[`hooks.json`](./hooks.json). For the skills-only install (which has no hooks),
-[Set up swe](./docs/01-setup.md) gives the lines to put in `AGENTS.md`.
-
-New here? Ask [`swe-mode`](./skills/swe-mode/SKILL.md) which workflow fits. The [swe guide](./docs/README.md) walks you through a
-first real task, from setup and prompts through verification and long runs.
-
-## Usage
-
-`/swe:swe-mode` is the front door to swe. You give it a goal. It matches one
-of 21 playbooks, or the one skill that owns the task, copies the steps into
-the task list, and loads the other skills as the steps need them. In Codex,
-type `$swe:swe-mode` instead.
-
-```text
-/swe:swe-mode users get two notifications after a retry. repro first, then fix and verify.
-```
-
-```text
-/swe:swe-mode i'm stepping away. migrate every caller to the async store, keep behavior identical, and log your decisions.
-```
-
-### Know what happens to your prompt
+`swe-mode` routes nontrivial software tasks (skipping chat, quick facts, and
+obvious single-file edits under 20 lines with a clear check) to a single-skill
+route or one of 16 playbooks. Say `"new task"` mid-chat to re-match.
 
 ```mermaid
-sequenceDiagram
-  actor You
-  participant Hook as SessionStart hook
-  participant Router as swe-mode router
-  participant Steps as Task list steps
-  participant Sub as Subagents
-  participant PR as Branch and draft PR
-
-  alt typed command
-    You->>Router: /swe:swe-mode task
-  else plain prompt in Claude Code
-    You->>Hook: task
-    Hook->>Router: start the router
-  end
-  alt one skill owns the task
-    Router->>Steps: route to that skill
-  else a queue of PRs to build
-    Router->>Steps: copy the autopilot playbook steps
-  else a playbook fits, and it is not a large fix-bug, build-feature, or refactor-structure change
-    Router->>Steps: copy the playbook steps
-  else a large fix-bug, build-feature, or refactor-structure change, or no match
-    Router->>Steps: figure-it-out writes a bespoke playbook
-  end
-  loop each step
-    Steps->>Steps: load the step's skills
-    Steps->>Sub: send bulk work, under the router rules
-    Sub-->>Steps: summary
-  end
-  Steps->>Steps: verify on the real surface, independent review
-  opt code change, and publication is allowed
-    Steps->>PR: commit, push, update the draft PR
-  end
-  Steps-->>You: result, evidence, and Steps
+flowchart LR
+  Prompt[User request] --> Match{swe-mode Match}
+  Match -->|One skill owns task| Route[Single-skill route]
+  Match -->|PR queue| Auto[autopilot-full]
+  Match -->|Playbook fits| PB[Playbook steps]
+  Route --> Verify[verifying-work: empirical + Rung 1..5]
+  PB --> Verify
+  Auto --> Verify
+  Verify -->|Publish authorized| Draft[Draft PR via ship-pr]
+  Draft --> Judge[Independent PASS verdict + patch-id]
+  Judge --> Land[Head-pinned merge]
 ```
 
-The [router](./skills/swe-mode/SKILL.md#match) matches a new task in this order:
-
-1. When one skill owns the whole task, it routes to that skill. "Explain this
-   crash, no fix" goes to `diagnose`, for example.
-2. A queue of PRs to build goes to `autopilot-full` when the PRs are
-   independent and should merge, and to `autopilot-stack` when they depend
-   on each other or you land them. When you ask for the merge of a
-   dependent stack, `autopilot-stack` lands it with `ship-stack` after its
-   handoff. This holds also when you are away. A
-   request to plan the queue only goes to `plan-multi-phase`.
-3. Otherwise it picks the first playbook whose line fits the whole task. The
-   list runs from narrow to broad, so `fix-bug` comes before `build-feature`.
-   When that playbook is `fix-bug`, `build-feature`, or `refactor-structure`
-   and the code change is large, cross-cutting, or a multi-day program, it
-   goes to [`figure-it-out`](./skills/figure-it-out/SKILL.md) instead. That
-   skill writes a bespoke playbook in the same step format.
-4. Work that no playbook fits also goes to `figure-it-out`.
-
-The router says its choice in one line, such as
-`Playbook: fix-bug. Reason: a reported defect.` In every step it applies its
-rules for triggers, autonomy, and subagent choice. A step it skips stays in
-the list as `skip: <reason>`. The final reply gives the result, the evidence,
-the principles that changed a decision, and a Steps section with the state of
-every step. The full rules are in
-[`swe-mode/SKILL.md`](./skills/swe-mode/SKILL.md).
-
-### Say the goal, not the ceremony
-
-You do not write a spec. Say what is wrong or what you want, plus anything
-you already know that saves the agent time. The first prompt above routes to
-`fix-bug`. "repro first" is a real constraint, and the playbook keeps it.
-Watch the task list fill with steps such as `1-reproduce-failure` and
-`9-verify-original-repro`.
-
-### Put up to five things in a prompt
-
-A useful prompt carries up to five things. Each one fits in a sentence:
-
-- **The goal.** Say what is wrong, or what you want.
-- **The done check.** It must be able to pass or fail. "Make it better" is
-  not a check.
-- **The proof you want.** Ask for command output, a video, a stored value, or
-  a before-and-after number.
-- **What you know.** A symptom, a repro step, a log line, or a link saves the
-  agent a search.
-- **The constraints.** "repro first", "no code change yet", "zero behavior
-  change", and "let me review before you go on" each change what the agent
-  does.
-
-Here is one prompt with all five:
-
-```text
-/swe:swe-mode the csv export drops its last row since yesterday's deploy. failing job id is 4812. repro first, then fix. done means the 60k-row fixture exports every row. show me the row counts before and after.
-```
-
-Leave the how out. Say what to achieve, and let the agent find a better path
-than the one you would pick. Hold back your theory of the cause at first,
-because a stated guess narrows the search to where you pointed.
-
-### Follow up short
-
-When the conversation already holds the context, a follow-up can be one
-line, such as `continue` or `keep going until done`. Short works because the
-playbook holds the structure. In Claude Code, the SessionStart hook keeps the
-router rule in context, so the agent loads the router again for a new task
-without the slash command.
-
-### Switch tasks with "new task"
-
-A long chat collects context from the last task. When you change subjects,
-say so:
-
-```text
-/swe:swe-mode new task. figure out why the cache entry survives logout. don't change any code yet.
-```
-
-"new task" makes the router match again instead of continuing the earlier
-playbook. "don't change any code yet" keeps this task on a read-only route,
-such as the `investigate-question` playbook or the `diagnose` skill.
-
-### Give parallel work its own worktree
-
-Two agents that write to one working tree overwrite each other's files. The
-PR step gives each writer its own worktree. When your branch holds unrelated
-dirty work, it leaves that work in place and starts a fresh worktree from the
-base. To pick the base or the place yourself, say so:
-
-```text
-/swe:swe-mode new task. branch off <base> in a fresh worktree, then port the parser change there.
-```
-
-Worktrees use disk. When disk gets tight, ask:
-
-```text
-/swe:swe-mode what's using my disk? prune the worktrees that are safe to prune.
-```
-
-The [`clean-worktrees`](./skills/swe-mode/playbooks/clean-worktrees.md)
-playbook runs [worktree_audit.sh](./scripts/worktree_audit.sh) to sort each
-worktree by merge state and uncommitted work. It asks you which sessions still
-use a worktree, and that answer wins over the audit. It pauses before it
-removes any worktree with uncommitted edits. Agent scratch lives inside each
-worktree, so removing the worktree removes its scratch.
-
-### Leave it running
-
-When you step away, say what done means and go:
-
-```text
-/swe:swe-mode going to bed. keep going until `uv run pytest` passes on python 3.12 and 3.13. log your decisions.
-```
-
-"going to bed", "run until done", and "don't stop" tell the router to keep
-going and decide each call itself. A long task routes to
-[`run-autonomously`](./skills/swe-mode/playbooks/run-autonomously.md). It
-states the exit condition as a check before the first iteration and keeps a
-decision log with [`log-decisions`](./skills/log-decisions/SKILL.md). In
-Claude Code, it uses `/loop` to wake itself. Codex has no wake mechanism, so
-you start the next run yourself. [Run long work](./docs/07-long-runs.md)
-covers the full contract.
-
-### Avoid listing skills in your prompt
-
-Do not write "use how, then architect, then blast-radius". The playbook
-already orders the skills, and a list you write by hand usually drops or
-reorders steps that the playbook keeps. Name a skill only when you want to
-override one choice.
-
-### Playbooks
-
-The [playbook directory](./skills/swe-mode/playbooks) has the full set.
-
-<details>
-<summary>The 21 playbooks</summary>
+## Playbooks (16)
 
 | Playbook | Use for |
 | --- | --- |
-| [fix-bug](./skills/swe-mode/playbooks/fix-bug.md) | A reported defect to reproduce, root-cause, and fix |
-| [improve-performance](./skills/swe-mode/playbooks/improve-performance.md) | A measured slowness, against a baseline |
-| [hillclimb-metric](./skills/swe-mode/playbooks/hillclimb-metric.md) | Sustained improvement of one metric, keep or revert per attempt |
-| [diagnose-runtime](./skills/swe-mode/playbooks/diagnose-runtime.md) | A live runtime symptom (leak, spin, glitch), diagnosis only |
-| [diagnose-trace](./skills/swe-mode/playbooks/diagnose-trace.md) | A captured profile, trace, or heap snapshot, diagnosis only |
-| [evaluate-agent-change](./skills/swe-mode/playbooks/evaluate-agent-change.md) | Measure how a skill or prompt change affects agent behavior |
-| [author-skill](./skills/swe-mode/playbooks/author-skill.md) | Write or edit a skill, `AGENTS.md`, or `CLAUDE.md` |
-| [build-prototype](./skills/swe-mode/playbooks/build-prototype.md) | A throwaway sketch that settles a design fork by observation |
-| [match-visual-parity](./skills/swe-mode/playbooks/match-visual-parity.md) | Pixel-exact UI equivalence against a baseline |
-| [refactor-structure](./skills/swe-mode/playbooks/refactor-structure.md) | Change structure, keep behavior |
-| [build-feature](./skills/swe-mode/playbooks/build-feature.md) | New or changed behavior |
-| [investigate-question](./skills/swe-mode/playbooks/investigate-question.md) | A read-only question with a cited answer |
-| [babysit-pr](./skills/swe-mode/playbooks/babysit-pr.md) | Drive a PR or stack to merge-ready |
-| [ship-stack](./skills/swe-mode/playbooks/ship-stack.md) | Verify a green stack, then land the verified prefix with head-pinned merges |
-| [run-autonomously](./skills/swe-mode/playbooks/run-autonomously.md) | Drive a long task to a checkable exit condition |
-| [plan-multi-phase](./skills/swe-mode/playbooks/plan-multi-phase.md) | Write a plan for work across phases or stacked PRs |
-| [autopilot-full](./skills/swe-mode/playbooks/autopilot-full.md) | A queue of independent PRs, run to merged |
-| [autopilot-stack](./skills/swe-mode/playbooks/autopilot-stack.md) | Autopilot-full without the merge: verified PRs you land, or a dependent stack it lands with `ship-stack` when you ask for the merge |
-| [pick-up-session](./skills/swe-mode/playbooks/pick-up-session.md) | Resume a prior agent's in-flight work |
-| [pause-safely](./skills/swe-mode/playbooks/pause-safely.md) | Stop in-flight work so a new session can resume it |
-| [clean-worktrees](./skills/swe-mode/playbooks/clean-worktrees.md) | Reclaim disk from merged or abandoned worktrees |
+| [fix-bug](./skills/swe-mode/playbooks/fix-bug.md) | Reproduce, root-cause, fix, and encode a reported defect |
+| [improve-performance](./skills/swe-mode/playbooks/improve-performance.md) | Improve a measured slowness against a baseline |
+| [hillclimb-metric](./skills/swe-mode/playbooks/hillclimb-metric.md) | Iterative keep-or-revert optimization of one metric |
+| [evaluate-agent-change](./skills/swe-mode/playbooks/evaluate-agent-change.md) | Blinded evaluation of a skill or prompt edit |
+| [build-prototype](./skills/swe-mode/playbooks/build-prototype.md) | Throwaway sketch to settle a design or empirical fork |
+| [match-visual-parity](./skills/swe-mode/playbooks/match-visual-parity.md) | Pixel-exact UI parity against a baseline |
+| [refactor-structure](./skills/swe-mode/playbooks/refactor-structure.md) | Change structure while preserving behavior |
+| [build-feature](./skills/swe-mode/playbooks/build-feature.md) | Build new or changed behavior |
+| [investigate-question](./skills/swe-mode/playbooks/investigate-question.md) | Read-only cited answer ("how does X work", "why") |
+| [babysit-pr](./skills/swe-mode/playbooks/babysit-pr.md) | Drive an open PR or stack to merge-ready |
+| [ship-stack](./skills/swe-mode/playbooks/ship-stack.md) | Independently verify and land a green stack bottom-up |
+| [run-autonomously](./skills/swe-mode/playbooks/run-autonomously.md) | Drive one long or multi-day task to a checkable exit predicate |
+| [plan-multi-phase](./skills/swe-mode/playbooks/plan-multi-phase.md) | Write a phased or stacked-PR `.plan.md` checklist |
+| [autopilot-full](./skills/swe-mode/playbooks/autopilot-full.md) | Autonomous PR queue (independent or stacked, merge or handoff) |
+| [pick-up-session](./skills/swe-mode/playbooks/pick-up-session.md) | Take over a prior agent's in-flight work |
+| [clean-worktrees](./skills/swe-mode/playbooks/clean-worktrees.md) | Safely audit and prune merged or abandoned worktrees |
 
-</details>
+## Skills (21)
 
-## Skills
+### Model-invocable skills (18)
 
-The router runs most skills for you when a step needs them. Type one directly
-when you want only that job:
-
-```text
-/swe:blast-radius what else could this diff break?
-```
-
-Each command shows its arguments: `<x>` is required and `[x]` is optional.
-Claude Code shows the same hint when you type the command. In Codex, type `$`
-in place of `/`.
-
-<details>
-<summary>Skills in the model's skill list</summary>
-
-Each of these also starts on its own when its task comes up.
-
-| Command | Use it when |
+| Skill | Use for |
 | --- | --- |
-| [`/swe:interview-user [plan or decision]`](./skills/interview-user/SKILL.md) | A plan or design has open decisions only you can make |
-| [`/swe:handoff`](./skills/handoff/SKILL.md) | You want the work's current state saved for a new session |
-| [`/swe:log-decisions`](./skills/log-decisions/SKILL.md) | You want an append-only decision log for a long or unattended run |
-| [`/swe:implement <feature or fix>`](./skills/implement/SKILL.md) | You approved a feature or fix and want it built and verified |
-| [`/swe:diagnose <symptom or failing check>`](./skills/diagnose/SKILL.md) | You want the cause of a bug or a performance regression |
-| [`/swe:verifying-work [claim, change, or behavior]`](./skills/verifying-work/SKILL.md) | You want to verify a fact empirically before claiming it, or choose the strongest permanent check (1 static/types/lint, 2 end-to-end, 3 stateful simulation/BFS/model check, 4 property test, 5 example unit test last resort) |
-| [`/swe:test-audit [tests, path, or diff]`](./skills/test-audit/SKILL.md) | You want flaws found in a test suite: missed states, tests that check implementation, duplicates, and checks weaker than the risk needs. Then it fixes the findings you approve |
-| [`/swe:codebase-design <interface or module>`](./skills/codebase-design/SKILL.md) | You design a new interface, or want deeper module boundaries proposed |
-| [`/swe:blast-radius [diff, branch, or PR]`](./skills/blast-radius/SKILL.md) | You want to know what a change could break beyond its diff |
-| [`/swe:why <code, config, or decision>`](./skills/why/SKILL.md) | You want to know why code or a decision exists |
-| [`/swe:correct <repeated mistake>`](./skills/correct/SKILL.md) | Agents keep making the same mistake |
-| [`/swe:ship-pr [PR number or action]`](./skills/ship-pr/SKILL.md) | You want a commit, a push, and a draft PR driven to green |
-| [`/swe:verification-skill [app, module, or invariant]`](./skills/verification-skill/SKILL.md) | Your project needs a scripted app-surface driver or a reusable single-language invariant/stateful check |
-| [`/swe:external-agents <task>`](./skills/external-agents/SKILL.md) | You want workers on another agent CLI, OpenCode (Zen, Go, Copilot) or Antigravity (Gemini): a swarm of small questions, or a whole spec to build that Claude then reviews |
-| [`/swe:writing <document or path>`](./skills/writing/SKILL.md) | You write docs, plans, handoffs, or design visuals |
-| [`/swe:writing-for-agents <skill or AGENTS.md path>`](./skills/writing-for-agents/SKILL.md) | You write, edit, or prune a skill, `AGENTS.md`, or `CLAUDE.md` |
+| [`swe-mode`](./skills/swe-mode/SKILL.md) | Route a nontrivial software task to its playbook and track steps |
+| [`recall`](./skills/recall/SKILL.md) | Catch up across Linear, git/gh/wt, repisodic, Atuin, and `.agents/docs`, or summarize in-chat changes and waiting calls |
+| [`handoff`](./skills/handoff/SKILL.md) | Pause in-flight work safely (`wip:`) or write state to its tracker issue |
+| [`reflect`](./skills/reflect/SKILL.md) | Mine a session for durable skill edits and check-backlog items |
+| [`interview-user`](./skills/interview-user/SKILL.md) | Settle open plan or design decisions round by round |
+| [`implement`](./skills/implement/SKILL.md) | Build and verify an authorized scoped code change |
+| [`diagnose`](./skills/diagnose/SKILL.md) | Investigate bugs, live runtime symptoms, or captured traces (no fix) |
+| [`verifying-work`](./skills/verifying-work/SKILL.md) | Empirical verification first, plus 1..5 automated regression ladder |
+| [`test-audit`](./skills/test-audit/SKILL.md) | Audit and prune weak or redundant tests |
+| [`codebase-design`](./skills/codebase-design/SKILL.md) | Sketch module shapes before code or propose deepening refactors |
+| [`blast-radius`](./skills/blast-radius/SKILL.md) | Find what a risky diff could break beyond itself |
+| [`why`](./skills/why/SKILL.md) | Trace design rationale and regression history from git and PR records |
+| [`correct`](./skills/correct/SKILL.md) | Encode a repeated agent mistake at the highest structural level |
+| [`ship-pr`](./skills/ship-pr/SKILL.md) | Commit, push, open/update draft PRs, verify, and land safely |
+| [`verification-skill`](./skills/verification-skill/SKILL.md) | Build or maintain a project's live app driver or invariant check skill |
+| [`external-agents`](./skills/external-agents/SKILL.md) | Run question or delegate workers on OpenCode or Antigravity `agy` |
+| [`writing`](./skills/writing/SKILL.md) | Write or edit human docs, READMEs, PR bodies, and diagrams |
+| [`writing-for-agents`](./skills/writing-for-agents/SKILL.md) | Author or prune skills, `AGENTS.md`, and `CLAUDE.md` |
 
-</details>
+### Internal hidden skills (3)
 
-<details>
-<summary>Skills hidden from the model's skill list</summary>
+Loaded by path when a playbook or step needs them:
 
-Playbook steps and router triggers read these by path. You can still type
-them, such as `/swe:swarm`.
-
-| Command | Use it when |
+| Skill | Role |
 | --- | --- |
-| [`/swe:architect <feature or interface>`](./skills/architect/SKILL.md) | You want a design shape picked before code |
-| [`/swe:swarm <task>`](./skills/swarm/SKILL.md) | You want parallel workers: coverage matrices, races, or verifier lanes |
-| [`/swe:figure-it-out <task>`](./skills/figure-it-out/SKILL.md) | No playbook fits, and you want a bespoke one |
-| [`/swe:benchmark-checklist <number and how you measured it>`](./skills/benchmark-checklist/SKILL.md) | You measured a number and want it vetted before you report it |
-| [`/swe:ketchup`](./skills/ketchup/SKILL.md) | You come back after time away and want to catch up |
-| [`/swe:ketchup-video`](./skills/ketchup-video/SKILL.md) | You want the catch-up as a short subtitled video of slides, with the waiting calls as text under it |
-| [`/swe:recall [topic]`](./skills/recall/SKILL.md) | You want recent context rebuilt from chat history and the tracker issue |
-| [`/swe:reflect`](./skills/reflect/SKILL.md) | You want a session reviewed for agent mistakes |
+| [`benchmark-checklist`](./skills/benchmark-checklist/SKILL.md) | 7-gate checklist before reporting or acting on a measured number |
+| [`log-decisions`](./skills/log-decisions/SKILL.md) | Append-only `.agents/scratch/<branch-slug>/decisions.jsonl` schema |
+| [`swarm`](./skills/swarm/SKILL.md) | Fan-out shapes and worktree isolation for parallel subagents |
 
-</details>
+## Subagents and Scratch
 
-## Agents
-
-The chat that runs `/swe:swe-mode` owns the playbook, the task list, and every
-subagent. Code, review, and search delegates use the host's own subagents.
-Each one reads [worker.md](./skills/swe-mode/worker.md) first. A reviewer also
-gets the [review brief](./references/review-brief.md).
+Subagents use the host's native delegation with
+[`skills/swe-mode/worker.md`](./skills/swe-mode/worker.md) and
+[`references/review-brief.md`](./references/review-brief.md). Ephemeral work
+(probes, `.plan.md`, `decisions.jsonl`) stays in
+`.agents/scratch/<branch-slug>/` ([`references/agent-scratch.md`](./references/agent-scratch.md)).
+For local development and release checks, see
+[contributing](../../docs/contributing.md).

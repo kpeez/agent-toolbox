@@ -1,4 +1,5 @@
 interface:
   display_name: "Recall"
+  short_description: "Catch up on project state or what changed in this chat"
 policy:
-  allow_implicit_invocation: false
+  allow_implicit_invocation: true

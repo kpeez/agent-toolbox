@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Read-only worktree prune audit. Classifies every git worktree by size, age,
-# merge state, uncommitted work, remote and PR state, and the newest Claude
-# Code session that touched it. Prints a table sorted by size with a suggested
-# bucket. It never deletes anything; deletion stays a gated step in the
-# clean-worktrees playbook.
+# merge state, uncommitted work, remote and PR state, and the newest local
+# agent session (Claude Code, Codex, or Antigravity) that touched it. Prints a
+# table sorted by size with a suggested bucket. Never deletes anything;
+# deletion stays a gated step in the clean-worktrees playbook.
 #
 # Usage: worktree_audit.sh [-b|--base <ref>] [repo-path]
 #   repo-path defaults to the current repository.
@@ -16,9 +16,6 @@
 # PR), verify-recent-chat (a session touched it in the last 4 days), safe
 # (merged into the base, or its PR is closed or merged), review (none of
 # these).
-#
-# The session scan reads only this repository's Claude Code project folders
-# under ~/.claude/projects/: the main checkout's and each worktree's.
 set -u
 
 base=""
@@ -36,6 +33,13 @@ repo="${1:-$(git rev-parse --show-toplevel 2>/dev/null)}"
 cd "$repo" || exit 1
 git rev-parse --git-dir >/dev/null 2>&1 || { echo "error: not a git repo: $repo" >&2; exit 1; }
 
+list_worktrees() {
+	if command -v wt >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; then
+		wt list --minimal --format json 2>/dev/null | jq -r '.items[].worktree.path // empty' && return 0
+	fi
+	git worktree list --porcelain | awk '/^worktree /{sub(/^worktree /, ""); print}'
+}
+
 main_wt=$(git worktree list --porcelain | awk '/^worktree /{sub(/^worktree /, ""); print; exit}')
 
 if [ -z "$base" ]; then
@@ -46,7 +50,6 @@ if [ -z "$base" ]; then
 	echo "warn: no -b given; MERGED checks against $base" >&2
 fi
 
-# The explicit refspec creates the ref even in a single-branch clone.
 case "$base" in
 origin/*) git fetch origin "+refs/heads/${base#origin/}:refs/remotes/$base" --quiet 2>/dev/null \
 	|| echo "warn: could not fetch $base; MERGED may be stale" >&2 ;;
@@ -65,9 +68,11 @@ else
 	echo "warn: gh not found; PR column is empty" >&2
 fi
 
-projects="$HOME/.claude/projects"
+claude_projects="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/projects"
+codex_sessions="${CODEX_HOME:-$HOME/.codex}/sessions"
+agy_brain="${ANTIGRAVITY_HOME:-$HOME/.gemini/antigravity}/brain"
 slug() { printf '%s' "$1" | sed 's/[^A-Za-z0-9]/-/g'; }
-main_sessions="$projects/$(slug "$main_wt")"
+main_sessions="$claude_projects/$(slug "$main_wt")"
 
 mtime() { stat -c '%Y' "$1" 2>/dev/null || stat -f '%m' "$1" 2>/dev/null; }
 day() { date -d "@$1" '+%Y-%m-%d' 2>/dev/null || date -r "$1" '+%Y-%m-%d' 2>/dev/null; }
@@ -92,8 +97,10 @@ now=$(date +%s)
 echo "# base: $base"
 printf "SIZE\tAGE\tMERGED\tDIRTY\tREMOTE\tPR\tLAST_CHAT\tBUCKET\tWORKTREE\n"
 
-git worktree list --porcelain | awk '/^worktree /{sub(/^worktree /, ""); print}' | while IFS= read -r wt; do
+list_worktrees | while IFS= read -r wt; do
+	[ -z "$wt" ] && continue
 	[ "$wt" = "$main_wt" ] && continue
+	[ -d "$wt" ] || continue
 
 	size=$(du -sh "$wt" 2>/dev/null | awk '{print $1}')
 	[ -z "$size" ] && size="?"
@@ -125,12 +132,18 @@ git worktree list --porcelain | awk '/^worktree /{sub(/^worktree /, ""); print}'
 
 	last="-"; last_ts=0
 	files=()
-	wt_sessions="$projects/$(slug "$wt")"
+	wt_sessions="$claude_projects/$(slug "$wt")"
 	if [ -d "$wt_sessions" ]; then
 		while IFS= read -r f; do files+=("$f"); done < <(find "$wt_sessions" -maxdepth 1 -name '*.jsonl' -type f 2>/dev/null)
 	fi
 	if [ -d "$main_sessions" ]; then
 		while IFS= read -r f; do files+=("$f"); done < <(sessions_naming_worktree "$main_sessions" "$wt")
+	fi
+	if [ -d "$codex_sessions" ]; then
+		while IFS= read -r f; do files+=("$f"); done < <(sessions_naming_worktree "$codex_sessions" "$wt")
+	fi
+	if [ -d "$agy_brain" ]; then
+		while IFS= read -r f; do files+=("$f"); done < <(sessions_naming_worktree "$agy_brain" "$wt")
 	fi
 	for f in ${files[@]+"${files[@]}"}; do
 		ts=$(mtime "$f")

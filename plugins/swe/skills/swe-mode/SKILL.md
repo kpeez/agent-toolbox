@@ -25,22 +25,14 @@ delegate's brief.
    command. Ask the user only for a choice that no observation can settle.
 3. When one skill owns the whole task, use its line in
    [Single-skill routes](#single-skill-routes).
-4. A queue of PRs to build goes to `autopilot-full` when the PRs are
-   independent and should merge, and to `autopilot-stack` when they depend
-   on each other or the user lands them. A dependent stack goes to
-   `autopilot-stack` also when the user asks for the merge. That request is
-   the operator's go, and the playbook lands the stack with `ship-stack`
-   after its handoff. This step holds also when the user is away.
-   A request to plan the queue only is not a build. It goes to
-   `plan-multi-phase`.
+4. A queue of PRs to build goes to `autopilot-full` (independent or stacked,
+   merged when verified or handed to the operator to land). A request to plan
+   the queue only is not a build; it goes to `plan-multi-phase`.
 5. Otherwise, pick the first playbook in [Playbooks](#playbooks) whose line
-   fits the whole task. The list runs from narrow to broad. When that
-   playbook is `fix-bug`, `build-feature`, or `refactor-structure` and the
-   code change is large, cross-cutting, or a multi-day program, use
-   `figure-it-out` instead. It writes a bespoke playbook in the same step
-   format.
-6. Work that no playbook fits also goes to `figure-it-out`.
-7. Say `Playbook: <slug>. Reason: <one clause>.` or, for a route,
+   fits the whole task. The list runs from narrow to broad. When a task is a
+   large, cross-cutting, or multi-day program, or no narrower playbook fits,
+   use `run-autonomously`.
+6. Say `Playbook: <slug>. Reason: <one clause>.` or, for a route,
    `Route: <skill>. Reason: <one clause>.`
 
 ## Track
@@ -89,7 +81,7 @@ These hold in every playbook and route, in addition to the steps.
   path of this skill's folder.
 - A fork that a run can settle: prototype it with `build-prototype` instead of
   asking. A product or preference call no run can settle: `interview-user`.
-- Design across a function boundary: `architect`. Fan-out: `swarm`, or
+- Design across a function boundary: `codebase-design`. Fan-out: `swarm`, or
   `external-agents` when the user asked for another agent CLI. Contested
   design: a `reviewer agent`.
 - Authoring or editing a README, docs page, or design visual: `writing`.
@@ -153,14 +145,8 @@ Code and investigation:
 - `hillclimb-metric`: sustained improvement of one measurable metric against a
   target, through a loop of measured attempts with one keep-or-revert decision
   per attempt.
-- `diagnose-runtime`: diagnose a live runtime symptom, such as a leak, an idle
-  CPU spin, or a glitch, from instrumentation of the running process. No fix.
-- `diagnose-trace`: diagnose a captured profiling artifact, such as a
-  cpuprofile, trace, spindump, or heap snapshot, handed over after the fact.
-  No fix.
 - `evaluate-agent-change`: measure how a skill or prompt change affects agent
   behavior.
-- `author-skill`: write or edit a skill, `AGENTS.md`, or `CLAUDE.md`.
 - `build-prototype`: a throwaway sketch to settle a design or behavioral
   decision, or an empirical fork you would otherwise ask the user about, by
   observation.
@@ -169,7 +155,8 @@ Code and investigation:
 - `refactor-structure`: change structure, keep behavior.
 - `build-feature`: new or changed behavior.
 - `investigate-question`: a read-only question with a cited answer, including
-  "how does X work" and "why was this built this way".
+  "how does X work", "where should this live", and "why was this built this
+  way".
 
 PRs:
 
@@ -182,48 +169,48 @@ PRs:
 
 Long runs and sessions:
 
-- `run-autonomously`: one long task, not a queue of PRs, to drive to a
-  checkable exit condition without stopping ("run until done", "/loop until
-  X", "going to bed, keep going"). A queue of PRs goes to `autopilot-full` or
-  `autopilot-stack`, also when the user is away.
+- `run-autonomously`: one long, large, cross-cutting, or multi-day task (or
+  work that no narrower playbook fits) to drive to a checkable exit condition
+  without stopping ("run until done", "/loop until X", "going to bed, keep
+  going", migrations, multi-part programs). A queue of PRs goes to
+  `autopilot-full`.
 - `plan-multi-phase`: work that spans phases or stacked PRs needs a plan an
   owner runs box by box. The plan is the deliverable.
-- `autopilot-full`: a queue of independent PRs to run to merged with full
-  autonomy, one owner per PR ("autopilot this queue", "full autopilot").
-- `autopilot-stack`: a queue of PRs to build and verify with full autonomy,
-  handed to the operator to land, and linked as a stack only where one builds
-  on another ("autopilot, don't merge", "stack them, don't ship", "build the
-  stack, I'll land it"). PRs that depend on each other come here also when the
-  user asks for the merge. Then the playbook lands them with `ship-stack`
-  after its handoff.
+- `autopilot-full`: a queue of PRs to build and verify with full autonomy,
+  either independent or dependent/stacked, to merge when verified or hand to
+  the operator to land ("autopilot this queue", "full autopilot", "autopilot,
+  don't merge", "stack them, don't ship", "build the stack").
 - `pick-up-session`: resuming or taking over a prior agent's in-flight work
   from a tracker issue, a decision log, a session transcript, a cloud session,
   or a pushed branch.
-- `pause-safely`: the user explicitly asks to pause in-flight work, is going
-  offline, the host is about to restart, or context compaction is imminent:
-  stop the work cleanly so a new session can resume it.
 - `clean-worktrees`: reclaiming local disk by pruning merged or abandoned git
   worktrees ("clean up worktrees", "prune safe worktrees", "what's using my
   disk", "free up space").
 
 ## Single-skill routes
 
-- Explain a failure, crash, hang, or leak; no fix requested: `diagnose`.
+- Explain a failure, crash, hang, leak, live runtime symptom, or captured
+  profiling trace; no fix requested: `diagnose`.
 - Verify a fact or caveat empirically before claiming it, choose the strongest
   check (1 static/types/lint, 2 e2e, 3 stateful sim/BFS/model check, 4
   property test, 5 example unit test last resort), or design or judge tests:
   `verifying-work`.
 - Audit or prune an existing test suite: `test-audit`.
-- Explore competing designs before code: `architect`.
-- Propose deepening refactors; no implementation: `codebase-design`.
-- Write or edit a README, a docs page, or other prose that is not a skill,
-  `AGENTS.md`, `CLAUDE.md`, or a plan of PRs: `writing`.
+- Sketch module shapes or interfaces before code, or propose deepening
+  refactors (report-only for reviews): `codebase-design`.
+- Write or edit a README, a docs page, or other human prose that is not a
+  skill, `AGENTS.md`, `CLAUDE.md`, or a plan of PRs: `writing`.
+- Write, edit, or prune a skill, `AGENTS.md`, or `CLAUDE.md`:
+  `writing-for-agents`.
 - Conflicts, review threads, or CI on an open PR, or mark ready and merge a
   verified PR: `ship-pr`.
 - Find what a change could break: `blast-radius`.
 - Settle open decisions in a plan or design with the user: `interview-user`.
-- Write the work's current state for a new session: `handoff`.
-- Catch the user up after time away: `ketchup`.
+- Pause in-flight work cleanly (`wip:`) or write the work's current state to
+  its tracker issue for a new session: `handoff`.
+- Catch the user up across sessions (Linear, git/gh/wt, repisodic, Atuin,
+  `.agents/docs`) or on what changed in this chat since their last message:
+  `recall`.
 - The user corrects a mistake agents have made before: `correct`.
 - Review a session for agent mistakes: `reflect`.
 - Run workers on another agent CLI the user asked for: `external-agents`.

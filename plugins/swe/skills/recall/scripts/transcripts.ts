@@ -1,6 +1,6 @@
 import { closeSync, openSync, readdirSync, readSync, realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
-import { join, resolve, sep } from "node:path";
+import { basename, dirname, join, resolve, sep } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
@@ -18,26 +18,81 @@ function isDirectory(path: string): boolean {
   }
 }
 
-function worktreeDirs(cwd: string): string[] {
+function isFile(path: string): boolean {
+  try {
+    return statSync(path).isFile();
+  } catch {
+    return false;
+  }
+}
+
+type RepoDirs = { dirs: string[]; mainDir: string };
+
+function worktreeDirs(cwd: string): RepoDirs {
   const result = spawnSync("git", ["-C", cwd, "worktree", "list", "--porcelain"], { encoding: "utf-8" });
-  if (result.error || result.status !== 0) return [resolve(cwd)];
+  if (result.error || result.status !== 0) {
+    const resolved = resolve(cwd);
+    return { dirs: [resolved], mainDir: resolved };
+  }
   const dirs = result.stdout
     .split(/\r\n|[\n\r]/)
     .filter((line) => line.startsWith("worktree "))
     .map((line) => line.slice("worktree ".length));
-  return dirs.length > 0 ? dirs : [resolve(cwd)];
+  if (dirs.length === 0) {
+    const resolved = resolve(cwd);
+    return { dirs: [resolved], mainDir: resolved };
+  }
+  return { dirs, mainDir: dirs[0] };
 }
 
 function claudeSlug(path: string): string {
   return path.replace(/[^A-Za-z0-9]/g, "-");
 }
 
-function claudeTranscripts(dirs: string[], subagents: boolean): string[] {
-  const root = join(homedir(), ".claude", "projects");
-  const found: string[] = [];
-  for (const dir of dirs) {
-    const project = join(root, claudeSlug(dir));
+function matchesProjectPath(candidate: string, repo: RepoDirs): boolean {
+  if (repo.dirs.some((w) => candidate === w || candidate.startsWith(w + sep))) return true;
+  // Also match removed wt sibling worktrees like <main>.<branch> or <main>.<branch>/sub.
+  const siblingPrefix = `${repo.mainDir}.`;
+  return candidate.startsWith(siblingPrefix);
+}
+
+function claudeTranscripts(repo: RepoDirs, subagents: boolean): string[] {
+  const claudeHome = process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude");
+  const root = join(claudeHome, "projects");
+  if (!isDirectory(root)) return [];
+
+  const exactSlugs = new Set(repo.dirs.map(claudeSlug));
+  const siblingSlugPrefix = `${claudeSlug(repo.mainDir)}-`;
+  const mainName = basename(repo.mainDir);
+  const parentDir = dirname(repo.mainDir);
+  const mainSlug = claudeSlug(repo.mainDir);
+
+  const projectDirs: string[] = [];
+  for (const name of readdirSync(root)) {
+    const project = join(root, name);
     if (!isDirectory(project)) continue;
+    if (exactSlugs.has(name)) {
+      projectDirs.push(project);
+      continue;
+    }
+    // Check if slug belongs to a removed wt worktree (<parent>/<main>.<branch>) by confirming
+    // its first jsonl's cwd starts with <main>. (avoids false positives on unrelated siblings like repo-sibling).
+    if (name.startsWith(siblingSlugPrefix) && name !== mainSlug) {
+      let matchedRemoved = false;
+      for (const file of readdirSync(project)) {
+        if (!file.endsWith(".jsonl")) continue;
+        const cwd = firstLineCwd(join(project, file));
+        if (cwd !== null && cwd.startsWith(join(parentDir, `${mainName}.`))) {
+          matchedRemoved = true;
+          break;
+        }
+      }
+      if (matchedRemoved) projectDirs.push(project);
+    }
+  }
+
+  const found: string[] = [];
+  for (const project of projectDirs) {
     for (const name of readdirSync(project)) {
       if (name.endsWith(".jsonl")) found.push(join(project, name));
     }
@@ -76,7 +131,7 @@ function firstLine(path: string): string {
   }
 }
 
-function codexCwd(path: string): string | null {
+function firstLineCwd(path: string): string | null {
   let first: unknown;
   try {
     first = JSON.parse(firstLine(path));
@@ -84,6 +139,7 @@ function codexCwd(path: string): string | null {
     return null;
   }
   if (!isRecord(first)) return null;
+  if (typeof first.cwd === "string") return first.cwd;
   const payload = first.type === "session_meta" ? first.payload : first;
   if (isRecord(payload) && typeof payload.cwd === "string") return payload.cwd;
   return null;
@@ -100,24 +156,68 @@ function walkJsonl(root: string, found: string[]): void {
   }
 }
 
-function codexTranscripts(dirs: string[], since: number): string[] {
+function codexTranscripts(repo: RepoDirs, since: number): string[] {
   const root = join(process.env.CODEX_HOME || join(homedir(), ".codex"), "sessions");
   if (!isDirectory(root)) return [];
-  const wanted = dirs.map(String);
   const candidates: string[] = [];
   walkJsonl(root, candidates);
   const found: string[] = [];
   for (const path of candidates) {
     if (statSync(path).mtimeMs / 1000 < since) continue;
-    const cwd = codexCwd(path);
+    const cwd = firstLineCwd(path);
     if (cwd === null) continue;
-    if (wanted.some((w) => cwd === w || cwd.startsWith(w + sep))) found.push(path);
+    if (matchesProjectPath(cwd, repo)) found.push(path);
+  }
+  return found;
+}
+
+const PATH_END = new Set(['"', "'", "/", "\\", " ", "\t", "\r", "\n", ",", "}", "]", ")"]);
+
+function hasBoundedPath(text: string, path: string): boolean {
+  let idx = text.indexOf(path);
+  while (idx >= 0) {
+    const after = text[idx + path.length];
+    if (after === undefined || PATH_END.has(after)) return true;
+    idx = text.indexOf(path, idx + 1);
+  }
+  return false;
+}
+
+function antigravityWorkspaceMatch(transcriptPath: string, repo: RepoDirs): boolean {
+  // Read first 64 KB to inspect workspace metadata without printing or loading full transcripts.
+  const fd = openSync(transcriptPath, "r");
+  try {
+    const buf = Buffer.alloc(65536);
+    const n = readSync(fd, buf, 0, buf.length, 0);
+    const head = buf.subarray(0, n).toString("utf-8");
+    for (const dir of repo.dirs) {
+      if (hasBoundedPath(head, dir)) return true;
+    }
+    return head.includes(`${repo.mainDir}.`);
+  } catch {
+    return false;
+  } finally {
+    closeSync(fd);
+  }
+}
+
+function antigravityTranscripts(repo: RepoDirs, since: number): string[] {
+  const agyHome = process.env.ANTIGRAVITY_HOME || join(homedir(), ".gemini", "antigravity");
+  const root = join(agyHome, "brain");
+  if (!isDirectory(root)) return [];
+  const found: string[] = [];
+  for (const entry of readdirSync(root, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const candidate = join(root, entry.name, ".system_generated", "logs", "transcript.jsonl");
+    if (!isFile(candidate)) continue;
+    if (statSync(candidate).mtimeMs / 1000 < since) continue;
+    if (antigravityWorkspaceMatch(candidate, repo)) found.push(candidate);
   }
   return found;
 }
 
 const PROG = "transcripts.ts";
-const USAGE = `usage: ${PROG} [-h] [--days DAYS] [--host {claude,codex,all}] [--subagents] [--exclude EXCLUDE] [--cwd CWD]`;
+const USAGE = `usage: ${PROG} [-h] [--days DAYS] [--host {claude,codex,antigravity,all}] [--subagents] [--exclude EXCLUDE] [--cwd CWD]`;
 
 function usageError(message: string): never {
   process.stderr.write(`${USAGE}\n${PROG}: error: ${message}\n`);
@@ -131,7 +231,7 @@ function helpText(): string {
     "options:\n" +
     "  -h, --help            show this help message and exit\n" +
     "  --days DAYS           window in days (default 7; 0 for all)\n" +
-    "  --host {claude,codex,all}\n" +
+    "  --host {claude,codex,antigravity,all}\n" +
     "  --subagents           include Claude Code subagent transcripts\n" +
     "  --exclude EXCLUDE     session id to skip, such as the current one\n" +
     "  --cwd CWD             a directory in the repository (default: here)\n"
@@ -166,8 +266,10 @@ function parseArgs(argv: string[]): Args | null {
       if (value === "" || Number.isNaN(days)) usageError(`argument --days: invalid float value: '${value}'`);
       args.days = days;
     } else if (name === "--host") {
-      if (value !== "claude" && value !== "codex" && value !== "all") {
-        usageError(`argument --host: invalid choice: '${value}' (choose from 'claude', 'codex', 'all')`);
+      if (value !== "claude" && value !== "codex" && value !== "antigravity" && value !== "all") {
+        usageError(
+          `argument --host: invalid choice: '${value}' (choose from 'claude', 'codex', 'antigravity', 'all')`,
+        );
       }
       args.host = value;
     } else if (name === "--subagents") {
@@ -194,10 +296,11 @@ function main(argv: string[]): number {
     return 0;
   }
   const since = args.days <= 0 ? 0 : Date.now() / 1000 - args.days * 86400;
-  const dirs = worktreeDirs(args.cwd);
+  const repo = worktreeDirs(args.cwd);
   const paths: string[] = [];
-  if (args.host === "claude" || args.host === "all") paths.push(...claudeTranscripts(dirs, args.subagents));
-  if (args.host === "codex" || args.host === "all") paths.push(...codexTranscripts(dirs, since));
+  if (args.host === "claude" || args.host === "all") paths.push(...claudeTranscripts(repo, args.subagents));
+  if (args.host === "codex" || args.host === "all") paths.push(...codexTranscripts(repo, since));
+  if (args.host === "antigravity" || args.host === "all") paths.push(...antigravityTranscripts(repo, since));
 
   const rows: Array<[number, string]> = [];
   for (const path of new Set(paths)) {

@@ -1,114 +1,77 @@
 ---
 name: codebase-design
-description: Design a consequential new interface, or review existing module boundaries and propose deepening refactors that cut coupling and caller complexity. Report-only for reviews; implementation is separate.
+description: "Sketch types, signatures, and module boundaries before code, design a consequential new interface, or review existing modules for deepening refactors that cut coupling and caller complexity. Use for 'architect this', 'design the interface', or module boundary reviews. Report-only for reviews; implementation is separate."
 argument-hint: "<interface or module>"
 ---
 
 # Codebase design: deep modules
 
-The goal of module design is **depth**: a lot of behavior behind a small
-interface. The vocabulary below supports precise reasoning. Use the project's
-established terms when they communicate the design more clearly.
+The goal of module design is **depth**: substantial behavior behind a small,
+clear interface. Use the project's established terms when they communicate
+better than generic labels.
 
 Pick the mode:
 
-- **Design a new interface** (you build or plan a new module): follow
-  [Design mode](#design-mode).
-- **Review existing modules** (find friction, propose deepening refactors):
-  follow [Review mode](#review-mode).
+- **Design a new interface or module shape** (before writing code that crosses
+  a function boundary): follow [Design mode](#design-mode).
+- **Review existing modules** (surface coupling and propose deepening
+  refactors): follow [Review mode](#review-mode).
 
 ## Vocabulary
 
-- **Module.** Anything with an interface and an implementation (a function,
-  class, package, or slice).
-- **Interface.** Everything a caller must know to use the module correctly:
-  types, invariants, ordering constraints, error modes, required config, and
-  performance characteristics. It is more than the type signature.
-- **Implementation.** The code inside.
-- **Depth.** Leverage at the interface: how much behavior a caller (or test)
-  can exercise per unit of interface they must learn. A **deep** module has
-  high leverage. A **shallow** module has an interface nearly as complex as
-  its implementation.
-- **Seam.** Where an interface lives; a place where behavior can change
-  without an edit in place.
-- **Adapter.** A concrete thing that satisfies an interface at a seam.
-- **Leverage.** The caller's benefit from depth. **Locality** is the
-  maintainer's benefit: changes, bugs, and knowledge sit in one place.
-
-**Depth is a property of the interface, not the implementation.**
+- **Module.** Anything with an interface and an implementation (function, class,
+  package, or slice).
+- **Interface.** Everything a caller must know (types, invariants, ordering,
+  error modes, config, cost). **Depth** is caller leverage per unit of
+  interface.
+- **Seam / Adapter.** Where an interface lives and a concrete implementation
+  satisfying it.
 
 ## Key tests
 
-- **Deletion test.** Imagine deleting the module. If complexity vanishes, it
-  was a pass-through. If complexity reappears across N callers, it was earning
+- **Deletion test.** Imagine deleting the module. If complexity vanishes, it is
+  a pass-through wrapper; if complexity reappears across N callers, it earns
   its keep.
-- **The interface is the test seam.** Callers and tests cross the same seam;
-  if a test bypasses it, check whether the test protects a real contract before
-  deciding that the module needs reshaping.
-- **Adapter count is evidence, not a rule.** Multiple justified adapters make a
-  seam concrete; one adapter can still be warranted by a real external contract
-  or a test substitute.
-- **Reader load.** Collapse wrappers and pass-through layers that only forward,
-  shrink mutable state scope, and derive values rather than syncing copies.
+- **Interface as test seam.** Callers and tests cross the same public seam.
+  Guard external data at system boundaries, trust internal types, and encode
+  stateful or heavily branched domains in explicit data structures instead of
+  scattered conditionals.
+- **Reader load.** Collapse wrappers and shrink mutable scope when tracing
+  requires jumping across layers that do not pay for themselves.
 
 ## Design mode
 
-Follow these steps. The paragraphs below give the detail of each.
-
-1. `1-map-the-callers`: For a consequential new interface, map representative
-   callers and the behavior they need.
-2. `2-weigh-the-trade-offs`: Weigh the dependency, result, and hidden-complexity
-   options against the real callers, side effects, and external contracts.
-3. `3-specify-the-interface`: Specify invariants, ordering, error modes,
-   defaults, and costs, then show one caller use.
-4. `4-compare-interfaces`: Compare materially different interfaces only when a
-   real trade-off exists. For a design with no precedent in the codebase,
-   always build two or three competing sketches.
-
-Consider, rather than assume, whether the design should:
-
-- accept dependencies at the boundary instead of creating them internally;
-- return computed results where that makes the behavior easier to observe; and
-- hide incidental complexity such as retries, device placement, or tokenization
-  behind a small interface.
-
-Choose these trade-offs from the real callers, side effects, and external
-contracts. A pure function or injected dependency is not automatically a better
-seam.
-
-Before you write stateful or branching logic, encode the domain in one data
-structure or explicit state machine instead of scattered booleans; in existing
-code, find implicit state machines before adding a branch. Validate and parse
-untyped data at system boundaries and trust internal types inside.
-
-For a consequential new interface, map representative callers and the behavior
-they need. Specify invariants, ordering, error modes, defaults, and costs before
-choosing the surface. Show at least one caller use and explain what complexity
-the implementation hides. Compare materially different interfaces only when a
-real trade-off exists; use [interface design](references/interface-design.md)
-for that comparison. Do not manufacture alternatives to an obvious interface.
-
-When the interface or architecture has no precedent in the codebase, build two
-or three competing sketches and compare them side by side before you commit to
-one.
+1. `1-trace-and-map-callers`: Trace every system the change touches, map
+   representative callers and the behavior they need, and name the data shape
+   and single owner of each piece of state.
+2. `2-weigh-trade-offs`: Decide from real callers, side effects, and external
+   contracts whether to inject dependencies, return computed results, or hide
+   incidental complexity (retries, device placement, tokenization). Do not
+   assume pure functions or extra indirection are automatically better.
+3. `3-specify-the-interface`: Specify types, signatures, invariants, ordering,
+   error modes, defaults, and costs, and show one concrete caller use.
+4. `4-compare-shapes`: When a real trade-off exists or the design has no
+   precedent in the codebase, sketch two or three competing shapes side by side
+   using [interface design](references/interface-design.md) and pick the shape
+   where each state has one owner and callers need to know least. Do not invent
+   alternatives for an obvious interface. If workarounds repeat during the
+   build, redesign the shape instead of patching around it.
 
 ## Review mode
 
 Surface architectural friction and propose **deepening opportunities**:
-refactors that turn shallow modules into deep ones. The aim is testability and
-AI-navigability. A review reports only. It does not authorize implementation.
-
-Follow these steps. Read [review details](references/review.md) for the
-friction signals, the candidate fields, ranking, and the documentation rules.
+refactors that turn shallow wrappers into deep modules. A review reports only
+and does not authorize implementation. Read [review details](references/review.md)
+for friction signals, ranking, and output fields.
 
 1. `1-explore-friction`: Explore the requested area and its callers for
    friction.
 2. `2-apply-deletion-test`: Apply the deletion test to each candidate module.
-3. `3-report-candidates`: Report candidates with strength, or say no refactor
-   is recommended.
-4. `4-interview-on-chosen-design`: Settle a chosen design with the user before
-   implementation. Use [interview-user](../interview-user/SKILL.md). Classify the dependencies
-   of the chosen candidate with [deepening](references/deepening.md).
+3. `3-report-candidates`: Report candidates with strength, or state that no
+   refactor is recommended.
+4. `4-interview-on-chosen-design`: Settle a chosen design with the user via
+   [interview-user](../interview-user/SKILL.md) and classify its dependencies
+   with [deepening](references/deepening.md).
 
-Reply with the report only. Implementation is a new task, routed to the
-`refactor-structure` playbook of the `/swe:swe-mode` router.
+Reply with the report only. Implementation is a separate task routed to
+`refactor-structure`.

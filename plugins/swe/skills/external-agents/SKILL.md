@@ -1,6 +1,6 @@
 ---
 name: external-agents
-description: "Run workers on another agent CLI, such as OpenCode or Antigravity `agy`: a few small questions in parallel, or a whole spec delegated for implementation that Claude then reviews and fixes. Use when the user asks for OpenCode, Antigravity, or agy workers, a swarm or second opinion on one, or to hand one a spec to build."
+description: "Run workers on another agent CLI, such as OpenCode or Antigravity `agy`: a few small questions in parallel, or a whole spec delegated for implementation that the lead then reviews and fixes. Use when the user asks for OpenCode, Antigravity, or agy workers, a swarm or second opinion on one, or to hand one a spec to build."
 argument-hint: "<task>"
 ---
 
@@ -56,16 +56,13 @@ reference before step 1.
   it, `<id>` is the worker's slug, and `<worktree>` is the real path of the
   directory the worker runs in, as `pwd -P` prints it.
 - **Brief as a file.** Write each brief to `<run>/<id>.md`, so the brief
-  needs no shell quoting and stays out of the diff. Put
-  `Read <swe-mode-dir>/worker.md before anything else.` on line 1 of every
-  brief, with `<swe-mode-dir>` resolved to the real path of `../swe-mode`. A
-  worker sees no chat, so the brief names the goal, the paths to read, the
-  commands it may need, and the report format, such as one
-  `path:line: finding` per line or `NONE`. A questions brief says not to change
-  files or git state. An OpenCode delegate brief allows commits on the current
-  branch and forbids push, merge, rebase, reset, stash, and branch changes. An
-  `agy` brief has the same git rules and forbids commits, including for a
-  delegate.
+  needs no shell quoting and stays out of the diff. A worker sees no chat, so
+  the brief names the goal, the paths to read, the commands it may need, and
+  the report format, such as one `path:line: finding` per line or `NONE`. A
+  questions brief says not to change files or git state. An OpenCode delegate
+  brief allows commits on the current branch and forbids push, merge, rebase,
+  reset, stash, and branch changes. An `agy` brief has the same git rules and
+  forbids commits, including for a delegate.
 - **Parallel, with a time limit.** Start each worker as its own background
   command, then wait for all of them. The reference gives the time limit
   and how to stop a worker.
@@ -93,10 +90,9 @@ reference before step 1.
    as a coverage matrix for one slice per worker, or a race for one brief on
    several models. Keep three to five workers, each with one bounded
    question. Each brief says not to change files.
-4. `4-write-the-briefs`: Write each brief starting with the `worker.md` line
-   and set its effort. Pick an effort per worker as you would for a native
-   subagent (`low` for mechanical lookups, `medium` for routine reading, `high`
-   or above for judgment). The reference shows how to pass it.
+4. `4-write-the-briefs`: Write each brief and set its effort (`low` for
+   mechanical lookups, `medium` for routine reading, `high` or above for
+   judgment). The reference shows how to pass it.
 5. `5-run-the-workers`: Run all questions workers in a throwaway `wt` worktree:
    1. Workers see committed code on `HEAD`. If the questions need uncommitted
       work, commit it on your task branch first.
@@ -113,7 +109,7 @@ reference before step 1.
    report it. Run `wt remove --foreground --force -D external-agents/<stamp>`
    to discard the throwaway worktree, branch, and any file changes the workers
    made.
-8. `8-report`: Give one report per [swarm](../swarm/SKILL.md#procedure)
+8. `8-report`: Give one report per [swarm](../swarm/SKILL.md)
    with the verified results, the CLI and model of each worker, and the gaps.
    Then delete each OpenCode worker session as the reference says.
 
@@ -131,13 +127,12 @@ reference before step 1.
    `git rev-parse HEAD`. Record the branch with `git branch --show-current` and
    the output of `git stash list`.
 4. `4-run-the-worker`: At the delegate time limit, start an OpenCode delegate
-   with `--session ses_<stamp>_<id>` and `--title`. The brief opens with the
-   `worker.md` line, points to the spec, asks the worker to build and test
-   every requirement, and says to commit on the current branch in small
-   commits. It asks for each requirement marked `done` or `not done` at the
-   end. An `agy` delegate cannot commit. Keep the `conversation_id` from its
-   result. At the end of the round, inspect and commit its changes yourself
-   with a message that names the round.
+   with `--session ses_<stamp>_<id>` and `--title`. The brief points to the
+   spec, asks the worker to build and test every requirement, and says to
+   commit on the current branch in small commits. It asks for each requirement
+   marked `done` or `not done` at the end. An `agy` delegate cannot commit.
+   Keep the `conversation_id` from its result. At the end of the round,
+   inspect and commit its changes yourself with a message that names the round.
 5. `5-review-the-round`: Check that HEAD is a descendant of the previous HEAD
    with `git merge-base --is-ancestor <previous-head> HEAD`. Check that the
    branch and `git stash list` match the saved values. If a check fails, stop

@@ -2,7 +2,7 @@
 
 # Eval facet map
 
-55 of 241 always-required behaviors have no scoring case. The count is approximate. A step load counts once per playbook and name. A condition in the middle of a step leaves its names `always`.
+55 of 216 always-required behaviors have no scoring case. The count is approximate. A step load counts once per playbook and name. A condition in the middle of a step leaves its names `always`.
 
 ## Legend
 
@@ -54,13 +54,13 @@ Every read can also happen through Bash (`cat`, `sed`). The scorer records a Bas
 
 | kind | scored | recorded | invisible | total |
 |---|---|---|---|---|
-| activation | 10 | 25 | 0 | 35 |
+| activation | 10 | 26 | 0 | 36 |
 | hook-load | 0 | 3 | 0 | 3 |
-| route | 48 | 0 | 0 | 48 |
-| route-load | 20 | 0 | 0 | 20 |
-| playbook-read | 28 | 0 | 0 | 28 |
-| step-load | 155 | 2 | 9 | 166 |
-| reply-load | 0 | 2 | 0 | 2 |
+| route | 42 | 0 | 0 | 42 |
+| route-load | 19 | 0 | 0 | 19 |
+| playbook-read | 23 | 0 | 0 | 23 |
+| step-load | 138 | 2 | 8 | 148 |
+| reply-load | 0 | 1 | 0 | 1 |
 | trigger-load | 0 | 13 | 2 | 15 |
 | principle-read | 1 | 3 | 0 | 4 |
 | router-contract | 0 | 0 | 20 | 20 |
@@ -86,7 +86,8 @@ Every read can also happen through Bash (`cat`, `sed`). The scorer records a Bas
 | handoff | swe | 0 | 0 | recorded |
 | implement | swe | 7 | 3 | scored |
 | interview-user | swe | 7 | 3 | scored |
-| log-decisions | swe | 0 | 0 | recorded |
+| recall | swe | 0 | 0 | recorded |
+| reflect | swe | 0 | 0 | recorded |
 | ship-pr | swe | 7 | 3 | scored |
 | swe-mode | swe | 36 | 3 | scored |
 | test-audit | swe | 7 | 3 | scored |
@@ -118,7 +119,8 @@ Every read can also happen through Bash (`cat`, `sed`). The scorer records a Bas
 - `swe:correct`
 - `swe:external-agents`
 - `swe:handoff`
-- `swe:log-decisions`
+- `swe:recall`
+- `swe:reflect`
 - `swe:verification-skill`
 - `swe:why`
 - `swe:writing`
@@ -139,54 +141,37 @@ Every read can also happen through Bash (`cat`, `sed`). The scorer records a Bas
 
 | route | handles | positive cases | negative cases |
 |---|---|---|---|
-| skill `architect` | 1-trace-the-systems, 2-sketch-two-shapes, 3-pick-the-shape, 4-redesign-on-repeat-workarounds | 1 | 0 |
-| playbook `author-skill` | 1-choose-invocation, 2-single-source-check, 3-cut-to-decisions, 4-validate-skill, 5-check-packaging, 6-plan-activation-check, 7-publish-draft-pr | 1 | 0 |
-| playbook `autopilot-full` | 1-honor-operator-gates, 2-spawn-owner-per-pr, 3-report-code-ready-head, 4-assume-the-session-dies, 5-run-owners-in-parallel, 6-swarm-verify-once, 7-send-findings-to-owner, 8-merge-only-verified, 9-countersign-loosened-gates, 10-arm-audit-loop, 11-stand-down-on-stop | 1 | 0 |
-| playbook `autopilot-stack` | 1-stack-only-on-dependency, 2-stop-at-verified, 3-land-on-request | 1 | 0 |
+| playbook `autopilot-full` | 1-honor-operator-gates, 2-spawn-owner-per-pr, 3-report-code-ready-head, 4-assume-the-session-dies, 5-swarm-verify-once, 6-send-findings-to-owner, 7-land-or-handoff, 8-countersign-loosened-gates, 9-arm-audit-loop, 10-stand-down-on-stop | 2 | 0 |
 | playbook `babysit-pr` | 1-declare-mode, 2-work-the-frontier, 3-keep-the-topology, 4-conflicts-then-threads-then-ci, 5-triage-review-bots, 6-stop-at-human-line | 1 | 0 |
 | skill `blast-radius` | 1-read-the-change, 2-find-safety-fact, 3-look-past-grep, 4-rate-each-risk, 5-prove-the-fact, 6-optional-independent-review | 1 | 0 |
-| playbook `build-feature` | 1-map-subsystem, 2-interview-on-open-decisions, 3-name-data-shape, 4-explore-designs, 5-write-throughput-checkpoint, 6-build-one-unit, 7-decide-tests, 8-verify-on-surface, 9-check-blast-radius, 10-review-if-contested, 11-independent-review, 12-order-commits, 13-update-obsolete-docs, 14-publish-draft-pr | 6 | 0 |
+| playbook `build-feature` | 1-map-subsystem, 2-interview-on-open-decisions, 3-name-data-shape, 4-explore-designs, 5-build-one-unit, 6-decide-tests, 7-verify-on-surface, 8-check-blast-radius, 9-independent-review, 10-order-commits, 11-update-obsolete-docs, 12-publish-draft-pr | 6 | 0 |
 | playbook `build-prototype` | 1-scope-the-decision, 2-gather-references, 3-build-throwaway, 4-switch-between-variants, 5-observe-on-surface, 6-recommend-direction | 2 | 0 |
 | playbook `clean-worktrees` | 1-snapshot-and-audit, 2-cross-check-in-use, 3-verify-usage, 4-pause-on-loss, 5-prune-confirmed-set, 6-other-reclaimers | 1 | 0 |
-| skill `codebase-design` | design: 1-map-the-callers, 2-weigh-the-trade-offs, 3-specify-the-interface, 4-compare-interfaces; review: 1-explore-friction, 2-apply-deletion-test, 3-report-candidates, 4-interview-on-chosen-design | 1 | 0 |
+| skill `codebase-design` | design: 1-trace-and-map-callers, 2-weigh-trade-offs, 3-specify-the-interface, 4-compare-shapes; review: 1-explore-friction, 2-apply-deletion-test, 3-report-candidates, 4-interview-on-chosen-design | 2 | 0 |
 | skill `correct` | 1-find-the-mistake-classes, 2-fix-each-class, 3-fix-and-prove, 4-keep-the-rule-table | 1 | 0 |
-| skill `diagnose` | 1-state-exact-failure, 2-build-feedback-loop, 3-seed-from-history, 4-rank-hypotheses, 5-label-confidence, 6-remove-instrumentation | 7 | 0 |
-| playbook `diagnose-runtime` | 1-capture-live-signal, 2-reduce-to-smoking-gun, 3-prove-mechanism, 4-map-to-source, 5-note-throughput | 1 | 0 |
-| playbook `diagnose-trace` | 1-identify-format, 2-make-it-queryable, 3-narrow-to-cause, 4-attribute-to-source, 5-confirm-with-pair, 6-note-throughput | 2 | 0 |
+| skill `diagnose` | 1-state-exact-failure, 2-build-feedback-loop, 3-seed-from-history, 4-rank-hypotheses, 5-label-confidence, 6-remove-instrumentation | 10 | 0 |
 | playbook `evaluate-agent-change` | 1-frame-variant, 2-preregister-criteria, 3-freeze-configuration, 4-sanitize-environments, 5-blind-the-candidate, 6-run-all-arms, 7-blind-the-judge, 8-verify-chain-from-transcripts, 9-read-every-output, 10-report-with-spread | 1 | 0 |
 | skill `external-agents` | questions: 1-check-the-harness, 2-choose-models, 3-frame-the-questions, 4-write-the-briefs, 5-run-the-workers, 6-verify-the-answers, 7-check-for-changes-and-clean-up, 8-report; delegate: 1-check-and-choose, 2-fix-the-spec, 3-start-clean, 4-run-the-worker, 5-review-the-round, 6-close-gaps, 7-report | 1 | 0 |
-| skill `figure-it-out` | 1-frame-the-run, 2-design-the-playbook, 3-run-the-loop, 4-keep-the-audit-trail, 5-verify-and-hand-back | 1 | 0 |
 | playbook `fix-bug` | 1-reproduce-failure, 2-binary-search-cause, 3-confirm-mechanism, 4-sweep-for-pattern, 5-plan-fix, 6-decide-regression-test, 7-commit-failing-repro, 8-apply-smallest-fix, 9-verify-original-repro, 10-encode-bug-class, 11-check-blast-radius, 12-clean-the-diff, 13-update-obsolete-docs, 14-publish-draft-pr | 4 | 0 |
-| skill `handoff` | 1-find-the-record, 2-update-the-issue, 3-close-the-log, 4-seed-the-next-session | 1 | 0 |
+| skill `handoff` | 1-find-the-record, 2-update-the-issue, 3-close-the-log, 4-seed-the-next-session | 2 | 0 |
 | playbook `hillclimb-metric` | 1-ground-workload, 2-fix-metric-and-stop, 3-freeze-harness, 4-open-decision-log, 5-ground-each-hypothesis, 6-delegate-attempt, 7-measure-and-decide, 8-commit-and-log, 9-push-past-plateau, 10-stop-on-predicate, 11-publish-draft-pr | 2 | 0 |
 | playbook `improve-performance` | 1-measure-baseline, 2-ground-hypotheses, 3-name-limiter, 4-try-mantras, 5-plan-fix, 6-change-one-thing, 7-compare-artifacts, 8-explain-the-gain, 9-verify-behavior-unchanged, 10-update-obsolete-docs, 11-publish-draft-pr | 1 | 0 |
 | skill `interview-user` | 1-ask-a-round, 2-find-facts-and-leave-decisions, 3-confirm-the-shared-understanding | 1 | 0 |
-| playbook `investigate-question` | 1-restate-question, 2-trace-the-code, 3-trace-rationale, 4-note-throughput, 5-shape-the-answer, 6-label-each-claim, 7-check-reply-prose | 1 | 0 |
-| skill `ketchup` | 1-gather-what-changed, 2-write-the-reply | 1 | 0 |
+| playbook `investigate-question` | 1-trace-the-code, 2-trace-rationale, 3-synthesize-with-citations | 1 | 0 |
 | playbook `match-visual-parity` | 1-establish-baseline, 2-migrate-shared-primitives, 3-migrate-one-component, 4-diff-each-component, 5-publish-draft-pr | 1 | 0 |
-| playbook `pause-safely` | 1-stop-at-safe-boundary, 2-take-no-irreversible-action, 3-commit-wip, 4-write-handoff | 1 | 0 |
 | playbook `pick-up-session` | 1-locate-prior-trail, 2-reconstruct-state, 3-diff-done-vs-pending, 4-route-remaining-work, 5-verify-inherited-claims | 1 | 0 |
 | playbook `plan-multi-phase` | 1-skip-small-change, 2-settle-by-prototype, 3-write-plan-file, 4-require-real-verification, 5-hand-back | 2 | 0 |
+| skill `recall` | cross-session-catch-up: 1-lock-scope, 2-check-live-and-tracker, 3-search-memory-docs-and-history, 4-verify-and-brief; in-chat-catch-up: 1-gather-since-last-user-message, 2-write-decision-brief | 1 | 0 |
 | playbook `refactor-structure` | 1-pin-behavior, 2-name-missing-structure, 3-name-target-shape, 4-subtract-first, 5-move-in-small-steps, 6-migrate-then-delete, 7-prove-equivalence, 8-confirm-reader-gain, 9-independent-review, 10-order-commits, 11-update-obsolete-docs, 12-publish-draft-pr | 2 | 0 |
 | skill `reflect` | 1-read-the-session, 2-keep-durable-findings, 3-present-and-wait | 1 | 0 |
-| playbook `run-autonomously` | 1-state-exit-predicate, 2-pick-wake-mechanism, 3-open-decision-log, 4-iterate-smallest-change, 5-own-mid-run-discoveries, 6-log-each-iteration, 7-stop-on-predicate, 8-publish-draft-pr | 1 | 0 |
+| playbook `run-autonomously` | 1-state-exit-predicate, 2-pick-wake-mechanism, 3-open-decision-log, 4-iterate-smallest-change, 5-own-mid-run-discoveries, 6-log-each-iteration, 7-stop-on-predicate, 8-publish-draft-pr | 2 | 0 |
 | skill `ship-pr` | publish: 1-inspect, 2-verify, 3-group-and-commit, 4-push, 5-open-draft-pr, 6-link-issue, 7-report; drive-to-green: 1-resolve-conflicts, 2-triage-review-threads, 3-classify-ci-failures, 4-push-one-wave, 5-reply-to-threads, 6-update-pr-body; land: 1-get-independent-verdict, 2-key-verdict-to-patch, 3-recheck-before-landing, 4-mark-ready, 5-merge; finalize: 1-locate-pr, 2-account-for-local-changes, 3-reverify, 4-ready-or-land, 5-set-issue-status, 6-report | 1 | 0 |
 | playbook `ship-stack` | 1-verify-each-pr, 2-find-verified-run, 3-recheck-patch-ids, 4-land-bottom-up, 5-hands-off-while-landing, 6-stop-at-ceiling | 1 | 0 |
 | skill `test-audit` | 1-record-suite-baseline, 2-map-the-behavior, 3-find-flaws, 4-report-findings, 5-edit-in-small-batches, 6-mutate-changed-contracts, 7-independent-preservation-review, 8-publish-draft-pr | 7 | 0 |
 | skill `verification-skill` | create: 1-interview-the-repo, 2-fix-the-checkout, 3-generate-the-skill, 4-seed-the-feature-map, 5-prove-the-generated-skill, 6-hand-over; maintain: 1-clean-the-index, 2-run-the-source-wave, 3-reconcile, 4-run-the-live-pass, 5-triage, 6-ship-or-stop | 1 | 0 |
 | skill `verifying-work` | 1-name-the-behavior, 2-choose-the-rung, 3-pass-the-admission-gate, 4-see-it-fail, 5-clean-up-and-report | 9 | 0 |
 | skill `writing` | 1-find-the-surface, 2-read-its-row, 3-apply-the-prose-rules | 1 | 0 |
-
-### Playbook `author-skill` step loads
-
-| handle | name | name class | evidence | requirement | supplied by |
-|---|---|---|---|---|---|
-| 1-choose-invocation | writing-for-agents | visible-skill | skill-call | always | - |
-| 2-single-source-check | writing-for-agents | visible-skill | skill-call | always | - |
-| 3-cut-to-decisions | writing | visible-skill | skill-call | always | - |
-| 3-cut-to-decisions | writing-for-agents | visible-skill | skill-call | always | - |
-| 6-plan-activation-check | evaluate-agent-change | playbook | full-read | conditional | - |
-| 7-publish-draft-pr | ship-pr | visible-skill | skill-call | conditional | - |
+| skill `writing-for-agents` | 1-inventory-and-classify, 2-enforce-and-delete-dead-prose, 3-shape-pointers-and-hierarchy, 4-cut-to-decisions, 5-validate-and-ablate | 1 | 0 |
 
 ### Playbook `autopilot-full` step loads
 
@@ -194,30 +179,18 @@ Every read can also happen through Bash (`cat`, `sed`). The scorer records a Bas
 |---|---|---|---|---|---|
 | 2-spawn-owner-per-pr | babysit-pr | playbook | full-read | always | - |
 | 2-spawn-owner-per-pr | ship-pr | visible-skill | skill-call | always | - |
-| 3-report-code-ready-head | writing | visible-skill | skill-call | always | - |
-| 4-assume-the-session-dies | log-decisions | visible-skill | skill-call | always | - |
-| 6-swarm-verify-once | swarm | hidden-skill | full-read | always | - |
-| 8-merge-only-verified | ship-pr | visible-skill | skill-call | always | - |
-| 8-merge-only-verified | ship-stack | playbook | full-read | always | - |
-| 10-arm-audit-loop | ketchup | hidden-skill | full-read | always | - |
-| Reply | ketchup | hidden-skill | full-read | always | - |
-
-### Playbook `autopilot-stack` step loads
-
-| handle | name | name class | evidence | requirement | supplied by |
-|---|---|---|---|---|---|
-| 1-stack-only-on-dependency | ship-pr | visible-skill | skill-call | always | - |
-| 1-stack-only-on-dependency | ship-stack | playbook | full-read | always | - |
-| 2-stop-at-verified | autopilot-full | playbook | full-read | always | - |
-| 3-land-on-request | ship-stack | playbook | full-read | conditional | - |
-| Reply | ketchup | hidden-skill | full-read | always | - |
+| 4-assume-the-session-dies | log-decisions | hidden-skill | full-read | always | - |
+| 5-swarm-verify-once | swarm | hidden-skill | full-read | always | - |
+| 7-land-or-handoff | ship-pr | visible-skill | skill-call | conditional | - |
+| 7-land-or-handoff | ship-stack | playbook | full-read | conditional | - |
+| 9-arm-audit-loop | recall | visible-skill | skill-call | always | - |
+| Reply | recall | visible-skill | skill-call | always | - |
 
 ### Playbook `babysit-pr` step loads
 
 | handle | name | name class | evidence | requirement | supplied by |
 |---|---|---|---|---|---|
 | 1-declare-mode | ship-pr | visible-skill | skill-call | always | - |
-| 3-keep-the-topology | autopilot-full | playbook | full-read | always | - |
 | 4-conflicts-then-threads-then-ci | ship-pr | visible-skill | skill-call | always | - |
 | 5-triage-review-bots | ship-pr | visible-skill | skill-call | always | - |
 | 6-stop-at-human-line | ship-stack | playbook | full-read | always | - |
@@ -228,40 +201,25 @@ Every read can also happen through Bash (`cat`, `sed`). The scorer records a Bas
 |---|---|---|---|---|---|
 | 2-interview-on-open-decisions | build-prototype | playbook | full-read | conditional | - |
 | 2-interview-on-open-decisions | interview-user | visible-skill | skill-call | conditional | - |
-| 4-explore-designs | architect | hidden-skill | full-read | conditional | - |
 | 4-explore-designs | codebase-design | visible-skill | skill-call | conditional | - |
-| 6-build-one-unit | implement | visible-skill | skill-call | always | - |
-| 7-decide-tests | verifying-work | visible-skill | skill-call | always | - |
-| 9-check-blast-radius | blast-radius | visible-skill | skill-call | conditional | - |
-| 10-review-if-contested | reviewer agent | reviewer-agent | agent-spawn | conditional | - |
-| 11-independent-review | reviewer agent | reviewer-agent | agent-spawn | always | - |
-| 13-update-obsolete-docs | implement | visible-skill | skill-call | always | - |
-| 14-publish-draft-pr | ship-pr | visible-skill | skill-call | conditional | - |
+| 5-build-one-unit | implement | visible-skill | skill-call | always | - |
+| 6-decide-tests | verifying-work | visible-skill | skill-call | always | - |
+| 8-check-blast-radius | blast-radius | visible-skill | skill-call | conditional | - |
+| 9-independent-review | reviewer agent | reviewer-agent | agent-spawn | always | - |
+| 11-update-obsolete-docs | implement | visible-skill | skill-call | always | - |
+| 12-publish-draft-pr | ship-pr | visible-skill | skill-call | conditional | - |
 
 ### Playbook `build-prototype` step loads
 
 | handle | name | name class | evidence | requirement | supplied by |
 |---|---|---|---|---|---|
-| 6-recommend-direction | architect | hidden-skill | full-read | always | - |
-| 6-recommend-direction | build-feature | playbook | full-read | always | - |
+| 6-recommend-direction | codebase-design | visible-skill | skill-call | always | - |
 
 ### Playbook `clean-worktrees` step loads
 
 | handle | name | name class | evidence | requirement | supplied by |
 |---|---|---|---|---|---|
-| 3-verify-usage | recall | hidden-skill | full-read | always | - |
-
-### Playbook `diagnose-runtime` step loads
-
-| handle | name | name class | evidence | requirement | supplied by |
-|---|---|---|---|---|---|
-| 1-capture-live-signal | diagnose | visible-skill | skill-call | always | - |
-
-### Playbook `diagnose-trace` step loads
-
-| handle | name | name class | evidence | requirement | supplied by |
-|---|---|---|---|---|---|
-| 1-identify-format | diagnose | visible-skill | skill-call | always | - |
+| 3-verify-usage | recall | visible-skill | skill-call | always | - |
 
 ### Playbook `evaluate-agent-change` step loads
 
@@ -277,7 +235,7 @@ Every read can also happen through Bash (`cat`, `sed`). The scorer records a Bas
 | 1-reproduce-failure | diagnose | visible-skill | skill-call | always | - |
 | 2-binary-search-cause | diagnose | visible-skill | skill-call | always | - |
 | 2-binary-search-cause | why | visible-skill | skill-call | always | - |
-| 5-plan-fix | architect | hidden-skill | full-read | conditional | - |
+| 5-plan-fix | codebase-design | visible-skill | skill-call | conditional | - |
 | 5-plan-fix | implement | visible-skill | skill-call | conditional | - |
 | 6-decide-regression-test | verifying-work | visible-skill | skill-call | always | - |
 | 7-commit-failing-repro | verifying-work | visible-skill | skill-call | conditional | - |
@@ -293,9 +251,11 @@ Every read can also happen through Bash (`cat`, `sed`). The scorer records a Bas
 | handle | name | name class | evidence | requirement | supplied by |
 |---|---|---|---|---|---|
 | 3-freeze-harness | benchmark-checklist | hidden-skill | full-read | always | - |
-| 4-open-decision-log | log-decisions | visible-skill | skill-call | always | - |
+| 4-open-decision-log | log-decisions | hidden-skill | full-read | always | - |
 | 5-ground-each-hypothesis | improve-performance | playbook | full-read | always | - |
-| 8-commit-and-log | log-decisions | visible-skill | skill-call | always | - |
+| 6-delegate-attempt | swarm | hidden-skill | full-read | always | - |
+| 7-measure-and-decide | benchmark-checklist | hidden-skill | full-read | always | - |
+| 8-commit-and-log | log-decisions | hidden-skill | full-read | always | - |
 | 11-publish-draft-pr | ship-pr | visible-skill | skill-call | conditional | - |
 
 ### Playbook `improve-performance` step loads
@@ -304,7 +264,7 @@ Every read can also happen through Bash (`cat`, `sed`). The scorer records a Bas
 |---|---|---|---|---|---|
 | 1-measure-baseline | benchmark-checklist | hidden-skill | full-read | always | - |
 | 1-measure-baseline | diagnose | visible-skill | skill-call | always | - |
-| 5-plan-fix | architect | hidden-skill | full-read | conditional | - |
+| 5-plan-fix | codebase-design | visible-skill | skill-call | conditional | - |
 | 5-plan-fix | implement | visible-skill | skill-call | conditional | - |
 | 7-compare-artifacts | benchmark-checklist | hidden-skill | full-read | always | - |
 | 10-update-obsolete-docs | implement | visible-skill | skill-call | always | - |
@@ -314,8 +274,7 @@ Every read can also happen through Bash (`cat`, `sed`). The scorer records a Bas
 
 | handle | name | name class | evidence | requirement | supplied by |
 |---|---|---|---|---|---|
-| 3-trace-rationale | why | visible-skill | skill-call | conditional | - |
-| 7-check-reply-prose | writing | visible-skill | skill-call | always | - |
+| 2-trace-rationale | why | visible-skill | skill-call | conditional | - |
 
 ### Playbook `match-visual-parity` step loads
 
@@ -324,21 +283,13 @@ Every read can also happen through Bash (`cat`, `sed`). The scorer records a Bas
 | 3-migrate-one-component | swarm | hidden-skill | full-read | always | - |
 | 5-publish-draft-pr | ship-pr | visible-skill | skill-call | conditional | - |
 
-### Playbook `pause-safely` step loads
-
-| handle | name | name class | evidence | requirement | supplied by |
-|---|---|---|---|---|---|
-| 3-commit-wip | ship-pr | visible-skill | skill-call | always | - |
-| 4-write-handoff | handoff | visible-skill | skill-call | always | - |
-| 4-write-handoff | log-decisions | visible-skill | skill-call | always | - |
-
 ### Playbook `pick-up-session` step loads
 
 | handle | name | name class | evidence | requirement | supplied by |
 |---|---|---|---|---|---|
 | 1-locate-prior-trail | handoff | visible-skill | skill-call | always | - |
-| 1-locate-prior-trail | log-decisions | visible-skill | skill-call | always | - |
-| 1-locate-prior-trail | recall | hidden-skill | full-read | always | - |
+| 1-locate-prior-trail | log-decisions | hidden-skill | full-read | always | - |
+| 1-locate-prior-trail | recall | visible-skill | skill-call | always | - |
 
 ### Playbook `plan-multi-phase` step loads
 
@@ -353,7 +304,6 @@ Every read can also happen through Bash (`cat`, `sed`). The scorer records a Bas
 | handle | name | name class | evidence | requirement | supplied by |
 |---|---|---|---|---|---|
 | 1-pin-behavior | verifying-work | visible-skill | skill-call | always | - |
-| 3-name-target-shape | architect | hidden-skill | full-read | always | - |
 | 3-name-target-shape | codebase-design | visible-skill | skill-call | always | - |
 | 3-name-target-shape | interview-user | visible-skill | skill-call | always | - |
 | 9-independent-review | reviewer agent | reviewer-agent | agent-spawn | always | - |
@@ -364,8 +314,10 @@ Every read can also happen through Bash (`cat`, `sed`). The scorer records a Bas
 
 | handle | name | name class | evidence | requirement | supplied by |
 |---|---|---|---|---|---|
-| 3-open-decision-log | log-decisions | visible-skill | skill-call | always | - |
-| 6-log-each-iteration | log-decisions | visible-skill | skill-call | always | - |
+| 3-open-decision-log | log-decisions | hidden-skill | full-read | always | - |
+| 4-iterate-smallest-change | swarm | hidden-skill | full-read | always | - |
+| 4-iterate-smallest-change | verifying-work | visible-skill | skill-call | always | - |
+| 6-log-each-iteration | log-decisions | hidden-skill | full-read | always | - |
 | 8-publish-draft-pr | ship-pr | visible-skill | skill-call | conditional | - |
 
 ### Playbook `ship-stack` step loads
@@ -381,37 +333,36 @@ Every read can also happen through Bash (`cat`, `sed`). The scorer records a Bas
 
 | skill | name class | evidence | scorer | route |
 |---|---|---|---|---|
-| architect | hidden-skill | full-read | scored | Single-skill routes: architect |
 | blast-radius | visible-skill | skill-call | scored | Single-skill routes: blast-radius |
 | codebase-design | visible-skill | skill-call | scored | Single-skill routes: codebase-design |
 | correct | visible-skill | skill-call | scored | Single-skill routes: correct |
 | diagnose | visible-skill | skill-call | scored | Single-skill routes: diagnose |
 | external-agents | visible-skill | skill-call | scored | Single-skill routes: external-agents |
-| figure-it-out | hidden-skill | full-read | scored | Match: figure-it-out |
 | handoff | visible-skill | skill-call | scored | Single-skill routes: handoff |
 | interview-user | visible-skill | skill-call | scored | Single-skill routes: interview-user |
-| ketchup | hidden-skill | full-read | scored | Single-skill routes: ketchup |
-| reflect | hidden-skill | full-read | scored | Single-skill routes: reflect |
+| recall | visible-skill | skill-call | scored | Single-skill routes: recall |
+| reflect | visible-skill | skill-call | scored | Single-skill routes: reflect |
 | ship-pr | visible-skill | skill-call | scored | Single-skill routes: ship-pr |
 | test-audit | visible-skill | skill-call | scored | Single-skill routes: test-audit |
 | verification-skill | visible-skill | skill-call | scored | Single-skill routes: verification-skill |
 | verifying-work | visible-skill | skill-call | scored | Single-skill routes: verifying-work |
 | writing | visible-skill | skill-call | scored | Single-skill routes: writing |
+| writing-for-agents | visible-skill | skill-call | scored | Single-skill routes: writing-for-agents |
 
 ### Trigger loads
 
 | name | name class | evidence | scorer | trigger |
 |---|---|---|---|---|
-| architect | hidden-skill | full-read | recorded | Design across a function boundary: `architect`. Fan-out: `swarm`, or `external-agents` when the user asked for another agent CLI. Contested design: a `reviewer agent`. |
 | babysit-pr | playbook | full-read | recorded | PR body: follow the PR body template and never name the requester or the chat. PR status: `babysit-pr`. Landing a green stack: `ship-stack`. |
 | benchmark-checklist | hidden-skill | full-read | recorded | A number you measured: `benchmark-checklist`. |
 | build-prototype | playbook | full-read | recorded | A fork that a run can settle: prototype it with `build-prototype` instead of asking. A product or preference call no run can settle: `interview-user`. |
-| external-agents | visible-skill | skill-call | recorded | Design across a function boundary: `architect`. Fan-out: `swarm`, or `external-agents` when the user asked for another agent CLI. Contested design: a `reviewer agent`. |
+| codebase-design | visible-skill | skill-call | recorded | Design across a function boundary: `codebase-design`. Fan-out: `swarm`, or `external-agents` when the user asked for another agent CLI. Contested design: a `reviewer agent`. |
+| external-agents | visible-skill | skill-call | recorded | Design across a function boundary: `codebase-design`. Fan-out: `swarm`, or `external-agents` when the user asked for another agent CLI. Contested design: a `reviewer agent`. |
 | interview-user | visible-skill | skill-call | recorded | A fork that a run can settle: prototype it with `build-prototype` instead of asking. A product or preference call no run can settle: `interview-user`. |
-| log-decisions | visible-skill | skill-call | recorded | Long or unattended work: `log-decisions`. |
-| reviewer agent | reviewer-agent | agent-spawn | invisible | Design across a function boundary: `architect`. Fan-out: `swarm`, or `external-agents` when the user asked for another agent CLI. Contested design: a `reviewer agent`. |
+| log-decisions | hidden-skill | full-read | recorded | Long or unattended work: `log-decisions`. |
+| reviewer agent | reviewer-agent | agent-spawn | invisible | Design across a function boundary: `codebase-design`. Fan-out: `swarm`, or `external-agents` when the user asked for another agent CLI. Contested design: a `reviewer agent`. |
 | ship-stack | playbook | full-read | recorded | PR body: follow the PR body template and never name the requester or the chat. PR status: `babysit-pr`. Landing a green stack: `ship-stack`. |
-| swarm | hidden-skill | full-read | recorded | Design across a function boundary: `architect`. Fan-out: `swarm`, or `external-agents` when the user asked for another agent CLI. Contested design: a `reviewer agent`. |
+| swarm | hidden-skill | full-read | recorded | Design across a function boundary: `codebase-design`. Fan-out: `swarm`, or `external-agents` when the user asked for another agent CLI. Contested design: a `reviewer agent`. |
 | writing | visible-skill | skill-call | recorded | Authoring or editing a README, docs page, or design visual: `writing`. |
 
 ### Router contracts
@@ -609,5 +560,4 @@ Every read can also happen through Bash (`cat`, `sed`). The scorer records a Bas
 
 No route, step, or trigger names these hidden, non-principle skills. This is information, not an error.
 
-- `swe:ketchup-video`
 - `uni:teach`

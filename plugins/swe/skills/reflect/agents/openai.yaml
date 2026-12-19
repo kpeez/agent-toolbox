@@ -1,4 +1,5 @@
 interface:
   display_name: "Reflect"
+  short_description: "Mine a session for durable skill edits and check-backlog items"
 policy:
-  allow_implicit_invocation: false
+  allow_implicit_invocation: true
