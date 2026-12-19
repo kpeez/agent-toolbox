@@ -1,0 +1,9 @@
+{
+  "name": "verify-pr-lifecycle",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@anomaly/tear": "0.4.0",
+    "@types/node": "22.20.5"
+  }
+}
