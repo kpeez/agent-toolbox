@@ -26,7 +26,7 @@ Preserve unrelated working-tree changes.
 
 ## Hooks and runtimes
 
-- Per-call hooks (`PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PermissionRequest`) must start no runtime on a no-op call. Gate them with `[ -n "$VAR" ] || exit 0; ` in `hooks.json` or with a POSIX `sh` gate (`sh "$CLAUDE_PLUGIN_ROOT"/<path>.sh`) that reads stdin with builtins and sources `scripts/run-ts` only on a match.
+- Per-call hooks (`PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PermissionRequest`) must start no runtime on a no-op call. Gate them with `[ -n "$VAR" ] || exit 0; ` (or the Antigravity JSON no-op variant in root `hooks.json`) or with a POSIX `sh` gate that reads stdin with builtins and sources `scripts/run-ts` only on a match. Commands in `hooks/hooks.json` wrap execution in a single-quoted `sh -c` resolver (`PLUGIN_ROOT` -> `AGENT_PLUGIN_ROOT` -> `$CLAUDE_PLUGIN_ROOT`) so `sh` and `fish` run them identically; Antigravity root `hooks.json` commands run relative to `./`.
 - Run each gated hook through its gate in tests so a gate that skips a real call fails. Never gate with the hook `if` field because `Bash(*gh*)` misses `bash <<'EOF'` with `gh pr create` inside.
 - Behind the gate, per-call hooks run TypeScript through `scripts/run-ts` or `cat` a `.md` file. Off the per-call path, a hook may also run a PEP 723 `uv run --script` Python file. See `.github/scripts/hook_runtime.py` for the CI-enforced command grammar.
 - Ship no compiled or bundled hooks. Plugins install from Git with no build step.

@@ -45,11 +45,13 @@ Antigravity CLI (`agy`):
 agy plugin install https://github.com/kpeez/agent-toolbox/tree/main/plugins/swe
 agy plugin install https://github.com/kpeez/agent-toolbox/tree/main/plugins/lab
 agy plugin install https://github.com/kpeez/agent-toolbox/tree/main/plugins/uni
+agy plugin install https://github.com/kpeez/agent-toolbox/tree/main/plugins/rex-agents
 ```
 
 `agy plugin install https://github.com/kpeez/agent-toolbox` installs every
-plugin. agy loads the skills and the session-start rule. It runs no hooks and
-skips the swe agents.
+plugin. agy loads the skills, the session-start rules from `rules/AGENTS.md`
+(`swe`, `lab`, and `uni`), and the native hooks from root `hooks.json` (`swe`
+and `rex-agents`).
 
 Hermes Agent, pinned to one commit (`--ref` takes a full 40-character SHA):
 

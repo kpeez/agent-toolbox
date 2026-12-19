@@ -364,7 +364,7 @@ def materialize(args):
             else:
                 removed.append(hooks_dir.relative_to(inputs).as_posix())
                 shutil.rmtree(hooks_dir)
-        for binding in (".mcp.json", "mcp.json"):
+        for binding in (".mcp.json", "mcp.json", "mcp_config.json", "hooks.json", "sidecars.json"):
             path = plugin / binding
             if path.exists():
                 removed.append(path.relative_to(inputs).as_posix())

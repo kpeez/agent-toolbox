@@ -1,5 +1,6 @@
 {
   "name": "rex-agents",
+  "displayName": "Rex Agents",
   "description": "Rex terminal plugin for agents: mirrors background commands into minimized floating panes with live status, waits on Rex events, drives other agent sessions in Rex blocks, and loads the using-rex rules in Rex panes",
   "author": {
     "name": "kpeez",
@@ -9,6 +10,7 @@
   "repository": "https://github.com/kpeez/agent-toolbox",
   "suggestedPrompts": [
     "Run the training job in a Rex pane and wait for it.",
-    "Drive a second agent session in Rex for this task."
+    "Drive a second agent session in Rex for this task.",
+    "Check the status of all running Rex agent panes."
   ]
 }

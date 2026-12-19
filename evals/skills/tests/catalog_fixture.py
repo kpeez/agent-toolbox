@@ -134,12 +134,32 @@ def write(path, text):
 
 def build(root):
     plugins, skills = root / "plugins", root / "evals" / "skills"
-    start = {"hooks": [{"type": "command", "command": 'cat "$CLAUDE_PLUGIN_ROOT"/hooks/session-start.md'}]}
+    start = {
+        "hooks": [
+            {
+                "type": "command",
+                "command": (
+                    'sh -c \'R="${PLUGIN_ROOT:-${AGENT_PLUGIN_ROOT:-$CLAUDE_PLUGIN_ROOT}}"; '
+                    '[ -n "$R" ] || exit 1; exec cat "$R"/hooks/session-start.md\''
+                ),
+            }
+        ]
+    }
     for plugin, names in SKILLS.items():
         write(plugins / plugin / ".claude-plugin" / "plugin.json", json.dumps({"name": plugin}))
         write(plugins / plugin / "rules" / "AGENTS.md", f"# {plugin} rules\n")
         write(plugins / plugin / "hooks" / "session-start.md", f"{plugin}: run go-deeper on a new task.\n")
-        gate = {"hooks": [{"type": "command", "command": 'sh "$CLAUDE_PLUGIN_ROOT"/hooks/pr-body-gate.sh'}]}
+        gate = {
+            "hooks": [
+                {
+                    "type": "command",
+                    "command": (
+                        'sh -c \'R="${PLUGIN_ROOT:-${AGENT_PLUGIN_ROOT:-$CLAUDE_PLUGIN_ROOT}}"; '
+                        '[ -n "$R" ] || exit 1; exec sh "$R"/hooks/pr-body-gate.sh\''
+                    ),
+                }
+            ]
+        }
         hooks = {"SessionStart": [start]} | ({"PreToolUse": [gate]} if plugin == "swe" else {})
         write(plugins / plugin / "hooks" / "hooks.json", json.dumps({"hooks": hooks}))
         for name in names:

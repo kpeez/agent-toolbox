@@ -6,19 +6,15 @@
 """Run every plugin hook command on every host shell and runtime, and compare what each one does.
 
 Claude Code runs a hook command with sh. Codex runs it with the user's shell,
-which may be fish. run-ts starts bun when it is on PATH, else node. A hook that
-works on one of these hosts and does nothing on another is the bug this
-catches: fish rejecting `${CLAUDE_PLUGIN_ROOT}`, or node never calling a
-`main()` behind `import.meta.main`.
+which may be fish. Antigravity runs root hooks.json commands with sh in the
+plugin directory with PLUGIN_ROOT and PLUGIN_DATA set and strict JSON stdout.
+run-ts starts bun when it is on PATH, else node.
 
-Each cell is one shell (sh, fish) and one runtime (each --runtime, alone on
-PATH). For each hooks.json command and each recorded payload in
-hook_payloads.json that its event and matcher select, every cell must have the
-same effect as the first cell: exit code, stdout, stderr, and the files in its
-sandbox, after the runtime path and name are normalized. The first cell must
-have an effect, so a payload the hook ignores fails. The sandbox gives the
-hooks a Rex session: REX_SESSION, a fake `rex` that logs its calls, and one
-mirror block for the payload's session.
+For Claude/Codex hooks (`plugins/*/hooks/hooks.json`), each cell is one shell
+(sh, fish), one runtime (each --runtime, alone on PATH), and one root variable
+(CLAUDE_PLUGIN_ROOT, PLUGIN_ROOT). For Antigravity hooks (`plugins/*/hooks.json`),
+each cell is sh + each --runtime with PLUGIN_ROOT set and CWD = plugin root,
+and stdout must parse as valid JSON.
 
 Usage: hook_matrix.py --runtime <bun or node path> [--runtime ...]
 """
@@ -36,6 +32,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 PAYLOADS = json.loads((Path(__file__).parent / "hook_payloads.json").read_text())
 SHELLS = ("sh", "fish")
+ROOT_VARS = ("CLAUDE_PLUGIN_ROOT", "PLUGIN_ROOT")
 REX_SESSION = "rex-hook-matrix"
 FAKE_REX = """#!/bin/sh
 printf '%s\\n' "$*" >> "$HOME/rex-calls.log"
@@ -44,7 +41,7 @@ case "$*" in *program_status*) echo '{"records":[{"state":"done","updated_at":"1
 
 
 def selects(matcher: str | None, tool: str | None) -> bool:
-    """Claude Code's matcher rule: empty or `*` selects all; otherwise a regex over the tool name."""
+    """Matcher rule: empty or `*` selects all; otherwise a regex over the tool name."""
     if not matcher or matcher == "*" or tool is None:
         return True
     return re.fullmatch(matcher, tool) is not None
@@ -60,18 +57,26 @@ def snapshot(sandbox: Path) -> dict[str, str]:
 
 
 def run_cell(
-    command: str, plugin: Path, payload: dict, shell: str, runtime: Path, timeout: int
+    command: str,
+    plugin: Path,
+    payload: dict,
+    shell: str,
+    runtime: Path,
+    timeout: int,
+    *,
+    root_var: str = "CLAUDE_PLUGIN_ROOT",
+    antigravity: bool = False,
 ) -> dict:
     with tempfile.TemporaryDirectory() as tmp:
         sandbox = Path(tmp)
-        for sub in ("bin", "work", "xdg", "home/.cache/rex-agents"):
+        for sub in ("bin", "work", "xdg", "plugin_data", "home/.cache/rex-agents"):
             (sandbox / sub).mkdir(parents=True)
         (sandbox / "bin" / runtime.name).symlink_to(runtime)
         (sandbox / "bin" / "rex").write_text(FAKE_REX)
         (sandbox / "bin" / "rex").chmod(0o755)
-        # One row file of rex_mirror.ts remember: <session_id>.<uuid>.json.
+        session_id = payload.get("session_id") or payload.get("conversationId") or "unknown"
         block = {"rex_session": REX_SESSION, "block": "block-1"}
-        row = f"{payload['session_id']}.00000000-0000-4000-8000-000000000001.json"
+        row = f"{session_id}.00000000-0000-4000-8000-000000000001.json"
         (sandbox / "home/.cache/rex-agents" / row).write_text(json.dumps(block) + "\n")
         env = {
             "PATH": f"{sandbox / 'bin'}:/usr/bin:/bin",
@@ -79,9 +84,13 @@ def run_cell(
             "XDG_CONFIG_HOME": str(sandbox / "xdg/config"),
             "XDG_DATA_HOME": str(sandbox / "xdg/data"),
             "XDG_CACHE_HOME": str(sandbox / "xdg/cache"),
-            "CLAUDE_PLUGIN_ROOT": str(plugin),
             "REX_SESSION": REX_SESSION,
         }
+        if antigravity:
+            env["PLUGIN_ROOT"] = str(plugin)
+            env["PLUGIN_DATA"] = str(sandbox / "plugin_data")
+        else:
+            env[root_var] = str(plugin)
         stdin = json.dumps(payload).replace("@SANDBOX@", str(sandbox))
         before = snapshot(sandbox)
         try:
@@ -92,7 +101,7 @@ def run_cell(
                 capture_output=True,
                 text=True,
                 env=env,
-                cwd=sandbox / "work",
+                cwd=plugin if antigravity else sandbox / "work",
                 timeout=timeout,
             )
             effect = {
@@ -119,28 +128,92 @@ def run_cell(
         return json.loads(text)
 
 
-def hooks():
-    """Yield each hooks.json command with its plugin, case name, and the payloads it selects."""
+def claude_hooks():
+    """Yield each hooks/hooks.json command with its plugin, case name, and the payloads it selects."""
     for hooks_json in sorted(ROOT.glob("plugins/*/hooks/hooks.json")):
         plugin = hooks_json.parent.parent
         for event, groups in json.loads(hooks_json.read_text())["hooks"].items():
             for group in groups:
                 matcher = group.get("matcher")
                 name = f"{plugin.name} {event}{'/' + matcher if matcher else ''}"
-                payloads = [p for p in PAYLOADS if p["hook_event_name"] == event and selects(matcher, p.get("tool_name"))]
+                payloads = [
+                    p
+                    for p in PAYLOADS
+                    if p.get("hook_event_name") == event and selects(matcher, p.get("tool_name"))
+                ]
                 for hook in group["hooks"]:
                     yield plugin, name, hook, payloads
 
 
-def problems(plugin: Path, hook: dict, payload: dict, cells: list, label: dict) -> list[str]:
+def antigravity_hooks():
+    """Yield each root hooks.json command with its plugin, case name, and Antigravity payloads."""
+    for hooks_json in sorted(ROOT.glob("plugins/*/hooks.json")):
+        plugin = hooks_json.parent
+        for hook_name, spec in json.loads(hooks_json.read_text()).items():
+            for event, entries in spec.items():
+                if event == "enabled":
+                    continue
+                if event in ("PreToolUse", "PostToolUse"):
+                    for group in entries:
+                        matcher = group.get("matcher")
+                        name = f"{plugin.name}[agy:{hook_name}] {event}{'/' + matcher if matcher else ''}"
+                        payloads = [
+                            p
+                            for p in PAYLOADS
+                            if p.get("hookEventName") == event
+                            and selects(matcher, (p.get("toolCall") or {}).get("name"))
+                        ]
+                        for hook in group["hooks"]:
+                            yield plugin, name, hook, payloads
+                else:
+                    name = f"{plugin.name}[agy:{hook_name}] {event}"
+                    payloads = [p for p in PAYLOADS if p.get("hookEventName") == event]
+                    for hook in entries:
+                        yield plugin, name, hook, payloads
+
+
+def problems(
+    plugin: Path,
+    hook: dict,
+    payload: dict,
+    cells: list,
+    label: dict,
+    *,
+    antigravity: bool = False,
+) -> list[str]:
     """Run one hook and payload in every cell; return each way a cell differs from the reference cell."""
-    effects = [run_cell(hook["command"], plugin, payload, s, r, hook.get("timeout", 60)) for s, r in cells]
-    found = [f"{s} + {label[r]}: {json.dumps(e)[:400]}" for (s, r), e in zip(cells, effects) if e != effects[0]]
+    effects = [
+        run_cell(
+            hook["command"],
+            plugin,
+            payload,
+            s,
+            r,
+            hook.get("timeout", 60),
+            root_var=rv,
+            antigravity=antigravity,
+        )
+        for s, r, rv in cells
+    ]
+    found = [
+        f"{s} + {label[r]} ({rv}): {json.dumps(e)[:400]}"
+        for (s, r, rv), e in zip(cells, effects)
+        if e != effects[0]
+    ]
+    if antigravity:
+        if effects[0]["exit"] != 0:
+            found.insert(0, f"antigravity hook exited {effects[0]['exit']} (must exit 0 with JSON stdout)")
+        try:
+            parsed = json.loads(effects[0]["stdout"])
+            if not isinstance(parsed, dict):
+                found.insert(0, "antigravity hook stdout must be a JSON object")
+        except ValueError as err:
+            found.insert(0, f"antigravity hook stdout is not valid JSON: {err}")
     if not any(effects[0][key] for key in ("stdout", "stderr", "files", "removed")):
         found.insert(0, "the reference cell had no effect: pick a payload the hook acts on")
     if found:
-        s, r = cells[0]
-        found.insert(0, f"reference {s} + {label[r]}: {json.dumps(effects[0])[:400]}")
+        s, r, rv = cells[0]
+        found.insert(0, f"reference {s} + {label[r]} ({rv}): {json.dumps(effects[0])[:400]}")
     return found
 
 
@@ -157,19 +230,33 @@ def main() -> int:
                 parser.error(f"{folder}/{name} would be on every cell's PATH")
     if shutil.which("fish") is None:
         parser.error("fish is not installed")
-    cells = [(shell, runtime) for shell in SHELLS for runtime in args.runtime]
+    claude_cells = [(shell, runtime, rv) for shell in SHELLS for runtime in args.runtime for rv in ROOT_VARS]
+    agy_cells = [("sh", runtime, "PLUGIN_ROOT") for runtime in args.runtime]
     version = lambda r: subprocess.run([r, "--version"], check=True, capture_output=True, text=True).stdout.strip()
     label = {r: f"{r.name} {version(r)}" for r in args.runtime}
     failures = 0
-    for plugin, name, hook, payloads in hooks():
+
+    for plugin, name, hook, payloads in claude_hooks():
         if not payloads:
             failures += 1
             print(f"FAIL {name}: no payload in hook_payloads.json selects this hook; record one")
         for payload in payloads:
             case = f"{name} <- {payload.get('tool_name', payload['hook_event_name'])}"
-            found = problems(plugin, hook, payload, cells, label)
+            found = problems(plugin, hook, payload, claude_cells, label, antigravity=False)
             failures += bool(found)
-            print(f"FAIL {case}\n  " + "\n  ".join(found) if found else f"PASS {case} ({len(cells)} cells)")
+            print(f"FAIL {case}\n  " + "\n  ".join(found) if found else f"PASS {case} ({len(claude_cells)} cells)")
+
+    for plugin, name, hook, payloads in antigravity_hooks():
+        if not payloads:
+            failures += 1
+            print(f"FAIL {name}: no Antigravity payload in hook_payloads.json selects this hook; record one")
+        for payload in payloads:
+            tool = (payload.get("toolCall") or {}).get("name")
+            case = f"{name} <- {tool or payload['hookEventName']}"
+            found = problems(plugin, hook, payload, agy_cells, label, antigravity=True)
+            failures += bool(found)
+            print(f"FAIL {case}\n  " + "\n  ".join(found) if found else f"PASS {case} ({len(agy_cells)} cells)")
+
     return 1 if failures else 0
 
 

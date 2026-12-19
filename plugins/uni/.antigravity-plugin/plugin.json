@@ -1,5 +1,6 @@
 {
   "name": "uni",
+  "displayName": "Uni",
   "description": "Interactive lessons, quizzes, reviews, and prerequisite-gated courses",
   "author": {
     "name": "kpeez",

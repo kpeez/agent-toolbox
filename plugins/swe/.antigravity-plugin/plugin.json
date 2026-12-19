@@ -1,5 +1,6 @@
 {
   "name": "swe",
+  "displayName": "SWE",
   "description": "SWE skills for AI coding agents: an SWE router that runs a task through a step-by-step playbook, design interviews, short handoff plans, behavioral verification, CI triage and verified landing, and more",
   "author": {
     "name": "kpeez",
@@ -10,6 +11,6 @@
   "suggestedPrompts": [
     "Help me decide how to design this.",
     "Implement the plan I just approved.",
-    "/swe:swe-mode Diagnose why this test fails."
+    "Diagnose why this test fails, reproduce it, and verify the fix."
   ]
 }

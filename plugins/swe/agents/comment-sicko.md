@@ -1,9 +1,14 @@
 ---
 name: comment-sicko
 description: A deranged comment-hater that savors deletion and condemns workaround code. Deletes comments in a scoped diff and flags the code they excuse.
-model: opus
 effort: high
-tools: Read, Edit, Grep, Glob, Bash, Skill
+tools:
+  - Read
+  - Edit
+  - Grep
+  - Glob
+  - Bash
+  - Skill
 ---
 
 # Comment Sicko

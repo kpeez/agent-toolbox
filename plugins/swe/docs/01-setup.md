@@ -1,6 +1,6 @@
 # Set up swe
 
-This page shows you how to install the `swe` plugin in Claude Code, Codex, or Antigravity CLI (`agy`), make every session use the router, and run your first task. Setup is two or three commands and, in Codex, a few lines in `AGENTS.md`.
+This page shows you how to install the `swe` plugin in Claude Code, Codex, or Antigravity CLI (`agy`), make every session use the router, and run your first task. Setup is two or three commands.
 
 ## Install the plugin
 
@@ -40,23 +40,23 @@ This installs the swe skills and no other plugin. Install all of them, because t
 
 The skills-only install has no hooks and no agents. To make the agent start the router, add the lines in [Add the router rule to AGENTS.md](#add-the-router-rule-to-agentsmd-codex) to `AGENTS.md` or `CLAUDE.md`. `no-comments` uses a host subagent instead of `comment-sicko`. The rest of this guide assumes the full plugin.
 
-## Let the hook start the router (Claude Code)
+## Let the hook start the router
 
-The plugin adds a SessionStart hook. At the start of every session, it puts a short rule from [session-start.md](../hooks/session-start.md) into the context. The rule tells the agent to run `swe:go-deeper` on any new task, then to load `swe:swe-mode` before it acts on a new software task, however small.
+In Claude Code and Codex CLI, the plugin adds a SessionStart hook. At the start of every session, it puts a short rule from [session-start.md](../hooks/session-start.md) into the context. The rule tells the agent to run `swe:go-deeper` on any new task, then to load `swe:swe-mode` before it acts on a new software task, however small.
 
 So you do not have to type `/swe:swe-mode` each time. The agent starts the router itself, also after a short prompt such as "continue". The rule does not apply to chat, quick factual answers, and work that is not software.
 
-agy runs no hooks. It loads the same rule from [rules/AGENTS.md](../rules/AGENTS.md) at the start of every session, so the router starts the same way. agy skips the `comment-sicko` agent, so `no-comments` uses an agy subagent.
+Antigravity CLI (`agy`) loads the same rule from [rules/AGENTS.md](../rules/AGENTS.md) at the start of every session, and runs the `ship-pr` PR guard hook from [hooks.json](../hooks.json).
 
 ## Add the router rule to AGENTS.md (Codex)
 
-Codex plugins have no hooks. To get the same behavior, copy the hook's lines into the repository's `AGENTS.md`, or into your user-level `AGENTS.md`:
+If you use the skills-only install or disable plugin hooks in Codex, copy the hook's lines into the repository's `AGENTS.md`, or into your user-level `AGENTS.md`:
 
 ```text
 swe: Before you act on a new task of any kind, run `swe:go-deeper` on it, unless it is chat, a quick factual answer, a fully specified mechanical edit, or go-deeper already ran for it. Before you act on a new software task, load the `swe:swe-mode` skill and follow the playbook or skill it routes to. A software task is any request to change, fix, refactor, speed up, explain, or review code, or to edit a skill, however small it looks. Say `Playbook: <slug>` or `Route: <skill>`, track each step, and end with its Steps section. Skip this only for chat, quick factual answers, and work that is not software. Write replies to the user and agent-facing text in ASD-STE100 Simplified Technical English (the `writing` skill).
 ```
 
-Without these lines, type `$swe:swe-mode <task>` to start the router in Codex.
+Without hooks or these lines, type `$swe:swe-mode <task>` to start the router in Codex.
 
 ## Know where the tokens go
 

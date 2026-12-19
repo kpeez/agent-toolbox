@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"$CLAUDE_PLUGIN_ROOT\"/scripts/run-ts \"$CLAUDE_PLUGIN_ROOT\"/hooks/session_start.ts",
+            "command": "sh -c 'R=\"${PLUGIN_ROOT:-${AGENT_PLUGIN_ROOT:-$CLAUDE_PLUGIN_ROOT}}\"; [ -n \"$R\" ] || exit 1; exec sh \"$R\"/scripts/run-ts \"$R\"/hooks/session_start.ts'",
             "timeout": 5
           }
         ]
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ -n \"$REX_SESSION\" ] || exit 0; sh \"$CLAUDE_PLUGIN_ROOT\"/hooks/mirror-gate.sh",
+            "command": "[ -n \"$REX_SESSION\" ] || exit 0; sh -c 'R=\"${PLUGIN_ROOT:-${AGENT_PLUGIN_ROOT:-$CLAUDE_PLUGIN_ROOT}}\"; [ -n \"$R\" ] || exit 1; exec sh \"$R\"/hooks/mirror-gate.sh'",
             "timeout": 10
           }
         ]
@@ -28,7 +28,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"$CLAUDE_PLUGIN_ROOT\"/scripts/run-ts \"$CLAUDE_PLUGIN_ROOT\"/hooks/subagent_start.ts",
+            "command": "sh -c 'R=\"${PLUGIN_ROOT:-${AGENT_PLUGIN_ROOT:-$CLAUDE_PLUGIN_ROOT}}\"; [ -n \"$R\" ] || exit 1; exec sh \"$R\"/scripts/run-ts \"$R\"/hooks/subagent_start.ts'",
             "timeout": 5
           }
         ]
@@ -39,7 +39,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"$CLAUDE_PLUGIN_ROOT\"/scripts/run-ts \"$CLAUDE_PLUGIN_ROOT\"/hooks/session_end.ts",
+            "command": "sh -c 'R=\"${PLUGIN_ROOT:-${AGENT_PLUGIN_ROOT:-$CLAUDE_PLUGIN_ROOT}}\"; [ -n \"$R\" ] || exit 1; exec sh \"$R\"/scripts/run-ts \"$R\"/hooks/session_end.ts'",
             "timeout": 30
           }
         ]

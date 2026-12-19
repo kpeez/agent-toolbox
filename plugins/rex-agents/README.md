@@ -42,8 +42,8 @@ Claude Code (skills and hooks):
 /plugin install rex-agents@agent-toolbox
 ```
 
-Codex CLI and Antigravity CLI load the skills only. Codex and agy run no
-rex-agents hooks yet.
+Codex CLI and Antigravity CLI (`agy`) also run the rex-agents hooks natively
+(`hooks/hooks.json` in Codex CLI and root `hooks.json` in Antigravity CLI):
 
 ```text
 codex plugin marketplace add kpeez/agent-toolbox

@@ -796,7 +796,7 @@ class OfflineCLIContract(unittest.TestCase):
                 "stdout": stdout,
                 "stderr": "",
                 "exitCode": 0,
-                "command": "cat \"$CLAUDE_PLUGIN_ROOT\"/hooks/session-start.md",
+                "command": 'sh -c \'R="${PLUGIN_ROOT:-${AGENT_PLUGIN_ROOT:-$CLAUDE_PLUGIN_ROOT}}"; [ -n "$R" ] || exit 1; exec cat "$R"/hooks/session-start.md\'',
                 "durationMs": 12,
             }
 
