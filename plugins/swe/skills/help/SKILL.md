@@ -101,10 +101,7 @@ and give one example prompt.
 | Strip comments before review | [no-comments](../no-comments/SKILL.md) |
 | Write a README, docs page, PR body, or commit message | [writing](../writing/SKILL.md) |
 | Write a skill, `AGENTS.md`, or `CLAUDE.md` | [writing-for-agents](../writing-for-agents/SKILL.md) |
-| Give agents a scripted way to drive the app | [verification-skill](../verification-skill/SKILL.md) |
-| Formally verify a race, invariant, or other property that tests rarely reach | [create-formal-verification-skill](../create-formal-verification-skill/SKILL.md) |
-| Bring a formal verification back in line after the code it covers changed, and tell drift from a bug | [maintain-formal-verification-skill](../maintain-formal-verification-skill/SKILL.md) |
-| Show a TLA+ model or a Lean 4 proof as Mermaid charts, with the shortest path to each rule break or unproven gap | [statechart](../statechart/SKILL.md) |
+| Give agents a scripted app driver or a single-language invariant/stateful verification skill | [verification-skill](../verification-skill/SKILL.md) |
 | Vet a performance number before reporting it | [benchmark-checklist](../benchmark-checklist/SKILL.md) |
 | Run a large, cross-cutting, or multi-day fix, feature, or refactor, or work that no playbook fits | [figure-it-out](../figure-it-out/SKILL.md) |
 | Keep a decision log during a run | [log-decisions](../log-decisions/SKILL.md) |

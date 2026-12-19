@@ -1,63 +1,58 @@
-# Mocking in ML Code
+# Boundary substitutes and mocks
 
-Mock at **system boundaries** only:
+Mock at **true external boundaries** only:
 
-- Model hubs and pretrained weights — never download in a unit test
-- Experiment trackers (W&B, MLflow), LLM provider APIs, cluster schedulers,
-  object stores
+- Paid or rate-limited third-party APIs (LLM providers, payment gateways,
+  experiment trackers like W&B or MLflow)
+- Remote clusters, job schedulers, and external object stores
+- Model hubs and large pretrained weights — never download in a test
 - Wall-clock time
 
-Don't mock:
+Do not mock:
 
-- Your own modules: datasets, transforms, losses, samplers, schedulers, model
-  wrappers
-- The framework (torch, numpy) — control randomness with explicit seeds and
-  `torch.Generator`, not by patching `torch.randn`
-- Anything cheap to run for real on CPU
+- Your own internal modules, helpers, parsers, state machines, transforms,
+  datasets, or model wrappers
+- The language runtime or core libraries (`torch`, `numpy`, standard library)
+  — control randomness with explicit seeds or generators, not monkey-patching
+- Anything cheap to run locally for real (temp directories, local SQLite,
+  disposable Git repos, real subprocess CLIs)
 
-## Substitute, don't mock
+## Substitute, do not mock
 
-In ML the dominant boundary is **pretrained weights** — an 8B-parameter
-download. The substitute is not a `MagicMock`; it's the same architecture at toy
-scale:
+When a real dependency is too slow or large for tests, replace it with a
+**small faithful substitute** that runs the real code path rather than a
+`MagicMock`:
 
-```python
-def tiny_model() -> VideoTransformer:
-    return VideoTransformer(Config(layers=2, d_model=32, heads=2, vocab=128))
-```
+- **Storage and services:** an in-memory SQLite database, a disposable local
+  Git bare remote, or a local loopback HTTP stub serving real wire payloads.
+- **ML models and data:** the same architecture at toy scale (for example,
+  2 layers, `d_model=32`, 4 synthetic frames on CPU). Real forward and
+  backward passes run in milliseconds, so masking, dtype, and gradient bugs
+  stay reachable — whereas a mocked model runs no tensor math.
 
-Real forward, real backward, millisecond runtime — every masking, dtype, and
-gradient bug is still reachable. A mocked model verifies nothing because no
-tensor math runs. Same move for the rest of the stack: a 4-frame synthetic video
-instead of the real dataset, an in-memory list instead of the data loader, CPU
-instead of CUDA. (These are the "local-substitutable" dependencies in the
-architecture skill's vocabulary.)
+Drive one **representative workflow** through the assembled public entry point
+with real collaborators (or toy-scale substitutes). One end-to-end workflow
+often guards more contracts than ten mocked unit tests; in ML, one short
+overfit step on two synthetic samples with a tiny random-weight model catches
+sign errors, schedule bugs, and dead gradients across the full loop.
 
-Mocks are the last resort, for dependencies with no faithful local stand-in —
-a paid API, a scheduler, a tracker.
+Reserve mocks as the last resort for external boundaries with no faithful
+local stand-in.
 
 ## Design for testability
 
-**Accept dependencies, don't create them.** A tracker constructed inside the
-training loop forces patching; an injected one swaps for a no-op:
+- **Accept dependencies, do not hide them.** Inject the client, clock, or
+  tracker as a normal production parameter so tests swap in a fake without
+  monkey-patching. Production must use the same parameter; a flag or hook that
+  only tests pass is a test-only seam — test at the real boundary instead.
+- **Return results, do not only emit side effects.** A function that returns
+  the computed payload or metrics is directly assertable; one that only writes
+  to a hidden global or logger is not.
+- **Prefer narrow typed ports over generic catch-all fetchers.** One method
+  per operation keeps each test fake trivial and branch-free:
 
 ```python
-# Testable: train(model, data, tracker) with tracker: Tracker injected
-# Untestable: wandb.init() buried inside the loop
-```
-
-Production must use the same parameter, passing the real tracker. A parameter,
-flag, or hook that only tests ever pass is a test-only seam; test at the real
-boundary instead.
-
-**Return results, don't only produce side effects.** A `train_epoch` that
-returns metrics is assertable; one that only logs to the tracker is not.
-
-**Prefer specific ports over generic fetchers.** One method per operation means
-each test fake returns one shape, with no conditional logic inside the fake:
-
-```python
-# GOOD: each method independently fakeable
+# GOOD: each method is independently fakeable
 class ModelHub(Protocol):
     def get_processor(self, model_id: str) -> Processor: ...
     def get_weights(self, model_id: str) -> Path: ...
@@ -67,5 +62,5 @@ class ModelHub(Protocol):
     def fetch(self, path: str, **kwargs) -> Any: ...
 ```
 
-If a boundary is hard to fake, that's a design signal — fix the interface, don't
-write a cleverer mock.
+If a boundary is hard to fake, fix the interface instead of building a more
+elaborate mock.

@@ -61,10 +61,10 @@ You get the one or two facts the change is safe because of, each with the eviden
 ## Prove a property tests rarely reach
 
 ```text
-/swe:create-formal-verification-skill the retry queue. a message must never be delivered twice.
+/swe:verification-skill guard the retry queue so a message is never delivered twice.
 ```
 
-You get one property checked in every case within a stated scope, a counterexample in your code's terms if the code already breaks it, and a project skill the next agent runs on any change to that code. After merges or refactors in that code, run `/swe:maintain-formal-verification-skill`.
+You get one reusable project skill (`verify-<module>`) checking the invariant directly against the real code via stateful PBT, bounded BFS, crash injection, or deterministic simulation, plus mutant proofs that every rule can fail. Run `/swe:verification-skill` again to audit or maintain it after refactors.
 
 ## Vet a number before you post it
 

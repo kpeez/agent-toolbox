@@ -3,28 +3,21 @@
 # requires-python = ">=3.11"
 # dependencies = []
 # ///
-"""Install the statechart skill's pinned TLC and Java with mise, and print
+"""Install the pinned TLC and Java tools with mise, and print
 TLA2TOOLS=<jar> and JAVA=<java> lines for $GITHUB_ENV.
-
-The pins are read from run.ts, so CI tests the same tla2tools (checked by
-sha256) and Java that the skill installs on first use.
 """
 
-import re
 import subprocess
 import sys
 from pathlib import Path
 
-RUN_TS = Path("plugins/swe/skills/statechart/scripts/run.ts")
-
-
-def pin(name: str, source: str) -> str:
-    found = re.search(rf'^const {name} =\s*"([^"]+)";', source, re.MULTILINE)
-    if not found:
-        sys.exit(
-            f'{RUN_TS}: no `const {name} = "...";` line. Update {__file__} to match.'
-        )
-    return found[1]
+TLC_TOOL = (
+    "http:tla2tools["
+    "url=https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar,"
+    "checksum=sha256:936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88"
+    "]@1.7.4"
+)
+JAVA_TOOL = "java@temurin-25"
 
 
 def mise(*args: str) -> str:
@@ -33,11 +26,9 @@ def mise(*args: str) -> str:
     ).stdout.strip()
 
 
-source = RUN_TS.read_text()
-tlc, java = pin("TLC_TOOL", source), pin("JAVA_TOOL", source)
-subprocess.run(["mise", "install", java, tlc], check=True, stdout=sys.stderr)
-jar = Path(mise("where", tlc)) / "tla2tools.jar"
-java_bin = Path(mise("which", "java", "--tool", java))
+subprocess.run(["mise", "install", JAVA_TOOL, TLC_TOOL], check=True, stdout=sys.stderr)
+jar = Path(mise("where", TLC_TOOL)) / "tla2tools.jar"
+java_bin = Path(mise("which", "java", "--tool", JAVA_TOOL))
 for path in (jar, java_bin):
     if not path.is_file():
         sys.exit(f"mise reported {path}, but it is not a file.")

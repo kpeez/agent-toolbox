@@ -10,7 +10,6 @@ Preserve unrelated working-tree changes.
 - See [docs/contributing.md](docs/contributing.md) for each plugin's four manifests (`plugin.json`, `.claude-plugin/`, `.codex-plugin/`, and `.antigravity-plugin/`) and the `rules/AGENTS.md` copy rule.
 - Put repo-local skills in `.agents/skills/`. `.claude/skills` is a committed link to `../.agents/skills`, so Claude Code and Codex read one copy.
 - Treat files reached through `.agents/docs` (a local gitignored symlink to the llmOS vault's `projects/agent-toolbox/` folder) as canonical vault Markdown.
-- Use the repo-local `sync-pstack-upstream` skill to pull upstream pstack changes into `plugins/swe`.
 - Before you add a rule for a repeated agent mistake, read [docs/agent-rule-enforcers.md](docs/agent-rule-enforcers.md) and follow the `correct` skill in `plugins/swe`.
 
 ## Isolation and synced copies
@@ -32,7 +31,7 @@ Preserve unrelated working-tree changes.
 - `scripts/run-ts` runs `bun` when installed, else Node 22.18 or later, else exits 1 with a fix message.
 - Write erasable TypeScript only (`erasableSyntaxOnly`). Avoid enums, namespaces, and parameter properties, and use `import type` for type-only imports.
 - Use `node:` APIs only in TypeScript so each file runs unchanged on bun and Node. Never use `Bun.*`, `import.meta.dir`, or `import.meta.main`. `import.meta.dirname` is a Node API and is allowed. `.github/scripts/import_meta_main.py` checks `import.meta.main`, while `Bun.*` and `import.meta.dir` are manual checks.
-- Default to Python for non-per-call scripts, analysis, plotting, and experiment tools. Keep TypeScript for upstream pstack sync (`statechart`, `recall` transcripts) and existing TypeScript code.
+- Default to Python for non-per-call scripts, analysis, plotting, and experiment tools. Keep TypeScript for existing per-call hooks and TypeScript helpers (`ship-pr`, `recall`, `rex-agents`).
 - Start every Python script with `#!/usr/bin/env -S uv run --script` and a PEP 723 header that sets `requires-python = ">=3.11"` and lists dependencies. Never use `python3`.
 
 ## Verification

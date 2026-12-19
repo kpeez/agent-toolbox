@@ -39,8 +39,8 @@ From the repository root:
 uv run .agents/skills/verify-pr-lifecycle/scripts/check.py
 ```
 
-It needs uv and mise. It uses the statechart skill's pinned TLC and Java
-through `.github/scripts/statechart_tlc.py`, or `TLA2TOOLS` and `JAVA` when
+It needs uv and mise. It installs pinned TLC and Java
+through `.github/scripts/statechart_tlc.py`, or uses `TLA2TOOLS` and `JAVA` when
 they are set. It runs the 12 runs in `RUNS` in parallel, in about 4 s. It
 exits 0 only when each run gives its expected result:
 
@@ -53,14 +53,10 @@ exits 0 only when each run gives its expected result:
 For each rule that breaks, it prints TLC's shortest path as a list of
 actions. `--keep` keeps the TLC configs and output.
 
-Read every result, and draw the lifecycle, with the `statechart` skill. Give
-it `PrLifecycle.tla`, `chart.cfg`, and the view `chart-view.mjs`.
-`chart.mmd` and `report.md` are its output for `chart.cfg`: one PR, each
-request, and one push, 41 states. The view hides the FAIL verdict steps; a
-FAIL leaves the PR in a "no PASS for this patch" state. The check also runs
+`chart.mmd` and `report.md` record the 41-state lifecycle diagram for
+`chart.cfg` (one PR, each request, and one push). The check also runs
 `chart.cfg` as a run, so a constant that the config leaves out fails the
-check. After a change to the model or the view, draw the chart again and
-replace both files.
+check.
 
 ## Findings in the current protocol
 
@@ -168,7 +164,8 @@ covered rule, update the action first, then run the check.
 ## When the check fails
 
 1. Run the check on the base commit and on your change.
-2. A `holds` run that fails: read the path with the `statechart` skill.
+2. A `holds` run that fails: read the shortest action path printed by
+   `scripts/check.py` (use `--keep` for full TLC traces).
    Walk it through the protocol text, one step for each action. When the
    text allows every step, the change opened a hole, or the rule changed on
    purpose. When the text forbids a step, the model is wrong: fix the

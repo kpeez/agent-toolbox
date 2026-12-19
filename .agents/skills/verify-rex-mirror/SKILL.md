@@ -44,8 +44,8 @@ From the repository root:
 uv run .agents/skills/verify-rex-mirror/scripts/check.py
 ```
 
-It needs uv and mise. It uses the statechart skill's pinned TLC and Java
-through `.github/scripts/statechart_tlc.py`, or `TLA2TOOLS` and `JAVA` when
+It needs uv and mise. It installs pinned TLC and Java
+through `.github/scripts/statechart_tlc.py`, or uses `TLA2TOOLS` and `JAVA` when
 they are set. It runs the 20 runs in `RUNS` in parallel, in about 45 s.
 It exits 0 only when each run gives its expected result:
 
@@ -59,14 +59,11 @@ It exits 0 only when each run gives its expected result:
 For each rule that breaks, it prints TLC's shortest path as a list of
 actions. `--keep` keeps the TLC configs and output.
 
-Read every result, and draw the lifecycle, with the `statechart` skill. Give
-it `RexMirror.tla`, `chart.cfg`, and the view `chart-view.mjs`. The chart
-config has one mirror, the default delay, no refused layer, no session-end
-hook, and no waiter, so it stays under the statechart budget (227 states).
-The check also runs `chart.cfg` as a run, so a constant that the chart config
-leaves out fails the check. `chart.mmd` and `report.md` are the skill's output
-for `chart.cfg`: 10 states and 11 arrows. After a change to the model or the
-view, draw the chart again and replace both files.
+`chart.cfg` has one mirror, the default delay, no refused layer, no
+session-end hook, and no waiter (227 states). The check also runs `chart.cfg`
+as a run, so a constant that the chart config leaves out fails the check.
+`chart.mmd` and `report.md` record the 10-state, 11-arrow summary for
+`chart.cfg`.
 
 ## Findings in the current code
 
@@ -220,7 +217,8 @@ covered file, update the action first, then run the check.
 ## When the check fails
 
 1. Run the check on the base commit and on your change.
-2. A `holds` run that fails: read the path with the `statechart` skill.
+2. A `holds` run that fails: read the shortest action path printed by
+   `scripts/check.py` (use `--keep` for full TLC traces).
    Replay it against the real scripts, one step for each action, with a
    fake `rex` on `PATH` and a scratch `HOME` and `TMPDIR`. When every step
    happens, the change has a bug, or the rule changed on purpose. When a

@@ -731,12 +731,9 @@ Every read can also happen through Bash (`cat`, `sed`). The scorer records a Bas
 
 No route, step, or trigger names these hidden, non-principle skills. This is information, not an error.
 
-- `swe:create-formal-verification-skill`
 - `swe:help`
 - `swe:how`
 - `swe:ketchup-video`
-- `swe:maintain-formal-verification-skill`
 - `swe:no-prose`
 - `swe:reframe`
-- `swe:statechart`
 - `uni:teach`

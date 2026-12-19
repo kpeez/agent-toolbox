@@ -38,13 +38,18 @@ Fix each class at the highest level that works:
    error names the file, type, or function to use instead. When the pattern is
    already common, fail only on new instances. Write the rule in the linter
    the repository already runs, such as ESLint `no-restricted-syntax`, Ruff
-   `banned-api`, or Clippy `disallowed-methods`. When that linter cannot
-   express the pattern, write an ast-grep rule with a rule test that
-   `ast-grep test` runs, or a short check script in the repository's language.
-   Commit each rule to the repository. When the repository has no ast-grep
-   config, put rules in `lint/rules/` and their tests in `lint/rule-tests/`,
-   both named in a root `sgconfig.yml`. Run the rule and its test where the
-   other linters run: CI, and pre-commit when the repository has it.
+   curated rules or `banned-api`, `shellcheck`, or Clippy `disallowed-methods`.
+   When that linter cannot express a **single-file syntactic pattern**, write
+   an `ast-grep` rule in `lint/rules/` with a test in `lint/rule-tests/`
+   (named in root `sgconfig.yml`, run via `ast-grep test`) — prefer `ast-grep`
+   over `rg` because it ignores formatting and comments. Add extra test cases
+   only for real variants you can name (for example, aliased import, method
+   form, or keyword argument); otherwise the original bug is the test. For
+   **cross-file, config, manifest, or protocol invariants**, write a short
+   check script in the repository's language. Skip `semgrep` unless you need
+   intraprocedural taint tracking. Commit each rule to the repository, and run
+   the rule and its test where the other linters run (CI, and `prek` or
+   pre-commit when configured).
 4. `test`: test the behavior. Fix or delete any test that still passes when
    the behavior it checks breaks, or that fails when only the internals
    change. Every new permanent test goes

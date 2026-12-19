@@ -330,14 +330,14 @@ Each of these also starts on its own when its task comes up.
 | [`/swe:log-decisions`](./skills/log-decisions/SKILL.md) | You want an append-only decision log for a long or unattended run |
 | [`/swe:implement <feature or fix>`](./skills/implement/SKILL.md) | You approved a feature or fix and want it built and verified |
 | [`/swe:diagnose <symptom or failing check>`](./skills/diagnose/SKILL.md) | You want the cause of a bug or a performance regression |
-| [`/swe:verifying-work [change, diff, or behavior]`](./skills/verifying-work/SKILL.md) | You want the strongest check for a change: model check, types, lint, end-to-end, property test, or unit test |
+| [`/swe:verifying-work [claim, change, or behavior]`](./skills/verifying-work/SKILL.md) | You want to verify a fact empirically before claiming it, or choose the strongest permanent check (1 static/types/lint, 2 end-to-end, 3 stateful simulation/BFS/model check, 4 property test, 5 example unit test last resort) |
 | [`/swe:test-audit [tests, path, or diff]`](./skills/test-audit/SKILL.md) | You want flaws found in a test suite: missed states, tests that check implementation, duplicates, and checks weaker than the risk needs. Then it fixes the findings you approve |
 | [`/swe:codebase-design <interface or module>`](./skills/codebase-design/SKILL.md) | You design a new interface, or want deeper module boundaries proposed |
 | [`/swe:blast-radius [diff, branch, or PR]`](./skills/blast-radius/SKILL.md) | You want to know what a change could break beyond its diff |
 | [`/swe:why <code, config, or decision>`](./skills/why/SKILL.md) | You want to know why code or a decision exists |
 | [`/swe:correct <repeated mistake>`](./skills/correct/SKILL.md) | Agents keep making the same mistake |
 | [`/swe:ship-pr [PR number or action]`](./skills/ship-pr/SKILL.md) | You want a commit, a push, and a draft PR driven to green |
-| [`/swe:verification-skill [app or surface]`](./skills/verification-skill/SKILL.md) | Your project has no scripted way to run and observe the real app |
+| [`/swe:verification-skill [app, module, or invariant]`](./skills/verification-skill/SKILL.md) | Your project needs a scripted app-surface driver or a reusable single-language invariant/stateful check |
 | [`/swe:external-agents <task>`](./skills/external-agents/SKILL.md) | You want workers on another agent CLI, OpenCode (Zen, Go, Copilot) or Antigravity (Gemini): a swarm of small questions, or a whole spec to build that Claude then reviews |
 | [`/swe:writing <document or path>`](./skills/writing/SKILL.md) | You write prose: docs, PR bodies, handoffs, plans, or replies |
 | [`/swe:writing-for-agents <skill or AGENTS.md path>`](./skills/writing-for-agents/SKILL.md) | You write a skill, `AGENTS.md`, or `CLAUDE.md` |
@@ -358,9 +358,6 @@ them, such as `/swe:how`.
 | [`/swe:architect <feature or interface>`](./skills/architect/SKILL.md) | You want a design shape picked before code |
 | [`/swe:swarm <task>`](./skills/swarm/SKILL.md) | You want parallel workers: coverage matrices, races, or verifier lanes |
 | [`/swe:figure-it-out <task>`](./skills/figure-it-out/SKILL.md) | No playbook fits, and you want a bespoke one |
-| [`/swe:create-formal-verification-skill [area or bug]`](./skills/create-formal-verification-skill/SKILL.md) | Tests cannot reach the case that breaks a race, retry, state machine, or parser |
-| [`/swe:maintain-formal-verification-skill [verify skill or area]`](./skills/maintain-formal-verification-skill/SKILL.md) | Code that a formal verification covers changed without a recheck |
-| [`/swe:statechart [behavior or spec]`](./skills/statechart/SKILL.md) | Someone must see how a TLA+ model moves between states or how a Lean 4 proof works, drawn as Mermaid with the shortest path to each rule break or unproven gap |
 | [`/swe:benchmark-checklist <number and how you measured it>`](./skills/benchmark-checklist/SKILL.md) | You measured a number and want it vetted before you report it |
 | [`/swe:go-deeper <task>`](./skills/go-deeper/SKILL.md) | You want a task made deeper, not bigger: expert moves, raw sources, real methods, and an outside check. It also runs on its own at the start of a new task |
 | [`/swe:reframe <what you are building>`](./skills/reframe/SKILL.md) | You cannot name what you are building yet and want the expert terms, checked citations, neighboring analogies, and a rewritten description |

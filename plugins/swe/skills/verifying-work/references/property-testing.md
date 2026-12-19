@@ -1,71 +1,123 @@
-# Property-based testing
+# Property-based and stateful testing
 
-Read this reference when many domain values share a broad invariant or when
-generated action sequences expose state rules. Property testing is useful only
-when the invariant and a domain-valid generator are easier to explain than the
-implementation.
+Read this reference when many domain values share a broad invariant (Rung 4)
+or when action sequences, retries, crashes, or concurrency expose state rules
+(Rung 3). Property and stateful tests run directly against the real
+implementation in one language, with automatic shrinking and zero model-to-code
+drift.
 
-In Python, [Hypothesis](https://hypothesis.readthedocs.io/) provides shrinking
-and stateful testing. Useful independent relations include:
+## Match the tool to the language
 
-- round trips: decoding an encoding returns the normalized original, as in
-  `decompress(compress(x)) == x`;
-- idempotence: normalizing twice equals normalizing once;
-- conservation: totals, membership, or mass are not created or lost;
-- monotonicity and bounds: changed inputs preserve promised order or range;
-- permutation invariance: irrelevant ordering does not change the result;
-- model equivalence: production agrees with a smaller independently trusted
-  reference;
-- state invariants: generated action sequences preserve public rules;
-- cheap checks of costly work: `is_sorted(sort(xs))`; and
-- algebra: commutativity `f(a, b) == f(b, a)`, associativity, and an
-  identity element `f(x, e) == x` for combining operations.
+Use the library the repository already uses. When adding a new one, ask the
+user once with the concrete property or state machine you would write.
 
-Assert the strongest relation the code supports. From weakest to strongest:
-no crash, then type preserved, then an invariant, then idempotence, then a
-round trip or model equivalence. A property that only shows "no crash"
-rarely pays for itself. First look for a small refactor that exposes a
-stronger relation, such as a pure calculation pulled out of I/O. If none
-exists, use example tests and say so.
+| Language | Stateless PBT (Rung 4) | Stateful / simulation (Rung 3) |
+| --- | --- | --- |
+| Python | `Hypothesis` (`@given`) | `Hypothesis` `RuleBasedStateMachine`, bounded Python BFS over real calls, or `sys.addaudithook` crash injection |
+| TypeScript / JS | `fast-check`, `@anomaly/tear/pbt` | `@anomaly/tear/mbt` (deterministic clock/network/browser/MySQL/Durable Objects), `fast-check` `modelRun`/`asyncModelRun` |
+| Rust | `proptest`, `tear-pbt` | `tear-host`, `proptest-state-machine` |
+| Swift | `TearPBT` | `TearHost` |
+| Go | `rapid` | `rapid.StateMachine` |
+| Java / JVM | `jqwik` | `jqwik` stateful chains |
+| Solidity (EVM) | `Echidna`, `Medusa` | `Echidna` / `Medusa` invariant sequences |
 
-The shape in code is one invariant, a domain-valid generator, and no expected
-value computed from production:
+Note: `anomalyco/tear` provides native deterministic simulation and PBT for
+TypeScript, Rust, and Swift only (with portable `tpbt1_`/`tpbt2_` replay
+tokens); use `Hypothesis` or bounded Python BFS for Python codebases.
+
+## Property catalog (weakest to strongest)
+
+| Property | Shape | Where it applies |
+| --- | --- | --- |
+| No crash | returns or raises documented error | Decoders on untrusted bytes (rarely enough alone) |
+| Type preserved | output matches schema/type | Coercers, validators |
+| Invariant | holds before and after every step | Transforms, data structures, data-split disjointness, gradient/mask boundaries |
+| Conservation | totals, membership, or mass preserved | Ledgers, queues, batching, partitioning |
+| Monotonicity / bounds | ordered input preserves ordered output | Scoring, pricing, rate limits |
+| Idempotence | `f(f(x)) == f(x)` | Normalization, formatting, deduplication |
+| Cheap verifier | `is_sorted(sort(xs))` | Complex algorithms with cheap checkers |
+| Algebra | commutativity, associativity, identity | Combining or merge operations |
+| Round trip / inverse | `decode(encode(x)) == x` | Serializers, parsers, codecs |
+| Independent oracle | `fast(x) == naive_reference(x)` | Optimized kernels (e.g., chunked vs naive attention), refactors |
+
+Assert the strongest property the code supports. A property that checks only
+"no crash" rarely justifies the dependency. First check whether a small
+refactor exposes a stronger relation:
+
+- **Extract the pure core:** separate calculation from I/O, then assert
+  invariants or an independent oracle on the pure core.
+- **Add the missing inverse or structured IR:** split AST/model construction
+  from string rendering so `parse(render(x)) == x` catches escaping bugs.
+- **Return a value instead of mutating in place**, or inject module-level
+  constants/bounds so generators reach `0`, `1`, and max limits.
+
+If no algebraic or stateful property exists after checking those seams, check
+Rungs 1 and 2 before falling back to a Rung 5 example test.
+
+## Stateful machines, bounded BFS, and reach probes (Rung 3)
+
+For workflows, state transitions, caches, and concurrency:
+
+1. **Stateful PBT (`Hypothesis` `RuleBasedStateMachine`, `fast-check`
+   `modelRun`, `@anomaly/tear/mbt`):** Define rules/actions that drive the real
+   code, maintain a tiny independent reference model, and assert `@invariant`
+   checks after every step.
+2. **Bounded single-language BFS:** When the state space is small and hashable
+   (for example, 3 items, depth 7, a few thousand to 100k states), a short BFS
+   calling the real functions exhaustively checks every reachable action order
+   and prints the shortest failing path directly — with no second spec
+   language.
+3. **Mandatory reach probes and red-mutant diffing:** Randomized or
+   derandomized stateful machines can silently skip preconditions and leave
+   branches untested. Before deleting legacy tests that a stateful machine
+   replaces, verify with a reach probe (counters or event logs under the
+   committed settings) that every rule and target branch executes, and diff
+   red-mutant sets so no guarded contract loses coverage.
+
+## Strategy and generator rules
+
+- State the invariant in plain language first. If it is unclear, do not write
+  a property test.
+- **Put constraints in the strategy, not in `assume()`.** Heavy `assume()`
+  filters waste the budget, and contradictory filters pass having run zero
+  cases. Use bounded strategies (`min_value=1`), `st.builds`, or
+  `st.composite`.
+- **Pin known boundaries with `@example(...)`** (empty, single element,
+  duplicates, zero, negative, max value, and shrunk historical bug repros) so
+  every run executes them.
+- **Set `deadline=None`** on real I/O or slower harnesses so slow machines do
+  not cause flakes that get the suite deleted.
+- **Never recompute production logic in the oracle.** Exception: `f(x) == f(x)`
+  is a genuine determinism property when `f` touches dicts, sets, hashing,
+  concurrency, or clocks.
 
 ```python
-from hypothesis import given, strategies as st
+from hypothesis import example, given, strategies as st
 
 @given(st.lists(st.integers()))
+@example([])
+@example([1, 1])
 def test_normalize_is_idempotent(xs):
     once = normalize(xs)
     assert normalize(once) == once
 ```
 
-Rules:
+## Interpreting failures
 
-- State the invariant in plain language first. If it is unclear, do not use
-  property testing.
-- Generate domain-valid values and meaningful invalid classes, not arbitrary
-  noise for case count.
-- Use one property per distinct invariant. Add another only for a different
-  failure class.
-- Never derive expected values by calling, copying, or algebraically restating
-  production logic.
-- Treat a minimized counterexample as diagnostic evidence. Add a fixed example
-  only when it communicates lasting regression meaning beyond the property;
-  Hypothesis's `@example(...)` decorator keeps it attached to that property.
-- Remove a table-driven example only after confirming that the property
-  preserves its useful, distinct coverage.
+When a property or stateful test shrinks a counterexample, classify it against
+the documented contract (external spec, types, docstrings, existing tests)
+before editing code:
 
-Two ways a property asserts nothing:
+- **Code bug:** input satisfies documented preconditions and violates a
+  guaranteed invariant. Fix the code and keep the shrunk case via `@example`
+  when it adds lasting clarity.
+- **Over-broad strategy:** input violates a documented precondition. Narrow
+  the strategy directly.
+- **Wrong property:** assertion demands something the contract never promised.
+  Fix the property.
+- **Ambiguous spec:** edge behavior was never decided (e.g., lone UTF-16
+  surrogates, NaN/denormals). Escalate to the maintainer; do not guess.
 
-- **Tautology.** `assert add(a, b) == a + b` restates the implementation, so
-  a bug both share cannot fail it. One exception: `f(x) == f(x)` is a real
-  determinism check when `f` may not be pure, such as a serializer over a
-  set, a hash, or code that reads the clock.
-- **Vacuity.** An `assume()` that rejects almost every input exercises
-  nothing, and contradictory filters run zero cases and still pass. Build
-  the constraint into the generator instead.
-
-Do not use property testing for getters, constructors, framework behavior,
-ordinary wiring, a handful of discrete business examples, or domains whose
-generator is harder to understand than the implementation.
+Do not use property testing for trivial getters, framework behavior, ordinary
+wiring, or domains whose generator is harder to understand than the
+implementation.
