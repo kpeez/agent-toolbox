@@ -1,6 +1,6 @@
 ---
 name: verify-plugin-rollout
-description: Model-check the plugin rollout with TLA+ (TLC) - PRs that change plugin folders and catalogs, the required CI checks, the merge, and the update of each Claude Code config folder and Hermes profile - in every order of steps. Use when a change touches the install or update steps in the READMEs, docs/contributing.md, the marketplace catalogs, or plugin_catalogs.py, plugin_isolation.py, or manifest_versions.py, or when the check fails.
+description: Model-check the plugin rollout with @anomaly/tear and cross-check the real catalog, isolation, and version gate scripts - PRs that change plugin folders and catalogs, the required CI checks, the merge, and the update of each Claude Code config folder and Hermes profile - across step orders. Use when a change touches the install or update steps in the READMEs, docs/contributing.md, the marketplace catalogs, or plugin_catalogs.py, plugin_isolation.py, or manifest_versions.py, or when the check fails.
 paths:
   - README.md
   - plugins/swe/README.md
@@ -28,7 +28,8 @@ plugin's skill.
 
 ## The rules
 
-`PluginRollout.tla` checks each rule in every state that the steps can reach.
+`scripts/model.ts` and `scripts/plugin-rollout.tear.ts` check each rule across
+protocol runs with `@anomaly/tear@0.4.0`.
 
 | Rule | Plain sentence | Harm when it breaks |
 | --- | --- | --- |
@@ -46,27 +47,40 @@ From the repository root:
 uv run .agents/skills/verify-plugin-rollout/scripts/check.py
 ```
 
-It needs uv and mise. It installs pinned TLC and Java
-through `.github/scripts/statechart_tlc.py`, or uses `TLA2TOOLS` and `JAVA` when
-they are set. It runs the 13 runs in `RUNS` in parallel, in about 5 s. CI
-runs it in the `plugin-rollout-model-check` job. It exits 0 only when each
-run gives its expected result:
+It needs `uv` and `bun`. Dependencies stay local to this skill folder in
+`package.json` and `bun.lock` (no root `package.json`). When `node_modules/` is
+absent, `scripts/check.py` installs `@anomaly/tear@0.4.0` from `bun.lock`
+(trying `--offline` first).
 
-- `holds`: each listed rule holds on today's protocol.
-- `finding`: a known hole in today's protocol still breaks its rule.
-- `past bug`: the protocol before a past fix breaks the rule that the fix
-  restored.
-- `mutant`: a broken check breaks a rule that no past bug broke.
+It runs 11 Tear protocol tests in parallel (about 5 s at default `--runs 400
+--seed 42`), 10 real-code gate cross-checks against `.github/scripts/`, and a
+check that no `.tear-failures/` residue remains. It exits 0 only when every
+check gives its expected result:
 
-For each rule that breaks, it prints TLC's shortest path as a list of
-actions, each with its PR and change or its config folder. `--keep` keeps
-the TLC configs.
+- `holds` (3 runs): each listed rule holds on today's protocol and every reach
+  probe meets its coverage threshold, proving every action and diff fires.
+- `finding` (3 runs): a known hole in today's protocol still breaks its rule.
+- `past bug` (4 runs): the protocol before a past fix breaks the rule that the
+  fix restored.
+- `mutant` (1 run): a broken catalog check breaks a rule that no past bug
+  broke.
+- `gate` (10 checks across 8 synthetic trees): the real
+  `.github/scripts/plugin_catalogs.py`, `plugin_isolation.py`, and
+  `manifest_versions.py` accept a clean tree and reject each broken tree shape
+  modeled by `gate()` and the no-version rule.
 
-`chart/chart.mmd` and `chart/report.md` record the 60-state diagram for
-`chart.cfg` (one PR that edits a plugin, two Claude Code config folders, and
-one Hermes profile), marking the state where the README steps are done and the
-second Claude Code folder is stale. The check runs the constants of `chart.cfg`
-as two runs, so a constant that the chart config leaves out fails the check.
+For each rule that breaks, `scripts/check.py` prints the shrunk action path and
+a deterministic `tpbt1_` replay token. Replay any counterexample directly:
+
+```sh
+.agents/skills/verify-plugin-rollout/node_modules/.bin/tear test \
+  .agents/skills/verify-plugin-rollout/scripts/plugin-rollout.tear.ts \
+  --test <test-id> --replay <tpbt1_token> --twice
+```
+
+Flags on `scripts/check.py`: `--runs N`, `--seed N`, `--probes` (prints
+per-label reach counts on every `holds` run), and `--keep` (keeps the Tear JSON
+report and synthetic gate trees under `.agents/scratch/`).
 
 ## Findings in today's protocol
 
@@ -96,7 +110,8 @@ failing run. When a fix lands, move its run to `holds`.
   `newp` passes, a PR that adds `newp:helper` to a swe skill passes (no
   folder `newp` yet), and after both merge, `plugin_isolation.py` fails. The
   `push` run of `checks` on `main` shows the break, but only after the
-  merge.
+  merge. The real-code gate cross-check in `scripts/check.py` verifies both
+  real scripts directly on these synthetic trees.
 
 ## Past bugs
 
@@ -122,14 +137,15 @@ Each variant is the protocol before its fix.
 
 | Action | Protocol |
 | --- | --- |
-| `PrOpens(p)` | A PR with one change from `AllDiffs`, which merges with no git conflict at that time. |
-| `ChecksRun(p)` | `repo-checks` on the PR merged into `main` as it is now: `plugin_catalogs.py` lines 33 to 57 (`FoldersListed`, `EntriesPointAtFolders`) and `plugin_isolation.py` lines 22 to 39 (`NoCrossPluginNames`). |
+| `Init(extra)` | Starts with `main` either lacking `extra` (`false`) or containing `extra` listed in both catalogs (`true`). |
+| `PrOpens(p, diff)` | A PR with one change from `ALL_DIFFS`, which merges with no git conflict at that time. |
+| `ChecksRun(p)` | `repo-checks` on the PR merged into `main` as it is now: `plugin_catalogs.py` (`FoldersListed`, `EntriesPointAtFolders`) and `plugin_isolation.py` (`NoCrossPluginNames`). |
 | `PrMerges(p)` | A squash merge with green checks. The ruleset does not require a current base. |
-| `ClaudeUpdates(d)` | `plugins/swe/README.md` lines 48 to 49: `claude plugin marketplace update`, then `claude plugin update`, in one config folder. The key is the marketplace HEAD SHA (`docs/contributing.md` line 25), or the manifest version in `versionKey`. |
-| `HermesInstalls(d)` | `README.md` lines 54 to 69: `hermes -p <profile> plugins install … --ref <sha> --force` for each profile. |
+| `ClaudeUpdates(d)` | `plugins/swe/README.md`: `claude plugin marketplace update`, then `claude plugin update`, in one config folder. The key is the marketplace HEAD SHA (`docs/contributing.md`), or the manifest version in `versionKey`. |
+| `HermesInstalls(d)` | `README.md`: `hermes -p <profile> plugins install ... --ref <sha> --force` for each profile. |
 | `AgentEditsCheckout`, `CheckoutPulls` | An agent edits the live checkout; the checkout pulls `main`. |
 
-`Documented(d)` holds the steps that the docs give: the active Claude Code
+`documented(d)` holds the steps that the docs give: the active Claude Code
 folder, and each Hermes profile. `manifest_versions.py` keeps `version` out of
 the manifests, so today's runs have no `editCoreBump` change.
 
@@ -157,30 +173,31 @@ Codex LFS timeout.
 
 ## Coverage
 
-| Protocol | Actions |
+| Protocol | Model and real-code checks |
 | --- | --- |
-| `README.md`, and the update steps in `plugins/{swe,lab,uni}/README.md` | `ClaudeUpdates`, `HermesInstalls` |
-| `docs/contributing.md` "Versions", `manifest_versions.py` | the update key in `ClaudeUpdates` |
-| `.github/scripts/plugin_catalogs.py`, `plugin_isolation.py` | `Gate`, `ChecksRun` |
-| The `main-protection` ruleset | `PrMerges` |
+| `README.md`, and the update steps in `plugins/{swe,lab,uni}/README.md` | `ClaudeUpdates`, `HermesInstalls` in `scripts/model.ts` |
+| `docs/contributing.md` "Versions", `manifest_versions.py` | update key in `ClaudeUpdates`, plus real `manifest_versions.py` gate checks |
+| `.github/scripts/plugin_catalogs.py`, `plugin_isolation.py` | `gate()` and `ChecksRun`, plus real script gate checks on synthetic trees |
+| The `main-protection` ruleset | `PrMerges` in `scripts/model.ts` |
 
-Sync commit: the commit that adds this skill (`git log --diff-filter=A --
-.agents/skills/verify-plugin-rollout/SKILL.md`). Move it forward only after
-you confirm that the model describes the protocol at the new commit.
-
-The check does not read the docs or run the scripts. A change to a covered
-file passes the check until someone changes the model to match. So after
-such a change, update the action first, then run the check.
+`scripts/check.py` executes the real `.github/scripts/plugin_catalogs.py`,
+`plugin_isolation.py`, and `manifest_versions.py` on synthetic trees, so a
+regression in those scripts fails the check directly. Changes to prose steps in
+the READMEs or `docs/contributing.md` still need a matching update to
+`scripts/model.ts` before running the check.
 
 ## When the check fails
 
-1. A `holds` run that fails: read the shortest action path printed by
-   `scripts/check.py` (use `--keep` for full TLC traces), and
-   replay it against the real steps, in scratch config folders and a scratch
+1. A `holds` run that fails: read the shrunk action path and replay token
+   printed by `scripts/check.py` (use `--keep` for the full JSON report), and
+   replay it against the real steps in scratch config folders and a scratch
    git repository. When every step happens, the change has a bug. When a
-   step cannot happen, fix the action, not the rule.
+   step cannot happen, fix the action, not the rule. If a reach probe fails,
+   check whether a change disabled an action or narrowed the reachable diffs.
 2. A `finding` run that fails: the change closed the hole. Move the run to
-   `holds`, and remove the finding from this file.
+   `holds`, add reach probes, and remove the finding from this file.
 3. A `past bug` or `mutant` run that fails: the model no longer reaches that
    bug. Check that the variant still matches the old protocol.
-4. "TLC failed": a parse or config error. Read the output that it prints.
+4. A `gate` check that fails: the real `.github/scripts/` script stopped
+   matching `gate()` or the no-version rule. Fix the script regression, or
+   update both the model and the gate check when the rule changed on purpose.
