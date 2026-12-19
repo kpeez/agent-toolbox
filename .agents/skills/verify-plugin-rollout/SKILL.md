@@ -46,8 +46,8 @@ From the repository root:
 uv run .agents/skills/verify-plugin-rollout/scripts/check.py
 ```
 
-It needs uv and mise. It uses the statechart skill's pinned TLC and Java
-through `.github/scripts/statechart_tlc.py`, or `TLA2TOOLS` and `JAVA` when
+It needs uv and mise. It installs pinned TLC and Java
+through `.github/scripts/statechart_tlc.py`, or uses `TLA2TOOLS` and `JAVA` when
 they are set. It runs the 13 runs in `RUNS` in parallel, in about 5 s. CI
 runs it in the `plugin-rollout-model-check` job. It exits 0 only when each
 run gives its expected result:
@@ -62,14 +62,11 @@ For each rule that breaks, it prints TLC's shortest path as a list of
 actions, each with its PR and change or its config folder. `--keep` keeps
 the TLC configs.
 
-Read every result, and draw the rollout, with the `statechart` skill. Give
-it `PluginRollout.tla`, `chart.cfg`, and the view `chart-view.mjs`.
-`chart/chart.mmd` and `chart/report.md` are its output for `chart.cfg`: one
-PR that edits a plugin, two Claude Code config folders, and one Hermes
-profile (60 states). The chart marks the state where the README steps are
-done and the second Claude Code folder is stale. The check runs the
-constants of `chart.cfg` as two runs, so a constant that the chart config
-leaves out fails the check.
+`chart/chart.mmd` and `chart/report.md` record the 60-state diagram for
+`chart.cfg` (one PR that edits a plugin, two Claude Code config folders, and
+one Hermes profile), marking the state where the README steps are done and the
+second Claude Code folder is stale. The check runs the constants of `chart.cfg`
+as two runs, so a constant that the chart config leaves out fails the check.
 
 ## Findings in today's protocol
 
@@ -177,7 +174,8 @@ such a change, update the action first, then run the check.
 
 ## When the check fails
 
-1. A `holds` run that fails: read the path with the `statechart` skill, and
+1. A `holds` run that fails: read the shortest action path printed by
+   `scripts/check.py` (use `--keep` for full TLC traces), and
    replay it against the real steps, in scratch config folders and a scratch
    git repository. When every step happens, the change has a bug. When a
    step cannot happen, fix the action, not the rule.

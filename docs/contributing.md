@@ -14,7 +14,6 @@ This page is for people who change this repository. Agent rules live in
 | `evals/skills/` | offline skill-activation evals ([README](../evals/skills/README.md)) |
 | `.claude-plugin/marketplace.json` | the Claude catalog |
 | `.agents/plugins/marketplace.json` | the Codex catalog |
-| `.agents/skills/sync-pstack-upstream/` | the repo-local skill that syncs swe with upstream pstack, and its sync record |
 
 ## Versions
 
@@ -62,13 +61,11 @@ with zero errors.
 
 ## Checks
 
-The `checks` workflow also runs the tech-tree model check and the statechart
-tests with the statechart skill's pinned TLC, Java, and Lean 4. To run the
-statechart tests locally, run `uv run .github/scripts/statechart_tlc.py` and
-`uv run .github/scripts/statechart_lean.py`. They install the pinned tools with
-mise and print `TLA2TOOLS`, `JAVA`, and `LEAN_SYSROOT`. Set those variables,
-then run `npm test` in `plugins/swe/skills/statechart/scripts`. Without
-`TLA2TOOLS` or `LEAN_SYSROOT`, the live TLC or Lean 4 tests skip.
+The `checks` workflow also runs the tech-tree BFS check, the autoresearch
+cleanup crash check, and the TLC protocol checks (`verify-eval-budget`,
+`verify-plugin-rollout`, `verify-pr-lifecycle`, `verify-rex-mirror`). The TLC
+checks install pinned TLC and Java through `uv run .github/scripts/statechart_tlc.py`
+when `TLA2TOOLS` and `JAVA` are not already set.
 
 The mod tests import `claude-code/testing`, so `bun test` and `node --test`
 cannot run them. Run `claude plugin test claude-mods/<mod>` for each mod.

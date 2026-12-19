@@ -68,31 +68,7 @@ Commit the verification skill so every person and agent drives the app the same 
 
 ## Keep the verification skill current
 
-Run `/swe:verification-skill` again when the skill already exists, and it audits the skill instead. It checks each feature from source in parallel, then drives every feature live. It ends in one outcome. `clean` means nothing to ship. `changed` means proven corrections to the skill's own folder. `blocked` names the blocker. It never edits product code, and it reports a product regression instead of hiding it in the docs.
-
-## Verify what tests cannot reach
-
-Some bugs need one rare order of events or one input that no test tries: a race, a retry, a state machine, a parser. Type:
-
-```text
-/swe:create-formal-verification-skill
-```
-
-The [`create-formal-verification-skill`](../skills/create-formal-verification-skill/SKILL.md) skill picks the property where a break costs the most and tests reach the least. It verifies that property with the tool that fits, such as TLA+ for a bad order of events in any language, or an SMT-backed verifier for every input. When no verifier runs on your language, it says so and tests the real code with generated inputs. It shows each check failing on a broken variant first. It reports a break in the current code as a finding and does not weaken the check. Then it writes a project-local skill in `.agents/skills/<skill-name>/` that reruns the check on each change. The skill folder holds the model or proof files and the runner scripts, so the repository has no top-level `formal/` directory. Commit the skill folder and the `.claude/skills` link. One `just` or `make` recipe runs the check, and `AGENTS.md` names it for agents that do not load skills. When the check is a TLA+ model, the generated skill reads each result with `statechart`. Name an area or a bug to start there.
-
-The generated skill records which code each check covers and the sync commit: the commit where the check last matched the code. A merge or a refactor that skips the skill can leave the check passing on code that is gone. After such changes, type `/swe:maintain-formal-verification-skill`. The [`maintain-formal-verification-skill`](../skills/maintain-formal-verification-skill/SKILL.md) skill updates the verification from the code, reruns it, shows that each updated check can still fail, and says whether each failure is drift in the verification or a bug in the code.
-
-## Show the behavior as a statechart
-
-A counterexample in model terms convinces you. The person who owns the behavior, such as a PM or an engineer, must see it in their terms. Type:
-
-```text
-/swe:statechart what the user sees when they edit a note offline
-```
-
-The [`statechart`](../skills/statechart/SKILL.md) skill checks a TLA+ model of how a system moves between states and draws it as a Mermaid statechart. The system can be a product flow, a protocol, or a service. The labels use the words of the person who reads the chart. The chart comes from the checked model, so the two cannot drift apart. Each rule of the reader, such as "you never see Synced while you are offline", becomes an invariant. The chart marks each state that breaks a rule, and the report gives the shortest path to it in the reader's words. Before the handoff, the agent reproduces each bug path in the real code, so a modeling error does not reach the reader as a bug. `statechart` also compiles a Lean 4 (`v4.34.1`) theorem into a lemma dependency flowchart (`lemmas.mmd`) and a proof tree (`proof.mmd`), flagging unproven gaps, failing steps, unchecked native code, and custom axioms.
-
-The command is TypeScript. It runs on Node 22.18 (22.x) or 23.6 and later, Bun 1.1.5 or later, or Deno 2.0 or later. The first TLA+ run installs TLC and Java with mise, and the first Lean 4 run resolves `LEAN_SYSROOT`, `PATH`, or a pinned `mise` install for `v4.34.1`. Charts render with Pele.
+Run `/swe:verification-skill` again when the skill already exists, and it audits the skill instead. For app-surface skills, it checks each feature from source in parallel and drives every feature live. For invariant-check skills (`verify-<module>`), it builds or maintains a single-language stateful PBT, bounded BFS, crash-injection, or simulation check (`Hypothesis`, `fast-check`, `anomalyco/tear`, `proptest`) with per-rule mutant proofs that every invariant can fail. It ends in `clean`, `changed`, `bug`, or `blocked`, never edits product code unless asked, and reports regressions instead of hiding them.
 
 ## Match a UI to a baseline
 

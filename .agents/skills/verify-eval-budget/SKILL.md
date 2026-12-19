@@ -23,7 +23,7 @@ uv run .agents/skills/verify-eval-budget/scripts/check.py
 ```
 
 It needs uv and mise. It takes TLC and Java from `TLA2TOOLS` and `JAVA`, or
-installs the statechart skill's pins through
+installs pinned TLC and Java through
 `.github/scripts/statechart_tlc.py`. It takes about 20 seconds. CI runs it
 in the `eval-budget-model-check` job of `.github/workflows/checks.yml`. It
 exits 0 only when all three stages pass:
@@ -48,12 +48,10 @@ exits 0 only when all three stages pass:
 
 ## Read a result
 
-Read every TLC result with the `statechart` skill. Give it `EvalBudget.tla`,
-a config, `view.mjs` as the view, and an `--out` folder in your scratch
-folder. `Chart.cfg` is small enough for a full chart of the current code.
-For a past-bug variant, copy `Chart.cfg` to scratch and set `InFlight` and
-`MoveAside` as stage 2 lists. The report then gives the bug path in plain
-words.
+`scripts/check.py` prints the violated invariant and shortest failing action
+path directly for any failure in stages 1 or 2, and prints the exact
+divergent model state and action for any mismatch in stage 3. `Chart.cfg` and
+`view.mjs` remain in this folder for small-bound inspection.
 
 ## How the model maps to the code
 

@@ -65,7 +65,7 @@ Implement the plan in .agents/scratch/feature-export-json/feature-export-json.pl
 
 ## Choose the check with verifying-work
 
-[`verifying-work`](../skills/verifying-work/SKILL.md) owns every decision about how to prove a change. The agent plans the change as types, inputs, and outputs, then takes the strongest rung that settles the risk: a model check, types, a lint rule, an end-to-end check, a property test, or a unit test. A unit test is valid but often the weakest evidence. The default is no new permanent test. A kept test or check must pass a six-question admission gate (behavior, failure, oracle, owner, seam, and cost), and you must see it fail before you keep it.
+[`verifying-work`](../skills/verifying-work/SKILL.md) owns both empirical fact verification (Part 1) and permanent regression checks (Part 2). For permanent checks, it picks the strongest rung on the 1-to-5 ladder: 1 static guarantees (types, schemas, lint rules, `ast-grep`, or check scripts), 2 end-to-end real-boundary checks, 3 single-language stateful simulation, bounded BFS, or formal model checks, 4 property-based tests, and 5 example-based unit tests strictly as a last resort for pinned bug repros or fixed external wire payloads. The default is no new permanent test. A kept test or check must pass a six-question admission gate (behavior, failure, oracle, owner, seam, and cost), and you must see it fail before you keep it.
 
 For a bug with a cheap reproduction, ask for the failing check first:
 

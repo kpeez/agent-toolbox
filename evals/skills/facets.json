@@ -641,7 +641,7 @@
       "requirement": "always",
       "scope": "root",
       "scorer": "recorded",
-      "source_text": "Create or maintain this project's verification skill: a reusable way to launch, drive, and observe the real app, plus a feature map. Use when the user asks for a verification skill or to audit one.",
+      "source_text": "Create or maintain a project-local verification skill: either an end-to-end app-surface driver (launch, doctor, drive, feature map) or a single-language invariant/stateful check (Hypothesis/BFS/crash-injection/tear with mutant proofs). Use when the user asks for a verification skill, wants to guard a state machine or invariant permanently, or wants to audit an existing verify-* skill.",
       "subject": "verification-skill"
     },
     {
@@ -673,7 +673,7 @@
       "requirement": "always",
       "scope": "root",
       "scorer": "scored",
-      "source_text": "Choose the strongest check that proves a change: a model check, types, a lint rule, an end-to-end check, a property test, or a unit test. Use before you add or rewrite a permanent test, for a failing check before a fix, for probes and regression evidence, and to judge a diff's tests.",
+      "source_text": "Verify facts empirically before claiming them, and choose the strongest permanent check (1 static/types/lint, 2 end-to-end, 3 stateful simulation/BFS/model check, 4 property test, 5 example unit test last resort). Use before stating an uncertain fact, raising a caveat, adding or rewriting tests, diagnosing a bug, or judging a diff's tests.",
       "subject": "verifying-work"
     },
     {
@@ -9017,7 +9017,7 @@
       "requirement": "conditional",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "10-encode-bug-class: When the code alone shows the faulty pattern, make it fail the build at the highest level that works: a type, a lint rule, or a check. The error names what to write instead. Run the enforcer on the bug and on the fix, and keep the failing-then-passing output. Skip when only runtime state shows the bug. (correct, encode-lessons-in-structure)",
+      "source_text": "10-encode-bug-class: When the code alone shows the faulty pattern, make it fail the build at the highest level that works: a type, a native linter rule, an `ast-grep` rule for a single-file syntactic pattern (extra tests only for real named variants), or a short check script for a cross-file invariant (skip `semgrep`). The error names what to write instead. Run the enforcer on the bug and on the fix, and keep the failing-then-passing output. Skip the lint/type rule when only runtime state shows the bug, and ensure a Rung 2 to 4 regression check guards it instead. (correct, encode-lessons-in-structure)",
       "subject": "fix-bug"
     },
     {
@@ -9045,7 +9045,7 @@
       "requirement": "conditional",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "10-encode-bug-class: When the code alone shows the faulty pattern, make it fail the build at the highest level that works: a type, a lint rule, or a check. The error names what to write instead. Run the enforcer on the bug and on the fix, and keep the failing-then-passing output. Skip when only runtime state shows the bug. (correct, encode-lessons-in-structure)",
+      "source_text": "10-encode-bug-class: When the code alone shows the faulty pattern, make it fail the build at the highest level that works: a type, a native linter rule, an `ast-grep` rule for a single-file syntactic pattern (extra tests only for real named variants), or a short check script for a cross-file invariant (skip `semgrep`). The error names what to write instead. Run the enforcer on the bug and on the fix, and keep the failing-then-passing output. Skip the lint/type rule when only runtime state shows the bug, and ensure a Rung 2 to 4 regression check guards it instead. (correct, encode-lessons-in-structure)",
       "subject": "fix-bug"
     },
     {
