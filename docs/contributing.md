@@ -71,10 +71,11 @@ with zero errors.
 ## Checks
 
 The `checks` workflow also runs the tech-tree BFS check, the autoresearch
-cleanup crash check, and the TLC protocol checks (`verify-eval-budget`,
-`verify-plugin-rollout`, `verify-pr-lifecycle`, `verify-rex-mirror`). The TLC
-checks install pinned TLC and Java through `uv run .github/scripts/statechart_tlc.py`
-when `TLA2TOOLS` and `JAVA` are not already set.
+cleanup crash check, the eval-budget BFS and Hypothesis check
+(`verify-eval-budget`), and the `@anomaly/tear` model-based checks
+(`verify-plugin-rollout`, `verify-pr-lifecycle`, `verify-rex-mirror`). Each
+`@anomaly/tear` check pins its dependencies in its own skill folder and runs
+`bun install --frozen-lockfile` when `node_modules/` is absent.
 
 The mod tests import `claude-code/testing`, so `bun test` and `node --test`
 cannot run them. Run `claude plugin test claude-mods/<mod>` for each mod.

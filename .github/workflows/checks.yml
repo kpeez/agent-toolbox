@@ -139,13 +139,10 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: false
-      - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          install: false
-          cache: false
-      - name: Install pinned TLC and Java
-        run: uv run .github/scripts/statechart_tlc.py >> "$GITHUB_ENV"
-      - name: Rex mirror rules hold, and each past bug breaks them
+          bun-version: '1.4'
+      - name: Rex mirror rules hold under Tear MBT and real-code checks, and each past bug breaks them
         timeout-minutes: 5
         run: uv run .agents/skills/verify-rex-mirror/scripts/check.py
 
@@ -156,13 +153,7 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: false
-      - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
-        with:
-          install: false
-          cache: false
-      - name: Install pinned TLC and Java
-        run: uv run .github/scripts/statechart_tlc.py >> "$GITHUB_ENV"
-      - name: Eval-batch budget rules hold in every model state and on the real code
+      - name: Eval-batch budget rules hold on real code under BFS, Hypothesis, and mutants
         timeout-minutes: 2
         run: uv run .agents/skills/verify-eval-budget/scripts/check.py
 
@@ -184,13 +175,10 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: false
-      - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          install: false
-          cache: false
-      - name: Install pinned TLC and Java
-        run: uv run .github/scripts/statechart_tlc.py >> "$GITHUB_ENV"
-      - name: Plugin rollout rules hold, and each past bug breaks them
+          bun-version: '1.4'
+      - name: Plugin rollout rules hold under Tear MBT and real gate checks, and each past bug breaks them
         timeout-minutes: 2
         run: uv run .agents/skills/verify-plugin-rollout/scripts/check.py
 
@@ -201,12 +189,9 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: false
-      - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          install: false
-          cache: false
-      - name: Install pinned TLC and Java
-        run: uv run .github/scripts/statechart_tlc.py >> "$GITHUB_ENV"
-      - name: PR lifecycle rules hold, and each past bug breaks them
+          bun-version: '1.4'
+      - name: PR lifecycle rules hold under Tear MBT and pr_body.ts guards, and each past bug breaks them
         timeout-minutes: 5
         run: uv run .agents/skills/verify-pr-lifecycle/scripts/check.py
