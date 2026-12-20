@@ -91,14 +91,15 @@ familiar.
    [verification-skill](../verification-skill/SKILL.md) builds one. For a
    running service, read
    [references/live-service-checks.md](references/live-service-checks.md).
-3. **Stateful simulation, bounded BFS, or formal model check.** For workflows,
+3. **Stateful simulation, bounded BFS, or model-based check.** For workflows,
    retries, crashes, ordering, and concurrency: explore action sequences
    against the **real implementation in one language** first (`Hypothesis`
    `RuleBasedStateMachine`, bounded BFS, or syscall crash injection in Python;
    `anomalyco/tear` or `fast-check` `modelRun` in TypeScript, Rust, or Swift).
-   Use a separate spec language (such as TLA+/TLC) only when no single
-   executable function exists (such as a multi-agent protocol or operational
-   runbook). Run a reach probe so skipped branches do not pass silently. Use
+   When no single executable function exists (such as a multi-agent protocol or
+   operational runbook), model the state machine in TypeScript
+   (`anomalyco/tear`) or Python bounded BFS with source guards and mutants.
+   Run a reach probe so skipped branches do not pass silently. Use
    [verification-skill](../verification-skill/SKILL.md) (`invariant-check`
    profile) when the check should live as a reusable project skill.
 4. **Property-based tests (PBT).** For parsers, codecs, transforms, math,

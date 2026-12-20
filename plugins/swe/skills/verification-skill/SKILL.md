@@ -69,9 +69,10 @@ Say which profile and mode you chose.
      - TypeScript / Rust / Swift: `@anomaly/tear/mbt` (deterministic clock,
        network, browser, Durable Objects, MySQL wire proxy), `fast-check`
        `modelRun`/`asyncModelRun`, or `proptest-state-machine`.
-     - Separate spec language (such as TLA+/TLC): use **only** when no single
-       executable function exists (prose agent protocols or multi-system
-       runbooks), and say why.
+     - Non-code protocols or multi-system runbooks (where no single executable
+       function exists): model the state machine in TypeScript
+       (`@anomaly/tear/mbt`) or Python (`Hypothesis` / bounded BFS) with reach
+       probes, per-rule mutants, source guards, and a recorded sync commit.
 
    Done when every item has an answer or a named gap.
 
@@ -115,7 +116,7 @@ Say which profile and mode you chose.
        mutant or broken variant per rule so the script proves every rule can
        fail. Never weaken a rule or label a violation an "expected baseline" to
        pass; fix product code or report the finding with its shortest path.
-     - **Sync commit (only for non-code / separate-spec models):** record the
+     - **Sync commit (only for non-code / abstract models):** record the
        sync commit and how to diff covered files when the check does not import
        the real code directly.
 
