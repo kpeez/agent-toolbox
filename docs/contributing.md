@@ -32,8 +32,18 @@ It needs uv, bun, node, npm, fish, zstd, mise, and claude on PATH. Enable the
 git config core.hooksPath .githooks
 ```
 
-The hook tests the files in your worktree, so commit or stash other edits
-before you push.
+The hook checks each pushed commit in a temporary worktree, so uncommitted
+edits do not change the result. It does not check tags.
+
+The mod tests import `claude-code/testing`, so `bun test` and `node --test`
+cannot run them. Run `claude plugin test claude-mods/<mod>` for one mod. Each
+`@anomaly/tear` check (`verify-plugin-rollout`, `verify-pr-lifecycle`, and
+`verify-rex-mirror`) pins its dependencies in its own skill folder and runs
+`bun install --frozen-lockfile` when `node_modules/` is absent.
+
+A broad plugin release runs the [release checks](release-checks.md). A repeated
+agent mistake gets an enforcer from the `correct` skill, recorded in
+[agent rule enforcers](agent-rule-enforcers.md).
 
 ## Versions
 
@@ -67,8 +77,8 @@ and skips `hooks/hooks.json`. `plugins/swe` and `plugins/rex-agents` ship a root
 (`swe` and `lab`) load startup guidance through `rules/AGENTS.md` and
 omit `SessionStart` from root `hooks.json` so agy does not inject the rule
 twice. `rules/AGENTS.md` is a copy of `hooks/session-start.md`, not a symlink,
-because the skill-eval harness rejects symlinks. Edit both files together: the
-`checks` workflow fails when they differ.
+because the skill-eval harness rejects symlinks. Edit both files together:
+`.github/scripts/check.py` fails when they differ.
 
 Claude Code and Codex CLI read `hooks/hooks.json`, which resolves the plugin
 root through `PLUGIN_ROOT`, `AGENT_PLUGIN_ROOT`, or `CLAUDE_PLUGIN_ROOT` inside
@@ -87,19 +97,3 @@ with zero errors.
   `codex plugin add swe@agent-toolbox` (installs a copy; re-run after edits).
 - Antigravity (`agy`): `agy plugin install <checkout>/plugins/swe` (installs a
   copy; re-run after edits, or symlink only during active local development).
-
-## Checks
-
-The `checks` workflow also runs the tech-tree BFS check, the autoresearch
-cleanup crash check, the eval-budget BFS and Hypothesis check
-(`verify-eval-budget`), and the `@anomaly/tear` model-based checks
-(`verify-plugin-rollout`, `verify-pr-lifecycle`, `verify-rex-mirror`). Each
-`@anomaly/tear` check pins its dependencies in its own skill folder and runs
-`bun install --frozen-lockfile` when `node_modules/` is absent.
-
-The mod tests import `claude-code/testing`, so `bun test` and `node --test`
-cannot run them. Run `claude plugin test claude-mods/<mod>` for each mod.
-
-A broad plugin release runs the [release checks](release-checks.md). A repeated
-agent mistake gets an enforcer from the `correct` skill, recorded in
-[agent rule enforcers](agent-rule-enforcers.md).

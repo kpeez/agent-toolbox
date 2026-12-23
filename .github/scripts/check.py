@@ -6,7 +6,7 @@
 """Run every repository check in parallel, and print the output of each check that fails.
 
 This repository runs no GitHub Actions. `.githooks/pre-push` runs this script
-before each push. It needs uv, bun, node, npm, fish, zstd, mise, and claude.
+on each pushed commit. It needs uv, bun, node, npm, fish, zstd, mise, and claude.
 
 Usage: check.py [name ...]   run only the named checks (default: all)
 """
@@ -101,17 +101,21 @@ def model_roles() -> Result:
 
 
 def hook_matrix() -> Result:
-    runtimes = [shutil.which("bun")]
-    for version in OLD_NODES:
+    """Pass real binaries to the matrix, because a mise shim cannot run in its sandboxed HOME."""
+    launchers = [["bun"], *(["mise", "exec", f"node@{v}", "--", "node"] for v in OLD_NODES)]
+    runtimes = []
+    for launcher in launchers:
         found = subprocess.run(
-            ["mise", "exec", f"node@{version}", "--", "node", "-p", "process.execPath"],
+            [*launcher, "-p", "process.execPath"],
             cwd=ROOT,
             check=False,
+            stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
+            timeout=TIMEOUT_S,
         )
         if found.returncode != 0:
-            return False, f"mise cannot run node@{version}:\n{found.stderr}"
+            return False, f"cannot run {' '.join(launcher)}:\n{found.stderr}"
         runtimes.append(found.stdout.strip())
     flags = [arg for runtime in runtimes for arg in ("--runtime", runtime)]
     return run(["uv", "run", f"{SCRIPTS}/hook_matrix.py", *flags])

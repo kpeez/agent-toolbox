@@ -25,7 +25,7 @@ Preserve unrelated working-tree changes.
 
 - Per-call hooks (`PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PermissionRequest`) must start no runtime on a no-op call. Gate them with `[ -n "$VAR" ] || exit 0; ` (or the Antigravity JSON no-op variant in root `hooks.json`) or with a POSIX `sh` gate that reads stdin with builtins and sources `scripts/run-ts` only on a match. Commands in `hooks/hooks.json` wrap execution in a single-quoted `sh -c` resolver (`PLUGIN_ROOT` -> `AGENT_PLUGIN_ROOT` -> `$CLAUDE_PLUGIN_ROOT`) so `sh` and `fish` run them identically; Antigravity root `hooks.json` commands run relative to `./`.
 - Run each gated hook through its gate in tests so a gate that skips a real call fails. Never gate with the hook `if` field because `Bash(*gh*)` misses `bash <<'EOF'` with `gh pr create` inside.
-- Behind the gate, per-call hooks run TypeScript through `scripts/run-ts` or `cat` a `.md` file. Off the per-call path, a hook may also run a PEP 723 `uv run --script` Python file. See `.github/scripts/hook_runtime.py` for the CI-enforced command grammar.
+- Behind the gate, per-call hooks run TypeScript through `scripts/run-ts` or `cat` a `.md` file. Off the per-call path, a hook may also run a PEP 723 `uv run --script` Python file. See `.github/scripts/hook_runtime.py` for the enforced command grammar.
 - Ship no compiled or bundled hooks. Plugins install from Git with no build step.
 - `scripts/run-ts` runs `bun` when installed, else Node 22.18 or later, else exits 1 with a fix message.
 - Write erasable TypeScript only (`erasableSyntaxOnly`). Avoid enums, namespaces, and parameter properties, and use `import type` for type-only imports.
@@ -35,7 +35,7 @@ Preserve unrelated working-tree changes.
 
 ## Verification
 
-- Run `uv run .github/scripts/check.py` before each push. It runs every check in parallel, and this repository runs no GitHub Actions. The `.githooks/pre-push` hook runs it when `git config core.hooksPath` is `.githooks`.
+- Run `uv run .github/scripts/check.py` before each push. It runs every check in parallel, and this repository runs no GitHub Actions. When `git config core.hooksPath` is `.githooks`, the pre-push hook runs it on each pushed commit.
 - Do not require a root `pyproject.toml`, lockfile, or test suite.
 - For packaging changes, parse affected manifests, catalogs, and hooks as JSON and run offline local smoke checks. A broad plugin release runs [docs/release-checks.md](docs/release-checks.md).
 - For changed shell or Python scripts, run `bash -n`, script help checks, and `uv run -m py_compile` as applicable.

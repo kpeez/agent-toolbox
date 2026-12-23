@@ -14,9 +14,10 @@ repository runs no CI only when both of these hold:
 
 - "No checks reported" still holds one minute or more after the last push or
   branch update.
-- `git ls-tree --name-only origin/<base> .github/workflows/` prints nothing
-  after `git fetch`: the base branch has no workflows. Old workflow runs do
-  not count.
+- After `git fetch`,
+  `git ls-tree --full-tree --name-only origin/<base> .github/workflows/`
+  prints nothing: the base branch has no workflows. Old workflow runs do not
+  count.
 
 Then run the repository's own checks locally. When the base branch has
 workflows, wait up to ten minutes for checks to appear, then report the missing
