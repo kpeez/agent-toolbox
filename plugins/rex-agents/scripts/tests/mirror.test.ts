@@ -366,7 +366,7 @@ for (const rt of RUNTIMES) {
       const calls = readRexCalls(home);
       assert.deepEqual(calls[0], ["block", "inspect", "block:agent", "-s", "block:agent", "--json"]);
       assert.equal(calls[1][0], "api");
-      assert.equal(calls[1][4], "session.new_layer");
+      assert.deepEqual(calls[1].slice(1, 5), ["call", "-s", "block:agent", "session.new_layer"]);
       const layerParams = JSON.parse(calls[1][5]);
       assert.equal(layerParams.window_id, "win:agent");
       assert.equal(layerParams.focus, false);
@@ -375,7 +375,7 @@ for (const rt of RUNTIMES) {
       assert.equal(layerParams.layout.block.options.shell, "none");
       assert.deepEqual(layerParams.layout.block.options.exit, { on_completion: false });
       assert.equal(calls[2][0], "api");
-      assert.equal(calls[2][4], "session.set_layer_state");
+      assert.deepEqual(calls[2].slice(1, 5), ["call", "-s", "block:agent", "session.set_layer_state"]);
       assert.deepEqual(JSON.parse(calls[2][5]), { layer_id: "layer:fake", state: "minimized" });
       const logs = readdirSync(join(home, "tmp")).filter((f: string) => f.startsWith("rex-mirror-"));
       assert.equal(logs.length, 1);
@@ -415,7 +415,7 @@ for (const rt of RUNTIMES) {
       const calls = readRexCalls(home);
       assert.equal(calls.length, 3);
       assert.equal(calls[1][0], "api");
-      assert.equal(calls[1][4], "session.new_layer");
+      assert.deepEqual(calls[1].slice(1, 5), ["call", "-s", "block:agent", "session.new_layer"]);
       assert.deepEqual(calls[2].slice(0, 10), [
         "run",
         "-s",

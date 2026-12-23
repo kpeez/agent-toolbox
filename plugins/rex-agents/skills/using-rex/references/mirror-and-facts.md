@@ -12,7 +12,7 @@ In `auto` and `bypassPermissions` permission modes, the `rex-agents` `PreToolUse
 ```
 
 - `rex_mirror.ts` waits 1.5 seconds (`REX_AGENTS_MIRROR_DELAY_MS` overrides the delay in milliseconds, and `0` opens immediately), then opens a minimized floating pane labeled `[claude] <description>` (`[claude:sub]` for a subagent).
-- The pane opens in the agent's tab when `rex block inspect` finds the window of `REX_BLOCK`. Otherwise Rex picks where it opens. Commands that finish before the delay open no pane.
+- The pane opens in the agent's tab. No pane opens for a command that finishes before the delay, or when `REX_BLOCK` is unset or names a closed block.
 - When Rex refuses the floating layer, `rex_mirror.ts` falls back to `rex run`. When a `rex` call times out or stops before its reply, `rex_mirror.ts` opens no second pane and writes the exit line for a pane that Rex may still open late. If no pane opens, the command log stays in `TMPDIR` with mode `0600`.
 - At startup, the viewer prints a dim one-line header with the label and local start time, streams output from byte `0`, reports `working`, ends `done` or `error` with `<label>: exit <n>`, and closes the block after 1 second.
 - Permission rules still evaluate `<cmd>`. Commands that start with `rex ` stay unchanged so a `rex` wait opens no mirror pane of its own.
