@@ -41,8 +41,7 @@ A prompt shows numbered choices with `❯` on the selected one. `enter` on
 ## End
 
 ```sh
-rex send -s <session> -b <block> '/exit'
-rex send-key -s <session> -b <block> enter
+rex send --submit -s <session> -b <block> '/exit'
 ```
 
 `wait-status` then returns `child_exited`.

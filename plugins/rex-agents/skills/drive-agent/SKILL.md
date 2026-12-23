@@ -54,14 +54,14 @@ holds the block.
 2. `2-brief`: Write the brief to a file in the child's worktree when it is
    longer than one line. The brief tells the child to write its final report
    to `.agents/scratch/<branch-slug>/agents/<slug>.md`, with the branch name's
-   `/` changed to `-`. Send one line, then press Enter:
+   `/` changed to `-`. Then submit the prompt:
 
    ```sh
-   rex send -s <session> -b <block> 'Read <brief file> and do what it says.'
-   rex send-key -s <session> -b <block> enter
+   rex send --submit -s <session> -b <block> 'Read <brief file> and do what it says.'
    ```
 
-   Newlines in sent text submit the prompt early, so send one line.
+   `--submit` pastes the text and presses Enter as one input. A separate
+   `send-key enter` can arrive too early and leave the prompt unsent.
 3. `3-wait`: Run the wait in the background where the harness wakes you
    (Claude Code `run_in_background`), with `after` set to the `updated_at` you
    saved last:
@@ -84,7 +84,7 @@ holds the block.
      prompt's text.
    - `blocked` with kind `auth`: bring it to the user.
    - `error`, or `child_exited`: capture the screen and report it.
-5. `5-end`: Send `/exit` and Enter, or close the block:
+5. `5-end`: Submit `/exit`, or close the block:
    `rex block close -s <session> <block>`. Leave the block open when the user
    may want to read it.
 

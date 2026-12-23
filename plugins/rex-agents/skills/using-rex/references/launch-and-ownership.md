@@ -82,8 +82,7 @@ rex block close -s "$REX_BLOCK" <block>
 
 ```sh
 rex run -s "$REX_BLOCK" --focus=false --label "[<agent>] shell" -c <dir> -- nu
-rex send -s "$REX_BLOCK" -b <block> '<cmd>'
-rex send-key -s "$REX_BLOCK" -b <block> enter
+rex send --submit -s "$REX_BLOCK" -b <block> '<cmd>'
 ```
 
 `rex block call -s "$REX_BLOCK" -b <block> process` shows the foreground process. When it returns to the shell, the command finished. Rex reports no per-command exit status inside a persistent shell, so read the exit code from Atuin (`atuin_history` MCP tool first, or `atuin search --search-mode fulltext --limit 1 --format '{exit}\t{command}' '<distinctive part>'`). Read agent command output through `atuin_threads_search` and `atuin_threads_read`.
