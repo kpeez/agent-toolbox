@@ -31,7 +31,7 @@ function isHeadless(): boolean {
 function main(): number {
   const event = readEvent();
   const agy = isAntigravity(event);
-  if (!process.env.REX_SESSION || isHeadless()) {
+  if (!process.env.REX_BLOCK || isHeadless()) {
     if (agy) console.log("{}");
     return 0;
   }

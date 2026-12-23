@@ -1,11 +1,11 @@
 ---
 name: using-rex
-description: "How agents work in the Rex terminal: which commands get a pane, how to launch, wait on, and label blocks, and how to watch a pane, work on other hosts, and avoid known traps. Use when REX_SESSION is set and you start a command that may run for minutes, or open, watch, or arrange a pane."
+description: "How agents work in the Rex terminal: which commands get a pane, how to launch, wait on, and label blocks, and how to watch a pane, work on other hosts, and avoid known traps. Use when REX_BLOCK is set and you start a command that may run for minutes, or open, watch, or arrange a pane."
 ---
 
 # Using the Rex terminal
 
-Rex applies when `REX_SESSION` is set. Run `rex skill show` for general Rex CLI syntax. Paths such as `../../scripts/wait-status.lua` and `../../scripts/agent-inbox.lua` resolve against this skill's real folder with symlinks resolved.
+Rex applies when `REX_BLOCK` is set. Run `rex skill show` for general Rex CLI syntax. Paths such as `../../scripts/wait-status.lua` and `../../scripts/agent-inbox.lua` resolve against this skill's real folder with symlinks resolved.
 
 ## Core rules
 

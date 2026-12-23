@@ -27,8 +27,9 @@ export type NewestState = { kind: "gone" } | { kind: "state"; state: string } | 
 const GONE: NewestState = { kind: "gone" };
 const UNKNOWN_STATE: NewestState = { kind: "unknown" };
 
-export function newestState(rex: string, session: string, block: string): NewestState {
-  const r = spawnSync(rex, ["block", "call", "-s", session, "-b", block, "program_status"], {
+// A block ID names the session that holds it. The agent's own block can close first, so it cannot stand in here.
+export function newestState(rex: string, block: string): NewestState {
+  const r = spawnSync(rex, ["block", "call", "-s", block, "-b", block, "program_status"], {
     encoding: "utf8",
     timeout: 10_000,
   });
@@ -110,10 +111,10 @@ function settle(rex: string, file: string): void {
   } catch {
     return;
   }
-  if (!isRecord(entry) || typeof entry.rex_session !== "string" || typeof entry.block !== "string") return;
-  const newest = newestState(rex, entry.rex_session, entry.block);
+  if (!isRecord(entry) || typeof entry.block !== "string") return;
+  const newest = newestState(rex, entry.block);
   if (newest.kind === "state" && (newest.state === "done" || newest.state === "error")) {
-    const r = spawnSync(rex, ["block", "close", "-s", entry.rex_session, entry.block], {
+    const r = spawnSync(rex, ["block", "close", "-s", entry.block, entry.block], {
       encoding: "utf8",
       timeout: 10_000,
     });

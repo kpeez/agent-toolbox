@@ -12,7 +12,7 @@ In `auto` and `bypassPermissions` permission modes, the `rex-agents` `PreToolUse
 ```
 
 - `rex_mirror.ts` waits 1.5 seconds (`REX_AGENTS_MIRROR_DELAY_MS` overrides the delay in milliseconds, and `0` opens immediately), then opens a minimized floating pane labeled `[claude] <description>` (`[claude:sub]` for a subagent).
-- The pane opens in the agent's tab when `REX_BLOCK` is set and `rex block inspect` finds that block's window. Otherwise Rex picks where it opens. Commands that finish before the delay open no pane.
+- The pane opens in the agent's tab. No pane opens for a command that finishes before the delay, or when `REX_BLOCK` is unset or names a closed block.
 - When Rex refuses the floating layer, `rex_mirror.ts` falls back to `rex run`. When a `rex` call times out or stops before its reply, `rex_mirror.ts` opens no second pane and writes the exit line for a pane that Rex may still open late. If no pane opens, the command log stays in `TMPDIR` with mode `0600`.
 - At startup, the viewer prints a dim one-line header with the label and local start time, streams output from byte `0`, reports `working`, ends `done` or `error` with `<label>: exit <n>`, and closes the block after 1 second.
 - Permission rules still evaluate `<cmd>`. Commands that start with `rex ` stay unchanged so a `rex` wait opens no mirror pane of its own.
@@ -21,7 +21,7 @@ In `auto` and `bypassPermissions` permission modes, the `rex-agents` `PreToolUse
 
 ## Rex server facts
 
-- Each terminal receives `REX_SESSION` and `REX_BLOCK` from the session that created it, and child processes inherit those initial values.
+- Each terminal receives its own `REX_BLOCK`, and child processes inherit it. Rex Server 0.1.0-preview.23 and later no longer set `REX_SESSION`.
 - A Rex client (such as the Mac or iOS app) can watch every session. The Activity sidebar (`cmd+.`) groups program status by session so the user sees blocked agents without switching sessions.
 - Rex has no session groups or tags. Labels and order distinguish sessions.
 - A server holds at most 64 sessions and 64 tabs per session.

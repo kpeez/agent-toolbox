@@ -188,7 +188,7 @@
       "requirement": "always",
       "scope": "root",
       "scorer": "recorded",
-      "source_text": "Start another agent session (Claude Code, Codex, OpenCode) in a Rex block, brief it, wait on its reported status, answer or escalate its prompts, and collect its report file. Use when REX_SESSION is set and you delegate a long, independent unit of work to a second interactive agent session, or test a setting in a fresh one.",
+      "source_text": "Start another agent session (Claude Code, Codex, OpenCode) in a Rex block, brief it, wait on its reported status, answer or escalate its prompts, and collect its report file. Use when REX_BLOCK is set and you delegate a long, independent unit of work to a second interactive agent session, or test a setting in a fresh one.",
       "subject": "drive-agent"
     },
     {
@@ -208,7 +208,7 @@
       "requirement": "always",
       "scope": "root",
       "scorer": "recorded",
-      "source_text": "How agents work in the Rex terminal: which commands get a pane, how to launch, wait on, and label blocks, and how to watch a pane, work on other hosts, and avoid known traps. Use when REX_SESSION is set and you start a command that may run for minutes, or open, watch, or arrange a pane.",
+      "source_text": "How agents work in the Rex terminal: which commands get a pane, how to launch, wait on, and label blocks, and how to watch a pane, work on other hosts, and avoid known traps. Use when REX_BLOCK is set and you start a command that may run for minutes, or open, watch, or arrange a pane.",
       "subject": "using-rex"
     },
     {

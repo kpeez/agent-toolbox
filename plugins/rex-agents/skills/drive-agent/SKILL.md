@@ -1,6 +1,6 @@
 ---
 name: drive-agent
-description: "Start another agent session (Claude Code, Codex, OpenCode) in a Rex block, brief it, wait on its reported status, answer or escalate its prompts, and collect its report file. Use when REX_SESSION is set and you delegate a long, independent unit of work to a second interactive agent session, or test a setting in a fresh one."
+description: "Start another agent session (Claude Code, Codex, OpenCode) in a Rex block, brief it, wait on its reported status, answer or escalate its prompts, and collect its report file. Use when REX_BLOCK is set and you delegate a long, independent unit of work to a second interactive agent session, or test a setting in a fresh one."
 ---
 
 # Drive an agent session in Rex
@@ -11,8 +11,9 @@ reports its state with the Program Status Protocol (OSC 7501): `idle`,
 `auth`), and `error`. You wait on that state, never on a sleep loop.
 
 Paths such as `../../scripts/wait-status.lua` resolve against this skill's
-real folder, with symlinks resolved. `<session>` is `$REX_SESSION` unless you
-started the child elsewhere.
+real folder, with symlinks resolved. `<session>` is `$REX_BLOCK` unless you
+started the child elsewhere. Rex reads a full block ID as the session that
+holds the block.
 
 ## Before you start
 
@@ -28,12 +29,17 @@ started the child elsewhere.
 
 ## Steps
 
-1. `1-start`: Start the child in a new block, from its absolute path, with
-   no shell:
+1. `1-start`: Start the child in a new block, with the launch line from its
+   reference:
 
    ```sh
-   rex run -s <session> --focus=false --keep-open --shell=none --label "[<agent>] <task>" --cwd <worktree> --json -- <abs agent path> [flags]
+   rex run -s <session> --focus=false --keep-open --env <account variable> --label "[<agent>] <task>" --cwd <worktree> --json -- <agent> [flags]
    ```
+
+   Keep Rex's default shell mode, so the child and its hooks find the user's
+   tools.
+   [Pass the agent's environment](../using-rex/references/launch-and-ownership.md#pass-the-agents-environment)
+   explains the shell modes and `--env`, and when to omit `--env`.
 
    Save `block_ids[0]` from the output as `<block>`. Wait for the child to
    report `idle`:
@@ -48,14 +54,14 @@ started the child elsewhere.
 2. `2-brief`: Write the brief to a file in the child's worktree when it is
    longer than one line. The brief tells the child to write its final report
    to `.agents/scratch/<branch-slug>/agents/<slug>.md`, with the branch name's
-   `/` changed to `-`. Send one line, then press Enter:
+   `/` changed to `-`. Then submit the prompt:
 
    ```sh
-   rex send -s <session> -b <block> 'Read <brief file> and do what it says.'
-   rex send-key -s <session> -b <block> enter
+   rex send --submit -s <session> -b <block> 'Read <brief file> and do what it says.'
    ```
 
-   Newlines in sent text submit the prompt early, so send one line.
+   `--submit` pastes the text and presses Enter as one input. A separate
+   `send-key enter` can arrive too early and leave the prompt unsent.
 3. `3-wait`: Run the wait in the background where the harness wakes you
    (Claude Code `run_in_background`), with `after` set to the `updated_at` you
    saved last:
@@ -78,7 +84,7 @@ started the child elsewhere.
      prompt's text.
    - `blocked` with kind `auth`: bring it to the user.
    - `error`, or `child_exited`: capture the screen and report it.
-5. `5-end`: Send `/exit` and Enter, or close the block:
+5. `5-end`: Submit `/exit`, or close the block:
    `rex block close -s <session> <block>`. Leave the block open when the user
    may want to read it.
 

@@ -17,7 +17,7 @@ the skill apply. An empty list means OpenCode does not report its state.
 ## Launch, interactive
 
 ```sh
-rex run -s <session> --focus=false --keep-open --shell=none --label "[opencode] <task>" --cwd <worktree> --json -- "$(command -v opencode)"
+rex run -s <session> --focus=false --keep-open --label "[opencode] <task>" --cwd <worktree> --json -- opencode
 ```
 
 ## Without status reports: run headless
@@ -25,7 +25,7 @@ rex run -s <session> --focus=false --keep-open --shell=none --label "[opencode] 
 Run one turn with `opencode run` in a block, and wait for the program to exit:
 
 ```sh
-rex run -s <session> --focus=false --keep-open --shell=none --label "[opencode] <task>" --cwd <worktree> --json -- "$(command -v opencode)" run "Read <brief file> and do what it says."
+rex run -s <session> --focus=false --keep-open --label "[opencode] <task>" --cwd <worktree> --json -- opencode run "Read <brief file> and do what it says."
 rex wait -s <session> --for 60m <block>
 ```
 

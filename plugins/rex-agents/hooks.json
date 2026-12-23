@@ -3,7 +3,7 @@
     "SessionStart": [
       {
         "type": "command",
-        "command": "[ -n \"$REX_SESSION\" ] || { printf '{}\\n'; exit 0; }; sh ./scripts/run-ts ./hooks/session_start.ts",
+        "command": "[ -n \"$REX_BLOCK\" ] || { printf '{}\\n'; exit 0; }; sh ./scripts/run-ts ./hooks/session_start.ts",
         "timeout": 5
       }
     ],
@@ -13,7 +13,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ -n \"$REX_SESSION\" ] || { printf '{\"decision\":\"allow\"}\\n'; exit 0; }; sh ./hooks/mirror-gate.sh",
+            "command": "[ -n \"$REX_BLOCK\" ] || { printf '{\"decision\":\"allow\"}\\n'; exit 0; }; sh ./hooks/mirror-gate.sh",
             "timeout": 10
           }
         ]
@@ -22,7 +22,7 @@
     "Stop": [
       {
         "type": "command",
-        "command": "[ -n \"$REX_SESSION\" ] || { printf '{\"decision\":\"stop\"}\\n'; exit 0; }; sh ./scripts/run-ts ./hooks/session_end.ts",
+        "command": "[ -n \"$REX_BLOCK\" ] || { printf '{\"decision\":\"stop\"}\\n'; exit 0; }; sh ./scripts/run-ts ./hooks/session_end.ts",
         "timeout": 30
       }
     ]

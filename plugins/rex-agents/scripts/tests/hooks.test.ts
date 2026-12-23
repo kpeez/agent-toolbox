@@ -28,7 +28,7 @@ function event(
   return { tool_name: "Bash", session_id: "s-1", permission_mode: "auto", tool_input: toolInput, ...extra };
 }
 
-const ENV = { REX_SESSION: "session:x" };
+const ENV = { REX_BLOCK: "block:x" };
 const LAYER_REX = `#!/bin/sh
 printf '%s\\t' "$@" >> "$HOME/rex-calls"
 printf '\\n' >> "$HOME/rex-calls"
@@ -124,7 +124,10 @@ test("rewrites only an unmirrored background Bash call in rex, with rex on PATH"
     assert.ok(!rewrites(event(), { ...ENV, REX_AGENTS_MIRROR: "0" }));
     assert.ok(rewrites(event(), { ...ENV, REX_AGENTS_MIRROR: "1" }));
     assert.ok(!rewrites({ ...event(), tool_name: "Monitor" }));
-    assert.ok(!rewrites(event(), ENV, "/usr/bin:/bin"));
+    const withoutRex = join(sb.home, "without-rex");
+    mkdirSync(withoutRex);
+    for (const tool of ["sh", "dirname"]) symlinkSync(locate(tool), join(withoutRex, tool));
+    assert.ok(!rewrites(event(), ENV, withoutRex));
     assert.ok(!rewrites(event("rex do -s session:x wait-status.lua block=b1 timeout=600")));
     assert.ok(rewrites(event("printf 'rex ok\\n'")));
     assert.ok(!rewrites(event(String(runHook(sb, event())?.command))));
@@ -175,6 +178,10 @@ test("a model-written description runs no shell code and reaches rex unchanged",
 });
 
 const FAKE_REX = `#!/bin/sh
+if [ "$4" != "\${6:-$5}" ]; then
+  printf 'block not found: session scope: no open block has ID "%s"\\n' "$4" >&2
+  exit 3
+fi
 if [ "$2" = "call" ]; then
   case "$6" in
     b-done) printf '{"records":[{"state":"done","updated_at":"t2"}]}\\n' ;;
@@ -220,7 +227,6 @@ function endHome(rt: string): EndHome {
     ...NO_REX,
     HOME: home,
     PATH: `${bin}:${process.env.PATH}`,
-    REX_SESSION: "session:end",
     CLOSE_LOG: join(home, "closed.txt"),
     RT: rt,
     RT_FLAGS: flags,
@@ -231,11 +237,9 @@ function endHome(rt: string): EndHome {
     assert.equal(r.status, 0, r.stderr);
   };
   const run = (closeFail = ""): void => {
-    const hookEnv: Record<string, string> = { ...env, CLOSE_FAIL: closeFail };
-    delete hookEnv.REX_SESSION;
     const r = spawnSync(rt, [join(HOOKS, "session_end.ts")], {
       input: JSON.stringify({ session_id: "s-end" }),
-      env: hookEnv,
+      env: { ...env, CLOSE_FAIL: closeFail },
       encoding: "utf8",
       timeout: 60_000,
     });
@@ -355,7 +359,7 @@ test("node runs session_start.ts", () => {
   const skillPath = join(PLUGIN, "skills", "using-rex", "SKILL.md");
   const r = spawnSync("node", [hook], {
     input: "{}",
-    env: { ...NO_REX, REX_SESSION: "session:x" },
+    env: { ...NO_REX, REX_BLOCK: "block:x" },
     encoding: "utf8",
     timeout: 30_000,
   });
@@ -370,7 +374,7 @@ test("node runs session_start.ts", () => {
   assert.equal(outside.stdout, "");
   const sdk = spawnSync("node", [hook], {
     input: "{}",
-    env: { ...NO_REX, REX_SESSION: "session:x", CLAUDE_CODE_ENTRYPOINT: "sdk-cli" },
+    env: { ...NO_REX, REX_BLOCK: "block:x", CLAUDE_CODE_ENTRYPOINT: "sdk-cli" },
     encoding: "utf8",
     timeout: 30_000,
   });
@@ -382,8 +386,8 @@ test("mirror-gate.sh starts no runtime on foreground Bash calls or outside Rex",
   const gate = join(HOOKS, "mirror-gate.sh");
   const noRuntimeEnv = { ...NO_REX, PATH: "/usr/bin:/bin" };
   for (const [payload, env] of [
-    [event("make test", false), { ...noRuntimeEnv, REX_SESSION: "session:x" }],
-    [event("make test", null), { ...noRuntimeEnv, REX_SESSION: "session:x" }],
+    [event("make test", false), { ...noRuntimeEnv, REX_BLOCK: "block:x" }],
+    [event("make test", null), { ...noRuntimeEnv, REX_BLOCK: "block:x" }],
     [event("make test", true), noRuntimeEnv],
   ] as const) {
     const r = spawnSync("sh", [gate], {
@@ -398,7 +402,7 @@ test("mirror-gate.sh starts no runtime on foreground Bash calls or outside Rex",
   }
   const matched = spawnSync("sh", [gate], {
     input: JSON.stringify(event("make test", true)),
-    env: { ...noRuntimeEnv, REX_SESSION: "session:x" },
+    env: { ...noRuntimeEnv, REX_BLOCK: "block:x" },
     encoding: "utf8",
     timeout: 10_000,
   });
@@ -410,7 +414,7 @@ test("node runs subagent_start.ts", () => {
   const hook = join(HOOKS, "subagent_start.ts");
   const r = spawnSync("node", [hook], {
     input: "{}",
-    env: { ...NO_REX, REX_SESSION: "session:x" },
+    env: { ...NO_REX, REX_BLOCK: "block:x" },
     encoding: "utf8",
     timeout: 30_000,
   });
@@ -431,7 +435,7 @@ test("supports Antigravity SessionStart, PreToolUse overwrite, fast-exit gate, a
 
   const startRes = spawnSync(process.execPath, [startHook], {
     input: JSON.stringify({ conversationId: "conv-agy-1", hookEventName: "SessionStart", cwd: "/tmp" }),
-    env: { ...NO_REX, REX_SESSION: "session:x" },
+    env: { ...NO_REX, REX_BLOCK: "block:x" },
     encoding: "utf8",
     timeout: 30_000,
   });
@@ -456,7 +460,7 @@ test("supports Antigravity SessionStart, PreToolUse overwrite, fast-exit gate, a
       hookEventName: "PreToolUse",
       toolCall: { id: "t1", name: "run_command", args: { CommandLine: "git status", WaitMsBeforeAsync: 5000 } },
     }),
-    env: { ...NO_REX, PATH: "/usr/bin:/bin", REX_SESSION: "session:x" },
+    env: { ...NO_REX, PATH: "/usr/bin:/bin", REX_BLOCK: "block:x" },
     encoding: "utf8",
     timeout: 10_000,
   });
@@ -475,7 +479,7 @@ test("supports Antigravity SessionStart, PreToolUse overwrite, fast-exit gate, a
           args: { CommandLine: "make test", IsDaemon: true, toolSummary: "Run tests" },
         },
       }),
-      env: { ...NO_REX, PATH: `${dirname(process.execPath)}:${sb.path}`, HOME: sb.home, REX_SESSION: "session:x" },
+      env: { ...NO_REX, PATH: `${dirname(process.execPath)}:${sb.path}`, HOME: sb.home, REX_BLOCK: "block:x" },
       encoding: "utf8",
       timeout: 30_000,
     });
@@ -489,7 +493,7 @@ test("supports Antigravity SessionStart, PreToolUse overwrite, fast-exit gate, a
     // Stop event returns {"decision":"stop"} on Antigravity.
     const stopRes = spawnSync(process.execPath, [endHook], {
       input: JSON.stringify({ conversationId: "conv-agy-1", hookEventName: "Stop", fullyIdle: true }),
-      env: { ...NO_REX, PATH: sb.path, HOME: sb.home, REX_SESSION: "session:x" },
+      env: { ...NO_REX, PATH: sb.path, HOME: sb.home, REX_BLOCK: "block:x" },
       encoding: "utf8",
       timeout: 30_000,
     });
