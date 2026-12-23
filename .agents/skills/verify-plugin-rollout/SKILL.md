@@ -100,7 +100,7 @@ failing run. When a fix lands, move its run to `holds`.
   new commit and the other kept the old one.
 - **Two PRs that pass the checks on different bases can merge into a broken
   `main`.** `FoldersListed` and `NoCrossPluginNames`. The pre-push hook
-  checks the pushed commit, and nothing requires that commit to contain the
+  checks the tip of the pushed branch, and nothing requires it to contain the
   current `main` when the PR merges. A replay with real git squash merges and
   the real check scripts: a PR that deletes `plugins/uni`
   and its catalog entries passes, a PR that adds a skill file under

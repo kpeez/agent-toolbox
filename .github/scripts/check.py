@@ -6,7 +6,7 @@
 """Run every repository check in parallel, and print the output of each check that fails.
 
 This repository runs no GitHub Actions. `.githooks/pre-push` runs this script
-on each pushed commit. It needs uv, bun, node, npm, fish, zstd, mise, and claude.
+on the tip commit of each pushed branch. It needs uv, bun, node, npm, fish, zstd, mise, and claude.
 
 Usage: check.py [name ...]   run only the named checks (default: all)
 """

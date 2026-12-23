@@ -32,8 +32,9 @@ It needs uv, bun, node, npm, fish, zstd, mise, and claude on PATH. Enable the
 git config core.hooksPath .githooks
 ```
 
-The hook checks each pushed commit in a temporary worktree, so uncommitted
-edits do not change the result. It does not check tags.
+The hook checks the tip commit of each pushed branch in a temporary worktree,
+so uncommitted edits do not change the result. It does not check tags or the
+commits below the tip.
 
 The mod tests import `claude-code/testing`, so `bun test` and `node --test`
 cannot run them. Run `claude plugin test claude-mods/<mod>` for one mod. Each

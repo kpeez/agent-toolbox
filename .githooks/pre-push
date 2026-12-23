@@ -1,5 +1,5 @@
 #!/bin/sh
-# Run every repository check on each commit that a push puts on a branch.
+# Run every repository check on the tip commit of each pushed branch.
 # Enable it once in each clone:
 #   git config core.hooksPath .githooks
 none=0000000000000000000000000000000000000000
@@ -18,7 +18,7 @@ cd "$root" || exit 1
 PATH="$PATH:$HOME/.local/share/mise/shims:$HOME/.local/bin"
 export PATH
 
-# The current worktree can hold another branch or uncommitted edits, so check each pushed commit in its own worktree.
+# The current worktree can hold another branch or uncommitted edits, so check each tip in its own worktree.
 scratch=$(mktemp -d) || exit 1
 trap 'git worktree remove --force "$scratch/repo" 2>/dev/null; rm -rf "$scratch"' EXIT
 trap 'exit 1' HUP INT TERM
