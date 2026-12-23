@@ -41,20 +41,32 @@ rex window rename -s <session> <window> "<name>"
 
 ## Pass the agent's environment
 
-A Rex block starts from the login shell's environment, not from yours. A run that calls Claude Code must receive your `CLAUDE_CONFIG_DIR`, or it bills the login shell's default account. Pass `CLAUDE_CONFIG_DIR` and any other required variable with `/usr/bin/env` and `--shell=none` (omit `--interactive`, because shell startup files can start a proxy that replaces the command):
+A Rex block does not inherit your environment. The shell mode sets what it gets:
+
+| Mode | Environment | Use |
+| --- | --- | --- |
+| default | the login shell's, without interactive startup files | agents, steps, and persistent shells |
+| `--shell=none` | the Rex server's, which can lack the user's tools (`bun`, `uv`, `node`), so hooks that need them fail | a program that needs only absolute paths |
+| `--interactive` | the login shell's, plus interactive startup files | never: a startup file can start a terminal proxy that replaces the command |
+
+Copy a variable from your environment with `--env NAME`. A variable that you do not have stays unset in the block. When the login shell sets the same variable, the login shell's value wins.
+
+A run that calls Claude Code must receive your `CLAUDE_CONFIG_DIR`, or it bills the login shell's default account. Codex reads its account from `CODEX_HOME`:
 
 ```sh
-rex run --shell=none -- /usr/bin/env CLAUDE_CONFIG_DIR="$CLAUDE_CONFIG_DIR" <absolute program path> <args>
+rex run --env CLAUDE_CONFIG_DIR -- <program> <args>
 ```
+
+Omit `--env` for these two when the block runs on another host, because each value is a path on your host.
 
 ## Lay out and run work
 
-Start a program with `--shell=none` and its absolute path (`command -v <name>` prints it). Without a shell, put multi-command steps in one `nu -c` call using the absolute path of `nu` so the step stops on the first failure. `rex run --json` prints the new block ID as `block_ids[0]`.
+Put multi-command steps in one `nu -c` call so the step stops on the first failure. `rex run --json` prints the new block ID as `block_ids[0]`.
 
 - **A tab per step** suits a session that is yours. `--wait` returns the exit status, and `--keep-open` preserves the output:
 
 ```sh
-rex run -s "$REX_SESSION" --wait --keep-open --focus=false --shell=none --label "[<agent>] <step>" -- <abs nu> -c '<cmd>; <cmd>'
+rex run -s "$REX_SESSION" --wait --keep-open --focus=false --label "[<agent>] <step>" -- nu -c '<cmd>; <cmd>'
 ```
 
 - **A split beside your pane** suits a shared session. Add `--split=below -b "$REX_BLOCK" --ratio 30` to the command above.
@@ -69,7 +81,7 @@ rex block close -s "$REX_SESSION" <block>
 - **A persistent shell** keeps directory, environment, or REPL state across commands:
 
 ```sh
-rex run -s "$REX_SESSION" --focus=false --shell=none --label "[<agent>] shell" -c <dir> -- <abs nu>
+rex run -s "$REX_SESSION" --focus=false --label "[<agent>] shell" -c <dir> -- nu
 rex send -s "$REX_SESSION" -b <block> '<cmd>'
 rex send-key -s "$REX_SESSION" -b <block> enter
 ```

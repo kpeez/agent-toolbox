@@ -6,7 +6,7 @@ end of a turn, and `blocked` with `kind=permission` at a permission prompt.
 ## Launch
 
 ```sh
-rex run -s <session> --focus=false --keep-open --shell=none --label "[claude] <task>" --cwd <worktree> --json -- "$(command -v claude)" [flags]
+rex run -s <session> --focus=false --keep-open --env CLAUDE_CONFIG_DIR --label "[claude] <task>" --cwd <worktree> --json -- claude [flags]
 ```
 
 Useful flags:

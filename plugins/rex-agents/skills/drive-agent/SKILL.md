@@ -28,12 +28,17 @@ started the child elsewhere.
 
 ## Steps
 
-1. `1-start`: Start the child in a new block, from its absolute path, with
-   no shell:
+1. `1-start`: Start the child in a new block, with the launch line from its
+   reference:
 
    ```sh
-   rex run -s <session> --focus=false --keep-open --shell=none --label "[<agent>] <task>" --cwd <worktree> --json -- <abs agent path> [flags]
+   rex run -s <session> --focus=false --keep-open --env <account variable> --label "[<agent>] <task>" --cwd <worktree> --json -- <agent> [flags]
    ```
+
+   Keep Rex's default shell mode, so the child and its hooks find the user's
+   tools.
+   [Pass the agent's environment](../using-rex/references/launch-and-ownership.md#pass-the-agents-environment)
+   explains the shell modes and `--env`, and when to omit `--env`.
 
    Save `block_ids[0]` from the output as `<block>`. Wait for the child to
    report `idle`:

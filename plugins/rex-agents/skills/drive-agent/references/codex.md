@@ -17,7 +17,7 @@ skill apply. An empty list means Codex does not report its state.
 ## Launch, interactive
 
 ```sh
-rex run -s <session> --focus=false --keep-open --shell=none --label "[codex] <task>" --cwd <worktree> --json -- "$(command -v codex)"
+rex run -s <session> --focus=false --keep-open --env CODEX_HOME --label "[codex] <task>" --cwd <worktree> --json -- codex
 ```
 
 ## Without status reports: run headless
@@ -25,7 +25,7 @@ rex run -s <session> --focus=false --keep-open --shell=none --label "[codex] <ta
 Run one turn with `codex exec` in a block, and wait for the program to exit:
 
 ```sh
-rex run -s <session> --focus=false --keep-open --shell=none --label "[codex] <task>" --cwd <worktree> --json -- "$(command -v codex)" exec "Read <brief file> and do what it says."
+rex run -s <session> --focus=false --keep-open --env CODEX_HOME --label "[codex] <task>" --cwd <worktree> --json -- codex exec "Read <brief file> and do what it says."
 rex wait -s <session> --for 60m <block>
 ```
 
