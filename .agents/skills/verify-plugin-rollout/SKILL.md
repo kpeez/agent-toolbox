@@ -1,6 +1,6 @@
 ---
 name: verify-plugin-rollout
-description: Model-check the plugin rollout with @anomaly/tear and cross-check the real catalog, isolation, and version gate scripts - PRs that change plugin folders and catalogs, the required CI checks, the merge, and the update of each Claude Code config folder and Hermes profile - across step orders. Use when a change touches the install or update steps in the READMEs, docs/contributing.md, the marketplace catalogs, or plugin_catalogs.py, plugin_isolation.py, or manifest_versions.py, or when the check fails.
+description: Model-check the plugin rollout with @anomaly/tear and cross-check the real catalog, isolation, and version gate scripts - PRs that change plugin folders and catalogs, the required checks, the merge, and the update of each Claude Code config folder and Hermes profile - across step orders. Use when a change touches the install or update steps in the READMEs, docs/contributing.md, the marketplace catalogs, or plugin_catalogs.py, plugin_isolation.py, or manifest_versions.py, or when the check fails.
 paths:
   - README.md
   - plugins/swe/README.md
@@ -17,7 +17,7 @@ paths:
 # Verify the plugin rollout
 
 A plugin change reaches a user in two parts. First, a PR changes the tree on
-`main`, and the required `repo-checks` job gates the merge. Then the operator
+`main`, after `.github/scripts/check.py` passes on its commit. Then the operator
 updates each config folder of each agent host: each Claude Code config folder
 (each `CLAUDE_CONFIG_DIR`) and each Hermes profile.
 
@@ -99,19 +99,19 @@ failing run. When a fix lands, move its run to `holds`.
   marketplace: after the README steps in one folder, that folder loaded the
   new commit and the other kept the old one.
 - **Two PRs that pass the checks on different bases can merge into a broken
-  `main`.** `FoldersListed` and `NoCrossPluginNames`. The `main-protection`
-  ruleset requires `repo-checks` but not an up-to-date branch
-  (`strict_required_status_checks_policy` is false). GitHub runs the checks
-  on the PR merged into `main` as `main` was then. A replay with real git
-  squash merges and the real check scripts: a PR that deletes `plugins/uni`
+  `main`.** `FoldersListed` and `NoCrossPluginNames`. The pre-push hook
+  checks the tip of the pushed branch, and nothing requires it to contain the
+  current `main` when the PR merges. A replay with real git squash merges and
+  the real check scripts: a PR that deletes `plugins/uni`
   and its catalog entries passes, a PR that adds a skill file under
   `plugins/uni` passes, and after both merge, `plugin_catalogs.py` fails with
   `add an entry for plugins/uni`. In the same way, a PR that adds a plugin
   `newp` passes, a PR that adds `newp:helper` to a swe skill passes (no
   folder `newp` yet), and after both merge, `plugin_isolation.py` fails. The
-  `push` run of `checks` on `main` shows the break, but only after the
-  merge. The real-code gate cross-check in `scripts/check.py` verifies both
-  real scripts directly on these synthetic trees.
+  next run of `check.py` on a branch from the new `main` shows the break, but
+  only after the merge. The real-code gate cross-check in this skill's
+  `scripts/check.py` verifies both real scripts directly on these synthetic
+  trees.
 
 ## Past bugs
 
@@ -139,8 +139,8 @@ Each variant is the protocol before its fix.
 | --- | --- |
 | `Init(extra)` | Starts with `main` either lacking `extra` (`false`) or containing `extra` listed in both catalogs (`true`). |
 | `PrOpens(p, diff)` | A PR with one change from `ALL_DIFFS`, which merges with no git conflict at that time. |
-| `ChecksRun(p)` | `repo-checks` on the PR merged into `main` as it is now: `plugin_catalogs.py` (`FoldersListed`, `EntriesPointAtFolders`) and `plugin_isolation.py` (`NoCrossPluginNames`). |
-| `PrMerges(p)` | A squash merge with green checks. The ruleset does not require a current base. |
+| `ChecksRun(p)` | `check.py` on a PR branch that contains `main` as it is now: `plugin_catalogs.py` (`FoldersListed`, `EntriesPointAtFolders`) and `plugin_isolation.py` (`NoCrossPluginNames`). |
+| `PrMerges(p)` | A squash merge after the checks passed. GitHub enforces neither the checks nor a current base, so the model assumes that the author ran `check.py`, through the pre-push hook or by hand. |
 | `ClaudeUpdates(d)` | `plugins/swe/README.md`: `claude plugin marketplace update`, then `claude plugin update`, in one config folder. The key is the marketplace HEAD SHA (`docs/contributing.md`), or the manifest version in `versionKey`. |
 | `HermesInstalls(d)` | `README.md`: `hermes -p <profile> plugins install ... --ref <sha> --force` for each profile. |
 | `AgentEditsCheckout`, `CheckoutPulls` | An agent edits the live checkout; the checkout pulls `main`. |

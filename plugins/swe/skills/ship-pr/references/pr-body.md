@@ -29,7 +29,7 @@ ignoring quoted strings and comments. It blocks:
 - `gh api` calls that create a pull request or set its `body` or `base`
 - non-trunk `--base` in a `gh-stack` repository
 
-The `pr-body` CI workflow also checks the published body. In a repository with
+In a repository with
 its own `pull_request_template.md`, follow that template; the hook checks only
 for requester attribution and private paths. Fix the content; never work around
 the hook.

@@ -15,10 +15,41 @@ This page is for people who change this repository. Agent rules live in
 | `.claude-plugin/marketplace.json` | the Claude catalog |
 | `.agents/plugins/marketplace.json` | the Codex catalog |
 
+## Checks
+
+This repository runs no GitHub Actions. Run every check in parallel, in about
+30 seconds:
+
+```sh
+uv run .github/scripts/check.py              # every check
+uv run .github/scripts/check.py hook-matrix  # only the named checks
+```
+
+It needs uv, bun, node, npm, fish, zstd, mise, and claude on PATH. Enable the
+`pre-push` hook once in each clone, so each push runs every check:
+
+```sh
+git config core.hooksPath .githooks
+```
+
+The hook checks the tip commit of each pushed branch in a temporary worktree,
+so uncommitted edits do not change the result. It does not check tags or the
+commits below the tip.
+
+The mod tests import `claude-code/testing`, so `bun test` and `node --test`
+cannot run them. Run `claude plugin test claude-mods/<mod>` for one mod. Each
+`@anomaly/tear` check (`verify-plugin-rollout`, `verify-pr-lifecycle`, and
+`verify-rex-mirror`) pins its dependencies in its own skill folder and runs
+`bun install --frozen-lockfile` when `node_modules/` is absent.
+
+A broad plugin release runs the [release checks](release-checks.md). A repeated
+agent mistake gets an enforcer from the `correct` skill, recorded in
+[agent rule enforcers](agent-rule-enforcers.md).
+
 ## Versions
 
 No manifest and no catalog entry has a `version` field, and
-`.github/scripts/manifest_versions.py` fails CI when one does. Each host then
+`.github/scripts/manifest_versions.py` fails when one does. Each host then
 updates on a new commit:
 
 - Claude Code uses the 12-character SHA of the newest marketplace commit as
@@ -47,8 +78,8 @@ and skips `hooks/hooks.json`. `plugins/swe` and `plugins/rex-agents` ship a root
 (`swe` and `lab`) load startup guidance through `rules/AGENTS.md` and
 omit `SessionStart` from root `hooks.json` so agy does not inject the rule
 twice. `rules/AGENTS.md` is a copy of `hooks/session-start.md`, not a symlink,
-because the skill-eval harness rejects symlinks. Edit both files together: the
-`checks` workflow fails when they differ.
+because the skill-eval harness rejects symlinks. Edit both files together:
+`.github/scripts/check.py` fails when they differ.
 
 Claude Code and Codex CLI read `hooks/hooks.json`, which resolves the plugin
 root through `PLUGIN_ROOT`, `AGENT_PLUGIN_ROOT`, or `CLAUDE_PLUGIN_ROOT` inside
@@ -67,19 +98,3 @@ with zero errors.
   `codex plugin add swe@agent-toolbox` (installs a copy; re-run after edits).
 - Antigravity (`agy`): `agy plugin install <checkout>/plugins/swe` (installs a
   copy; re-run after edits, or symlink only during active local development).
-
-## Checks
-
-The `checks` workflow also runs the tech-tree BFS check, the autoresearch
-cleanup crash check, the eval-budget BFS and Hypothesis check
-(`verify-eval-budget`), and the `@anomaly/tear` model-based checks
-(`verify-plugin-rollout`, `verify-pr-lifecycle`, `verify-rex-mirror`). Each
-`@anomaly/tear` check pins its dependencies in its own skill folder and runs
-`bun install --frozen-lockfile` when `node_modules/` is absent.
-
-The mod tests import `claude-code/testing`, so `bun test` and `node --test`
-cannot run them. Run `claude plugin test claude-mods/<mod>` for each mod.
-
-A broad plugin release runs the [release checks](release-checks.md). A repeated
-agent mistake gets an enforcer from the `correct` skill, recorded in
-[agent rule enforcers](agent-rule-enforcers.md).

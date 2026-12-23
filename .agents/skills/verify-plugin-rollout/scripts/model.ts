@@ -2,7 +2,7 @@
  * Protocol state machine for plugin rollout verification.
  *
  * Faithful port of the rollout protocol: PRs opening with clean diffs,
- * GitHub `repo-checks` running against main at check time, non-strict squash
+ * `check.py` running on a branch from main at check time, non-strict squash
  * merges resetting rollout flags, Claude Code updates keyed on HEAD SHA (or
  * manifest version in the `versionKey` past bug), Hermes profile installs (or
  * `skills.external_dirs` in the `externalDirs` past bug), and live checkout
@@ -211,7 +211,7 @@ export function clean(t: Tree, d: Diff): boolean {
   return true;
 }
 
-/** The required repo-checks job: plugin_catalogs.py and plugin_isolation.py. */
+/** The two check.py checks that the rollout needs: plugin_catalogs.py and plugin_isolation.py. */
 export function gate(t: Tree, variant: Variant): boolean {
   if (variant !== "noCatalogCheck" && !foldersListedIn(t)) {
     return false;

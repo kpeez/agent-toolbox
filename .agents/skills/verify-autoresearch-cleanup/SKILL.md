@@ -29,8 +29,8 @@ From the repository root:
 uv run .agents/skills/verify-autoresearch-cleanup/scripts/check.py
 ```
 
-It needs uv and `zstd`. It takes about 10 seconds. CI runs it in the
-`autoresearch-cleanup-crash-check` job of `.github/workflows/checks.yml`. It
+It needs uv and `zstd`. It takes about 10 seconds. `.github/scripts/check.py`
+runs it as `verify-autoresearch-cleanup`. It
 exits 0 only when each rule holds and each mutant breaks the rule it
 targets. For a rule that breaks, it prints the signal, the crash point, and
 why.

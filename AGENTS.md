@@ -17,7 +17,7 @@ Preserve unrelated working-tree changes.
 - Keep every skill reference inside its own plugin. A plugin never names another plugin's skill, agent, or playbook, not even conditionally. Write the rule inline instead.
 - Run `uv run .github/scripts/plugin_isolation.py` to catch `<plugin>:<name>` references. Check bare cross-plugin names (such as `interview-user` in `plugins/lab`) yourself.
 - Copy a skill into multiple plugins only when every plugin needs it, it fits no single domain, and a few inline lines cannot replace it.
-- Edit synced copies together because `.github/workflows/checks.yml` fails when they differ:
+- Edit synced copies together:
   - `scripts/run-ts` across every plugin whose hooks use it
   - `hooks/session-start.md` and `rules/AGENTS.md` in `plugins/swe` and `plugins/lab`
 
@@ -25,7 +25,7 @@ Preserve unrelated working-tree changes.
 
 - Per-call hooks (`PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PermissionRequest`) must start no runtime on a no-op call. Gate them with `[ -n "$VAR" ] || exit 0; ` (or the Antigravity JSON no-op variant in root `hooks.json`) or with a POSIX `sh` gate that reads stdin with builtins and sources `scripts/run-ts` only on a match. Commands in `hooks/hooks.json` wrap execution in a single-quoted `sh -c` resolver (`PLUGIN_ROOT` -> `AGENT_PLUGIN_ROOT` -> `$CLAUDE_PLUGIN_ROOT`) so `sh` and `fish` run them identically; Antigravity root `hooks.json` commands run relative to `./`.
 - Run each gated hook through its gate in tests so a gate that skips a real call fails. Never gate with the hook `if` field because `Bash(*gh*)` misses `bash <<'EOF'` with `gh pr create` inside.
-- Behind the gate, per-call hooks run TypeScript through `scripts/run-ts` or `cat` a `.md` file. Off the per-call path, a hook may also run a PEP 723 `uv run --script` Python file. See `.github/scripts/hook_runtime.py` for the CI-enforced command grammar.
+- Behind the gate, per-call hooks run TypeScript through `scripts/run-ts` or `cat` a `.md` file. Off the per-call path, a hook may also run a PEP 723 `uv run --script` Python file. See `.github/scripts/hook_runtime.py` for the enforced command grammar.
 - Ship no compiled or bundled hooks. Plugins install from Git with no build step.
 - `scripts/run-ts` runs `bun` when installed, else Node 22.18 or later, else exits 1 with a fix message.
 - Write erasable TypeScript only (`erasableSyntaxOnly`). Avoid enums, namespaces, and parameter properties, and use `import type` for type-only imports.
@@ -35,7 +35,8 @@ Preserve unrelated working-tree changes.
 
 ## Verification
 
-- Do not require a root `pyproject.toml`, lockfile, or test suite. Skip full repository checks for a docs-only change.
+- Run `uv run .github/scripts/check.py` before each push. It runs every check in parallel, and this repository runs no GitHub Actions. When `git config core.hooksPath` is `.githooks`, the pre-push hook runs it on the tip commit of each pushed branch.
+- Do not require a root `pyproject.toml`, lockfile, or test suite.
 - For packaging changes, parse affected manifests, catalogs, and hooks as JSON and run offline local smoke checks. A broad plugin release runs [docs/release-checks.md](docs/release-checks.md).
 - For changed shell or Python scripts, run `bash -n`, script help checks, and `uv run -m py_compile` as applicable.
 - Run the matching `.github/scripts/` check when its surface changes (`plugin_catalogs.py`, `plugin_isolation.py`, `manifest_versions.py`, `hook_runtime.py`, `import_meta_main.py`, `private_paths.py`, `stale_references.py`).
@@ -44,7 +45,7 @@ Preserve unrelated working-tree changes.
 | Changed area | Command |
 | --- | --- |
 | `plugins/uni/skills/tech-tree/scripts/tech_tree.py`, `SKILL.md`, or `GRAPH-FORMAT.md` | `uv run .agents/skills/verify-tech-tree/scripts/check.py` |
-| `plugins/swe` hooks (local-only, not in CI) | `uv run .agents/skills/verify-swe-hooks/scripts/check.py` |
+| `plugins/swe` hooks (not in `check.py`) | `uv run .agents/skills/verify-swe-hooks/scripts/check.py` |
 | `plugins/rex-agents` mirror, its hooks, or `wait-status.lua` | `uv run .agents/skills/verify-rex-mirror/scripts/check.py` |
 | Eval-batch budget in `evals/skills/run_eval.py` (`Batch`, `spend`, `finished`, `prepare`, `launch`, `execute`) | `uv run .agents/skills/verify-eval-budget/scripts/check.py` |
 | `plugins/lab/skills/autoresearch/scripts/cleanup.py` or `references/cleanup.md` | `uv run .agents/skills/verify-autoresearch-cleanup/scripts/check.py` |

@@ -421,7 +421,7 @@ a playbook, a hook, or an eval case:
 uv run evals/skills/facets.py write
 ```
 
-CI runs `uv run evals/skills/facets.py check`. The check fails when a skill
+`.github/scripts/check.py` runs `uv run evals/skills/facets.py check`. The check fails when a skill
 change leaves the map or a router's Playbooks entries stale. `write` also fails when a playbook step names a
 skill, principle, playbook, or reference that does not exist.
 

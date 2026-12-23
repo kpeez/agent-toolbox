@@ -1,0 +1,34 @@
+#!/bin/sh
+# Run every repository check on the tip commit of each pushed branch.
+# Enable it once in each clone:
+#   git config core.hooksPath .githooks
+none=0000000000000000000000000000000000000000
+commits=
+while read -r _ sha remote_ref _; do
+  [ "$sha" != "$none" ] || continue
+  case $remote_ref in refs/heads/*) ;; *) continue ;; esac
+  case " $commits " in *" $sha "*) ;; *) commits="$commits $sha" ;; esac
+done
+[ -n "$commits" ] || exit 0
+
+# Git sets GIT_DIR and related variables for a hook. They would redirect the tests that create their own repositories.
+root=$(git rev-parse --show-toplevel) || exit 1
+unset $(git rev-parse --local-env-vars)
+cd "$root" || exit 1
+PATH="$PATH:$HOME/.local/share/mise/shims:$HOME/.local/bin"
+export PATH
+
+# The current worktree can hold another branch or uncommitted edits, so check each tip in its own worktree.
+scratch=$(mktemp -d) || exit 1
+trap 'git worktree remove --force "$scratch/repo" 2>/dev/null; rm -rf "$scratch"' EXIT
+trap 'exit 1' HUP INT TERM
+for commit in $commits; do
+  git worktree add --quiet --detach "$scratch/repo" "$commit" || exit 1
+  if [ ! -f "$scratch/repo/.github/scripts/check.py" ]; then
+    echo "pre-push: $commit has no .github/scripts/check.py. Rebase it onto main, then push again." >&2
+    exit 1
+  fi
+  git log -1 --format='pre-push: checking %h %s' "$commit"
+  (cd "$scratch/repo" && uv run .github/scripts/check.py) || exit 1
+  git worktree remove --force "$scratch/repo" || exit 1
+done
