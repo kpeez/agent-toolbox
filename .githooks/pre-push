@@ -1,0 +1,17 @@
+#!/bin/sh
+# Run every repository check before a push. Enable it once in each clone:
+#   git config core.hooksPath .githooks
+none=0000000000000000000000000000000000000000
+pushes=
+while read -r _ local_sha _ _; do
+  [ "$local_sha" = "$none" ] || pushes=yes
+done
+[ -n "$pushes" ] || exit 0
+
+# Git sets GIT_DIR and related variables for a hook. They would redirect the tests that create their own repositories.
+root=$(git rev-parse --show-toplevel) || exit 1
+unset $(git rev-parse --local-env-vars)
+cd "$root" || exit 1
+PATH="$PATH:$HOME/.local/share/mise/shims:$HOME/.local/bin"
+export PATH
+exec uv run .github/scripts/check.py

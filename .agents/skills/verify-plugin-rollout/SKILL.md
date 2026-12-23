@@ -1,6 +1,6 @@
 ---
 name: verify-plugin-rollout
-description: Model-check the plugin rollout with @anomaly/tear and cross-check the real catalog, isolation, and version gate scripts - PRs that change plugin folders and catalogs, the required CI checks, the merge, and the update of each Claude Code config folder and Hermes profile - across step orders. Use when a change touches the install or update steps in the READMEs, docs/contributing.md, the marketplace catalogs, or plugin_catalogs.py, plugin_isolation.py, or manifest_versions.py, or when the check fails.
+description: Model-check the plugin rollout with @anomaly/tear and cross-check the real catalog, isolation, and version gate scripts - PRs that change plugin folders and catalogs, the required checks, the merge, and the update of each Claude Code config folder and Hermes profile - across step orders. Use when a change touches the install or update steps in the READMEs, docs/contributing.md, the marketplace catalogs, or plugin_catalogs.py, plugin_isolation.py, or manifest_versions.py, or when the check fails.
 paths:
   - README.md
   - plugins/swe/README.md

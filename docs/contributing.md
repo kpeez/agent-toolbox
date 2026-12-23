@@ -15,10 +15,30 @@ This page is for people who change this repository. Agent rules live in
 | `.claude-plugin/marketplace.json` | the Claude catalog |
 | `.agents/plugins/marketplace.json` | the Codex catalog |
 
+## Checks
+
+This repository runs no GitHub Actions. Run every check in parallel, in about
+30 seconds:
+
+```sh
+uv run .github/scripts/check.py              # every check
+uv run .github/scripts/check.py hook-matrix  # only the named checks
+```
+
+It needs uv, bun, node, npm, fish, zstd, mise, and claude on PATH. Enable the
+`pre-push` hook once in each clone, so each push runs every check:
+
+```sh
+git config core.hooksPath .githooks
+```
+
+The hook tests the files in your worktree, so commit or stash other edits
+before you push.
+
 ## Versions
 
 No manifest and no catalog entry has a `version` field, and
-`.github/scripts/manifest_versions.py` fails CI when one does. Each host then
+`.github/scripts/manifest_versions.py` fails when one does. Each host then
 updates on a new commit:
 
 - Claude Code uses the 12-character SHA of the newest marketplace commit as
