@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ -n \"$REX_SESSION\" ] || exit 0; sh -c 'R=\"${PLUGIN_ROOT:-${AGENT_PLUGIN_ROOT:-$CLAUDE_PLUGIN_ROOT}}\"; [ -n \"$R\" ] || exit 1; exec sh \"$R\"/hooks/mirror-gate.sh'",
+            "command": "[ -n \"$REX_BLOCK\" ] || exit 0; sh -c 'R=\"${PLUGIN_ROOT:-${AGENT_PLUGIN_ROOT:-$CLAUDE_PLUGIN_ROOT}}\"; [ -n \"$R\" ] || exit 1; exec sh \"$R\"/hooks/mirror-gate.sh'",
             "timeout": 10
           }
         ]

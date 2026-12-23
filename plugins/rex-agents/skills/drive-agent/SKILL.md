@@ -1,6 +1,6 @@
 ---
 name: drive-agent
-description: "Start another agent session (Claude Code, Codex, OpenCode) in a Rex block, brief it, wait on its reported status, answer or escalate its prompts, and collect its report file. Use when REX_SESSION is set and you delegate a long, independent unit of work to a second interactive agent session, or test a setting in a fresh one."
+description: "Start another agent session (Claude Code, Codex, OpenCode) in a Rex block, brief it, wait on its reported status, answer or escalate its prompts, and collect its report file. Use when REX_BLOCK is set and you delegate a long, independent unit of work to a second interactive agent session, or test a setting in a fresh one."
 ---
 
 # Drive an agent session in Rex
@@ -11,8 +11,9 @@ reports its state with the Program Status Protocol (OSC 7501): `idle`,
 `auth`), and `error`. You wait on that state, never on a sleep loop.
 
 Paths such as `../../scripts/wait-status.lua` resolve against this skill's
-real folder, with symlinks resolved. `<session>` is `$REX_SESSION` unless you
-started the child elsewhere.
+real folder, with symlinks resolved. `<session>` is `$REX_BLOCK` unless you
+started the child elsewhere. Rex reads a full block ID as the session that
+holds the block.
 
 ## Before you start
 

@@ -53,7 +53,7 @@ agy plugin install https://github.com/kpeez/agent-toolbox/tree/main/plugins/rex-
 
 The hooks need `bun`, or Node 22.18 or later, and `rex`, on PATH. Without a
 runtime, each hook that starts shows a hook error that names the fix. Outside
-Rex (`REX_SESSION` unset), and on foreground Bash calls inside Rex, the Bash
+Rex (`REX_BLOCK` unset), and on foreground Bash calls inside Rex, the Bash
 hook gate exits in `sh` without starting a TypeScript runtime.
 
 ## Mirror settings

@@ -33,7 +33,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PAYLOADS = json.loads((Path(__file__).parent / "hook_payloads.json").read_text())
 SHELLS = ("sh", "fish")
 ROOT_VARS = ("CLAUDE_PLUGIN_ROOT", "PLUGIN_ROOT")
-REX_SESSION = "rex-hook-matrix"
+REX_BLOCK = "block:hook-matrix"
 FAKE_REX = """#!/bin/sh
 printf '%s\\n' "$*" >> "$HOME/rex-calls.log"
 case "$*" in *program_status*) echo '{"records":[{"state":"done","updated_at":"1"}]}' ;; esac
@@ -75,7 +75,7 @@ def run_cell(
         (sandbox / "bin" / "rex").write_text(FAKE_REX)
         (sandbox / "bin" / "rex").chmod(0o755)
         session_id = payload.get("session_id") or payload.get("conversationId") or "unknown"
-        block = {"rex_session": REX_SESSION, "block": "block-1"}
+        block = {"block": "block-1"}
         row = f"{session_id}.00000000-0000-4000-8000-000000000001.json"
         (sandbox / "home/.cache/rex-agents" / row).write_text(json.dumps(block) + "\n")
         env = {
@@ -84,7 +84,7 @@ def run_cell(
             "XDG_CONFIG_HOME": str(sandbox / "xdg/config"),
             "XDG_DATA_HOME": str(sandbox / "xdg/data"),
             "XDG_CACHE_HOME": str(sandbox / "xdg/cache"),
-            "REX_SESSION": REX_SESSION,
+            "REX_BLOCK": REX_BLOCK,
         }
         if antigravity:
             env["PLUGIN_ROOT"] = str(plugin)

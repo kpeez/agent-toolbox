@@ -7,8 +7,8 @@ Wait on Rex events instead of polling with sleep loops or timed captures. `<plug
 For a block whose program reports status (Claude Code or a mirror block), run `wait-status.lua` in the background (`run_in_background: true` in Claude Code so the host wakes you when the wait ends):
 
 ```sh
-rex do -s "$REX_SESSION" <plugin>/scripts/wait-status.lua block=<block> timeout=600
-rex do -s "$REX_SESSION" <plugin>/scripts/wait-status.lua block=<block> after=<updated_at>
+rex do -s "$REX_BLOCK" <plugin>/scripts/wait-status.lua block=<block> timeout=600
+rex do -s "$REX_BLOCK" <plugin>/scripts/wait-status.lua block=<block> after=<updated_at>
 ```
 
 | Argument | Meaning |
@@ -27,10 +27,10 @@ A closed block cannot be waited on. The script prints `block not found` and exit
 For a block whose program exits when done:
 
 ```sh
-rex wait -s "$REX_SESSION" --for 10m <block>
+rex wait -s "$REX_BLOCK" --for 10m <block>
 ```
 
-A timed-out wait does not report whether the command passed. Check `rex block call -s "$REX_SESSION" -b <block> process` for `last_exit`.
+A timed-out wait does not report whether the command passed. Check `rex block call -s "$REX_BLOCK" -b <block> process` for `last_exit`.
 
 ## Check the agent inbox
 

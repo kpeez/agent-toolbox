@@ -56,8 +56,8 @@ function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
-function windowForBlock(rex: string, session: string, blockId: string): string | null {
-  const r = spawnSync(rex, ["block", "inspect", blockId, "-s", session, "--json"], {
+function windowForBlock(rex: string, blockId: string): string | null {
+  const r = spawnSync(rex, ["block", "inspect", blockId, "-s", blockId, "--json"], {
     encoding: "utf8",
     timeout: 5_000,
   });
@@ -74,11 +74,11 @@ function windowForBlock(rex: string, session: string, blockId: string): string |
 
 export function startViewer(label: string, log: string, unforgeableExitTag: string): Opened {
   const rex = which("rex");
-  const session = process.env.REX_SESSION;
-  if (!rex || !session) return NONE;
+  const agentBlock = process.env.REX_BLOCK;
+  if (!rex || !agentBlock) return NONE;
   const viewer = resolve(dirname(fileURLToPath(import.meta.url)), "rex_mirror_view.ts");
   const command = [process.execPath, ...runtimeFlags(), viewer, log, label, unforgeableExitTag];
-  const windowId = process.env.REX_BLOCK ? windowForBlock(rex, session, process.env.REX_BLOCK) : null;
+  const windowId = windowForBlock(rex, agentBlock);
   const params: Record<string, unknown> = {
     bounds: FLOAT_BOUNDS,
     focus: false,
@@ -98,7 +98,7 @@ export function startViewer(label: string, log: string, unforgeableExitTag: stri
   if (windowId) params.window_id = windowId;
   const layer = spawnSync(
     rex,
-    ["api", "call", "-s", session, "session.new_layer", JSON.stringify(params)],
+    ["api", "call", "-s", agentBlock, "session.new_layer", JSON.stringify(params)],
     { encoding: "utf8", timeout: 15_000 },
   );
   if (diedBeforeReply(layer)) return MAYBE_OPEN;
@@ -119,7 +119,7 @@ export function startViewer(label: string, log: string, unforgeableExitTag: stri
             "api",
             "call",
             "-s",
-            session,
+            agentBlock,
             "session.set_layer_state",
             JSON.stringify({ layer_id: parsed.layer_id, state: "minimized" }),
           ],
@@ -132,7 +132,7 @@ export function startViewer(label: string, log: string, unforgeableExitTag: stri
   }
   const r = spawnSync(
     rex,
-    ["run", "-s", session, "--focus=false", "--keep-open", "--shell=none", "--label", label, "--json", "--", ...command],
+    ["run", "-s", agentBlock, "--focus=false", "--keep-open", "--shell=none", "--label", label, "--json", "--", ...command],
     { encoding: "utf8", timeout: 15_000 },
   );
   if (diedBeforeReply(r)) return MAYBE_OPEN;
@@ -149,7 +149,7 @@ export function remember(sessionId: string, block: string, label: string): void 
   mkdirSync(CACHE, { recursive: true });
   // The temp name does not start with the session ID, so drainLegacyList never deletes it.
   const temp = join(CACHE, `.${randomUUID()}.tmp`);
-  writeFileSync(temp, JSON.stringify({ block, rex_session: process.env.REX_SESSION, label }) + "\n");
+  writeFileSync(temp, JSON.stringify({ block, label }) + "\n");
   renameSync(temp, join(CACHE, `${sessionId}.${randomUUID()}.json`));
 }
 
@@ -224,7 +224,7 @@ async function main(): Promise<number> {
     if (opened.kind === "open" && sessionId) remember(sessionId, opened.block, label);
     viewer = opened.kind === "none" ? { kind: "skipped" } : { kind: opened.kind };
   });
-  if (process.env.REX_SESSION && which("rex")) {
+  if (process.env.REX_BLOCK && which("rex")) {
     const delay = openDelayMs();
     if (delay === 0) {
       openViewer();

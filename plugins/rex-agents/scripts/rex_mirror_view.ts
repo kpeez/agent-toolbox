@@ -27,8 +27,8 @@ export function status(state: string, msg: string): void {
 }
 
 // Rex sends SIGHUP to this process when its block closes, so nothing after a successful close runs.
-function closeBlock(session: string, block: string): void {
-  spawnSync("rex", ["block", "close", "-s", session, block], {
+function closeBlock(block: string): void {
+  spawnSync("rex", ["block", "close", "-s", block, block], {
     stdio: "ignore",
     timeout: CLOSE_TIMEOUT_MS,
   });
@@ -61,11 +61,10 @@ async function main(): Promise<number> {
         status(rc === 0 ? "done" : "error", `${label}: exit ${rc}`);
         closeSync(fd);
         unlinkSync(log);
-        const session = process.env.REX_SESSION;
         const block = process.env.REX_BLOCK;
-        if (session && block) {
+        if (block) {
           await new Promise<void>((resolve) => setTimeout(resolve, STATUS_GRACE_MS));
-          closeBlock(session, block);
+          closeBlock(block);
         }
         return 0;
       }

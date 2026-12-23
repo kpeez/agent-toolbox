@@ -5,7 +5,7 @@ const RULE =
   "In auto or bypassPermissions mode, your background commands are mirrored into Rex automatically.";
 
 function main(): number {
-  if (!process.env.REX_SESSION) return 0;
+  if (!process.env.REX_BLOCK) return 0;
   console.log(
     JSON.stringify({
       hookSpecificOutput: {

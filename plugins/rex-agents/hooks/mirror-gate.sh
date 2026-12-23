@@ -3,7 +3,7 @@ while IFS= read -r line || [ -n "$line" ]; do
   payload="$payload$line
 "
 done
-if [ -z "$REX_SESSION" ]; then
+if [ -z "$REX_BLOCK" ]; then
   case $payload in
   *\"toolCall\"*) printf '{"decision":"allow"}\n' ;;
   esac

@@ -80,7 +80,7 @@ opencode run --auto --format json -m <provider/model>#<effort> -f <run>/<id>.md 
 
 ## Run in a Rex pane
 
-When `REX_SESSION` is set and the user asks to watch a worker, or names a
+When `REX_BLOCK` is set and the user asks to watch a worker, or names a
 pane for it, run the worker in OpenCode's interactive `mini` interface in a
 Rex pane instead of with `opencode run`. The user then watches the worker
 think and answer, and can type into the session or stop it. Use this only

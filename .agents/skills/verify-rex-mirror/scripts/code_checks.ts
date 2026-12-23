@@ -98,7 +98,7 @@ function checkRememberAndRowFiles(): string {
     const r = spawnSync(process.execPath, [probePath], {
       encoding: "utf8",
       timeout: 10_000,
-      env: { ...process.env, HOME: tmpHome, REX_SESSION: "rex-sess-42" },
+      env: { ...process.env, HOME: tmpHome },
     });
     assert.equal(r.status, 0, `remember() probe failed (exit ${String(r.status)}): ${r.stderr}`);
 
@@ -112,11 +112,11 @@ function checkRememberAndRowFiles(): string {
     assert.deepEqual(rowFiles(cacheDir, "other-sess"), [], "rowFiles() leaked another session's rows");
 
     const blocks = rows
-      .map((f) => JSON.parse(readFileSync(f, "utf8")) as { block: string; rex_session: string; label: string })
+      .map((f) => JSON.parse(readFileSync(f, "utf8")) as { block: string; label: string })
       .sort((a, b) => a.block.localeCompare(b.block));
     assert.deepEqual(blocks, [
-      { block: "blk-1", rex_session: "rex-sess-42", label: "[claude] one" },
-      { block: "blk-2", rex_session: "rex-sess-42", label: "[claude] two" },
+      { block: "blk-1", label: "[claude] one" },
+      { block: "blk-2", label: "[claude] two" },
     ]);
     return "remember() wrote 2 atomic per-row JSON files with 0 leftover .tmp files, read cleanly by rowFiles()";
   } finally {
@@ -166,16 +166,16 @@ function checkDrainLegacyListAndNewestState(): string {
     const prev = process.env.FAKE_REX_MODE;
     try {
       process.env.FAKE_REX_MODE = "gone";
-      assert.deepEqual(newestState(fakeRex, "s1", "b1"), { kind: "gone" });
+      assert.deepEqual(newestState(fakeRex, "b1"), { kind: "gone" });
 
       process.env.FAKE_REX_MODE = "settled";
-      assert.deepEqual(newestState(fakeRex, "s1", "b1"), { kind: "state", state: "error" });
+      assert.deepEqual(newestState(fakeRex, "b1"), { kind: "state", state: "error" });
 
       process.env.FAKE_REX_MODE = "badjson";
-      assert.deepEqual(newestState(fakeRex, "s1", "b1"), { kind: "unknown" });
+      assert.deepEqual(newestState(fakeRex, "b1"), { kind: "unknown" });
 
       process.env.FAKE_REX_MODE = "err";
-      assert.deepEqual(newestState(fakeRex, "s1", "b1"), { kind: "unknown" });
+      assert.deepEqual(newestState(fakeRex, "b1"), { kind: "unknown" });
     } finally {
       if (prev === undefined) delete process.env.FAKE_REX_MODE;
       else process.env.FAKE_REX_MODE = prev;
@@ -264,10 +264,10 @@ const SOURCE_GUARDS: readonly SourceGuard[] = [
       const settledIdx = src.indexOf('status(rc === 0 ? "done" : "error"');
       const unlinkIdx = src.indexOf("unlinkSync(log);");
       const graceIdx = src.indexOf("STATUS_GRACE_MS");
-      const closeCallIdx = src.indexOf("closeBlock(session, block);");
+      const closeCallIdx = src.indexOf("closeBlock(block);");
       assert.ok(settledIdx !== -1, 'missing status(rc === 0 ? "done" : "error", ...)');
       assert.ok(unlinkIdx > settledIdx, "unlinkSync(log) must follow settled status()");
-      assert.ok(graceIdx !== -1 && closeCallIdx > unlinkIdx, "closeBlock(session, block) must follow settled status and unlinkSync");
+      assert.ok(graceIdx !== -1 && closeCallIdx > unlinkIdx, "closeBlock(block) must follow settled status and unlinkSync");
       assert.ok(src.includes('spawnSync("rex", ["block", "close"'), "closeBlock must invoke rex block close");
       return "working -> openSync -> done/error -> unlink -> grace -> closeBlock order verified";
     },

@@ -146,20 +146,20 @@ for (const rt of RUNTIMES) {
       const log = join(home, "mirror.log");
       writeFileSync(log, "out\n\n__rex_mirror_exit_abc123=7\n");
       const r = spawnSync(rt, [...flagsFor(rt), VIEWER, log, "[claude] t", "abc123"], {
-        env: { ...NO_REX, HOME: home, PATH: `${bin}:${process.env.PATH}`, REX_SESSION: "session:t", REX_BLOCK: "block:b" },
+        env: { ...NO_REX, HOME: home, PATH: `${bin}:${process.env.PATH}`, REX_BLOCK: "block:b" },
         encoding: "utf8",
         timeout: 30_000,
       });
       assert.equal(r.status, 0);
       assert.equal(stripHeader(r.stdout, "[claude] t"), "out\n\n" + report("error", "[claude] t: exit 7"));
-      assert.equal(readFileSync(join(home, "rex-args"), "utf8"), "block\nclose\n-s\nsession:t\nblock:b\n");
+      assert.equal(readFileSync(join(home, "rex-args"), "utf8"), "block\nclose\n-s\nblock:b\nblock:b\n");
       assert.ok(!existsSync(log));
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
   });
 
-  test(`an exited view without both rex ids closes nothing (${rt})`, { skip: skipFor(rt) }, () => {
+  test(`an exited view outside Rex closes nothing (${rt})`, { skip: skipFor(rt) }, () => {
     const home = mkdtempSync(join(tmpdir(), "rex-view-noclose-"));
     try {
       const bin = join(home, "bin");
@@ -167,16 +167,14 @@ for (const rt of RUNTIMES) {
       writeFileSync(join(bin, "rex"), '#!/bin/sh\nprintf \'%s\\n\' "$@" >> "$HOME/rex-args"\n');
       chmodSync(join(bin, "rex"), 0o755);
       const log = join(home, "mirror.log");
-      for (const ids of [{}, { REX_SESSION: "session:t" }, { REX_BLOCK: "block:b" }]) {
-        writeFileSync(log, "out\n\n__rex_mirror_exit_abc123=0\n");
-        const r = spawnSync(rt, [...flagsFor(rt), VIEWER, log, "[claude] t", "abc123"], {
-          env: { ...NO_REX, HOME: home, PATH: `${bin}:${process.env.PATH}`, ...ids },
-          encoding: "utf8",
-          timeout: 30_000,
-        });
-        assert.equal(r.status, 0);
-        assert.ok(!existsSync(join(home, "rex-args")), JSON.stringify(ids));
-      }
+      writeFileSync(log, "out\n\n__rex_mirror_exit_abc123=0\n");
+      const r = spawnSync(rt, [...flagsFor(rt), VIEWER, log, "[claude] t", "abc123"], {
+        env: { ...NO_REX, HOME: home, PATH: `${bin}:${process.env.PATH}` },
+        encoding: "utf8",
+        timeout: 30_000,
+      });
+      assert.equal(r.status, 0);
+      assert.ok(!existsSync(join(home, "rex-args")));
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
@@ -248,7 +246,7 @@ for (const rt of RUNTIMES) {
           HOME: home,
           TMPDIR: join(home, "tmp"),
           PATH: `${join(home, "bin")}:${process.env.PATH}`,
-          REX_SESSION: "session:test",
+          REX_BLOCK: "block:agent",
           REX_AGENTS_MIRROR_DELAY_MS: "0",
         },
         stdio: ["pipe", "pipe", "pipe"],
@@ -291,7 +289,7 @@ for (const rt of RUNTIMES) {
         assert.equal(rows.length, 1);
         assert.match(rows[0], /^s-sig\.[0-9a-f-]{36}\.json$/);
         const row = readFileSync(join(cacheDir, rows[0]), "utf8");
-        assert.equal(row, JSON.stringify({ block: "b-fake", rex_session: "session:test", label: "[claude] sig" }) + "\n");
+        assert.equal(row, JSON.stringify({ block: "b-fake", label: "[claude] sig" }) + "\n");
       } finally {
         child.kill("SIGKILL");
         child.stdin.end();
@@ -313,7 +311,7 @@ for (const rt of RUNTIMES) {
           HOME: home,
           TMPDIR: join(home, "tmp"),
           PATH: `${join(home, "bin")}:${process.env.PATH}`,
-          REX_SESSION: "session:test",
+          REX_BLOCK: "block:agent",
           REX_AGENTS_MIRROR_DELAY_MS: "5000",
         },
         encoding: "utf8",
@@ -343,7 +341,6 @@ for (const rt of RUNTIMES) {
         HOME: home,
         TMPDIR: join(home, "tmp"),
         PATH: `${join(home, "bin")}:${process.env.PATH}`,
-        REX_SESSION: "session:test",
         REX_BLOCK: "block:agent",
         REX_AGENTS_MIRROR_DELAY_MS: "100",
       },
@@ -367,7 +364,7 @@ for (const rt of RUNTIMES) {
       assert.equal(out, "before delay\nafter delay\n");
       assert.equal(err, "");
       const calls = readRexCalls(home);
-      assert.deepEqual(calls[0], ["block", "inspect", "block:agent", "-s", "session:test", "--json"]);
+      assert.deepEqual(calls[0], ["block", "inspect", "block:agent", "-s", "block:agent", "--json"]);
       assert.equal(calls[1][0], "api");
       assert.equal(calls[1][4], "session.new_layer");
       const layerParams = JSON.parse(calls[1][5]);
@@ -385,7 +382,7 @@ for (const rt of RUNTIMES) {
       const logText = readFileSync(join(home, "tmp", logs[0]), "utf8");
       assert.ok(logText.startsWith("before delay\nafter delay\n"));
       assert.match(logText, /\n__rex_mirror_exit_[0-9a-f]{16}=0\n$/);
-      assert.deepEqual(readRows(home, "s-delay"), [{ block: "b-fake", rex_session: "session:test", label: "[claude] delayed" }]);
+      assert.deepEqual(readRows(home, "s-delay"), [{ block: "b-fake", label: "[claude] delayed" }]);
     } finally {
       child.kill("SIGKILL");
       child.stdin.end();
@@ -406,7 +403,7 @@ for (const rt of RUNTIMES) {
           HOME: home,
           TMPDIR: join(home, "tmp"),
           PATH: `${join(home, "bin")}:${process.env.PATH}`,
-          REX_SESSION: "session:test",
+          REX_BLOCK: "block:agent",
           REX_AGENTS_MIRROR_DELAY_MS: "0",
         },
         encoding: "utf8",
@@ -416,13 +413,13 @@ for (const rt of RUNTIMES) {
       assert.equal(r.stdout, "fallback out\n");
       assert.equal(r.stderr, "");
       const calls = readRexCalls(home);
-      assert.equal(calls.length, 2);
-      assert.equal(calls[0][0], "api");
-      assert.equal(calls[0][4], "session.new_layer");
-      assert.deepEqual(calls[1].slice(0, 10), [
+      assert.equal(calls.length, 3);
+      assert.equal(calls[1][0], "api");
+      assert.equal(calls[1][4], "session.new_layer");
+      assert.deepEqual(calls[2].slice(0, 10), [
         "run",
         "-s",
-        "session:test",
+        "block:agent",
         "--focus=false",
         "--keep-open",
         "--shell=none",
@@ -431,7 +428,7 @@ for (const rt of RUNTIMES) {
         "--json",
         "--",
       ]);
-      assert.deepEqual(readRows(home, "s-fb"), [{ block: "b-fallback", rex_session: "session:test", label: "[claude] fb" }]);
+      assert.deepEqual(readRows(home, "s-fb"), [{ block: "b-fallback", label: "[claude] fb" }]);
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
@@ -448,7 +445,7 @@ for (const rt of RUNTIMES) {
         HOME: home,
         TMPDIR: join(home, "tmp"),
         PATH: `${join(home, "bin")}:${process.env.PATH}`,
-        REX_SESSION: "session:test",
+        REX_BLOCK: "block:agent",
         REX_AGENTS_MIRROR_DELAY_MS: "0",
       },
       encoding: "utf8",
@@ -465,7 +462,7 @@ for (const rt of RUNTIMES) {
       const { r, calls, text } = runOpen(home, { newLayer: "exit 143" });
       assert.equal(r.status, 4);
       assert.equal(r.stdout, "late out\n");
-      assert.deepEqual(calls.map((c) => c[0] === "api" ? c[4] : c[0]), ["session.new_layer"]);
+      assert.deepEqual(calls.map((c) => c[0] === "api" ? c[4] : c[0]), ["block", "session.new_layer"]);
       assert.equal(text.length, 1, "the log stays for a viewer that may have opened");
       assert.match(text[0], /\n__rex_mirror_exit_[0-9a-f]{16}=4\n$/);
     } finally {
@@ -478,7 +475,7 @@ for (const rt of RUNTIMES) {
     try {
       const { r, calls, text } = runOpen(home, { failNewLayer: true, run: "exit 143" });
       assert.equal(r.status, 4);
-      assert.deepEqual(calls.map((c) => c[0] === "api" ? c[4] : c[0]), ["session.new_layer", "run"]);
+      assert.deepEqual(calls.map((c) => c[0] === "api" ? c[4] : c[0]), ["block", "session.new_layer", "run"]);
       assert.equal(text.length, 1);
       assert.match(text[0], /\n__rex_mirror_exit_[0-9a-f]{16}=4\n$/);
     } finally {
@@ -497,7 +494,7 @@ for (const rt of RUNTIMES) {
         HOME: home,
         TMPDIR: join(home, "tmp"),
         PATH: `${join(home, "bin")}:${process.env.PATH}`,
-        REX_SESSION: "session:test",
+        REX_BLOCK: "block:agent",
         REX_AGENTS_MIRROR_DELAY_MS: delay,
       },
       stdio: ["pipe", "pipe", "pipe"],

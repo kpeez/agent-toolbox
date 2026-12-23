@@ -90,7 +90,7 @@ function decideAntigravity(
   const isBackground =
     args.IsDaemon === true || (typeof args.WaitMsBeforeAsync === "number" && args.WaitMsBeforeAsync <= 1000);
   if (!isBackground) return { decision: "allow" };
-  if (!env.REX_SESSION || env.REX_AGENTS_MIRROR === "0") return { decision: "allow" };
+  if (!env.REX_BLOCK || env.REX_AGENTS_MIRROR === "0") return { decision: "allow" };
   if (!which("rex")) return { decision: "allow" };
   if (isAlreadyMirrored(command) || isDrivenAgentRexCall(command)) return { decision: "allow" };
   const raw = args.toolSummary || command;
@@ -111,7 +111,7 @@ function decide(data: unknown, env: Record<string, string | undefined>): MirrorD
   if (data.tool_name !== "Bash" || typeof command !== "string") return null;
   if (toolInput.run_in_background !== true) return null;
   if (typeof data.permission_mode !== "string" || !MODES_WITHOUT_PROMPTS.has(data.permission_mode)) return null;
-  if (!env.REX_SESSION || env.REX_AGENTS_MIRROR === "0") return null;
+  if (!env.REX_BLOCK || env.REX_AGENTS_MIRROR === "0") return null;
   if (!which("rex")) return null;
   if (isAlreadyMirrored(command) || isDrivenAgentRexCall(command)) return null;
   const label = labelFor(toolInput, data.agent_id);
