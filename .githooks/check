@@ -11,5 +11,8 @@ esac
 cd "$(dirname "$0")/.."
 export CUDA_VISIBLE_DEVICES=""
 
+# Do not use the machine's own versions. An update to a new Claude Code or a new major Node
+# must not block an unrelated push.
 # check.py prints one line for each check, so show its output only when one fails.
-output=$(uv run .github/scripts/check.py 2>&1) || { printf '%s\n' "$output" >&2; exit 1; }
+output=$(mise exec bun@1.4 node@26 claude@2.1.330 -- \
+  uv run .github/scripts/check.py 2>&1) || { printf '%s\n' "$output" >&2; exit 1; }

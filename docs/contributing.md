@@ -27,9 +27,12 @@ uv run .github/scripts/check.py hook-matrix  # only the named checks
 
 It needs uv, bun, node, npm, fish, zstd, mise, and claude on PATH.
 
-`.githooks/check push` and `.githooks/check merge` both run every check. The
-maintainer's machines have a shared pre-push hook, `repo-checks`, which is not
-part of this repository. It runs `.githooks/check push` on the tip commit of
+`.githooks/check push` and `.githooks/check merge` both run every check. They
+use the versions of Bun, Node, and Claude Code that the file names, not the
+versions on PATH. mise installs them on the first run.
+
+The maintainer's machines have a shared pre-push hook, `repo-checks`, which is
+not part of this repository. It runs `.githooks/check push` on the tip commit of
 each pushed branch, in a clean temporary worktree. It does not check tags or
 the commits below the tip. Before a merge, `repo-checks run merge` checks the
 final head in the same way.

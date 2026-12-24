@@ -6,7 +6,8 @@
 """Run every repository check in parallel, and print the output of each check that fails.
 
 This repository runs no GitHub Actions. `.githooks/check` runs this script on a
-clean checkout. It needs uv, bun, node, npm, fish, zstd, mise, and claude.
+clean checkout, with the versions of bun, node, and claude that it names. It
+needs uv, bun, node, npm, fish, zstd, mise, and claude.
 
 Usage: check.py [name ...]   run only the named checks (default: all)
 """
