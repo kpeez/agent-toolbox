@@ -416,7 +416,7 @@
       "requirement": "always",
       "scope": "root",
       "scorer": "scored",
-      "source_text": "Interview the user, one round of questions at a time, until no plan or design decision is open. Use for 'help me decide', 'figure out the approach', 'interview me', 'hash this out', or before you build on scope or design the user has not decided.",
+      "source_text": "Settle scope and design with the user in rounds of questions, then write the HTML plan page they mark up and approve when the work needs a plan. Use for 'help me decide', 'figure out the approach', 'interview me', 'hash this out', 'write a plan' or proposal, or before you build on scope or design the user has not decided.",
       "subject": "interview-user"
     },
     {
@@ -7454,7 +7454,7 @@
       "requirement": "always",
       "scope": "delegate-allowed",
       "scorer": "scored",
-      "source_text": "3-write-plan-file: Write one Markdown plan at `.agents/scratch/<branch-slug>/<slug>.plan.md` ([plan storage](../../../references/plan-storage.md)). Open with what changes, PR IDs in landing order, and the dependency graph (independent vs stacked PRs and files touched). Add one section per PR with checkboxes for dependencies, files edited, the single change built, observed result, and verification check. (writing)",
+      "source_text": "3-write-plan-file: Write one HTML plan page per [plan page](../../../references/plan-storage.md). Open with what changes, PR IDs in landing order, and the dependency graph (independent vs stacked PRs and files touched). Add one section per PR with checkboxes for dependencies, files edited, the single change built, observed result, and verification check. (writing)",
       "subject": "plan-multi-phase"
     },
     {

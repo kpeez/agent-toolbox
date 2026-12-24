@@ -90,7 +90,7 @@ flowchart LR
 | [babysit-pr](./skills/swe-mode/playbooks/babysit-pr.md) | Drive an open PR or stack to merge-ready |
 | [ship-stack](./skills/swe-mode/playbooks/ship-stack.md) | Independently verify and land a green stack bottom-up |
 | [run-autonomously](./skills/swe-mode/playbooks/run-autonomously.md) | Drive one long or multi-day task to a checkable exit predicate |
-| [plan-multi-phase](./skills/swe-mode/playbooks/plan-multi-phase.md) | Write a phased or stacked-PR `.plan.md` checklist |
+| [plan-multi-phase](./skills/swe-mode/playbooks/plan-multi-phase.md) | Write a phased or stacked-PR plan page that the user marks up and approves |
 | [autopilot-full](./skills/swe-mode/playbooks/autopilot-full.md) | Autonomous PR queue (independent or stacked, merge or handoff) |
 | [pick-up-session](./skills/swe-mode/playbooks/pick-up-session.md) | Take over a prior agent's in-flight work |
 | [clean-worktrees](./skills/swe-mode/playbooks/clean-worktrees.md) | Safely audit and prune merged or abandoned worktrees |
@@ -105,7 +105,7 @@ flowchart LR
 | [`recall`](./skills/recall/SKILL.md) | Catch up across Linear, git/gh/wt, repisodic, Atuin, and `.agents/docs`, or summarize in-chat changes and waiting calls |
 | [`handoff`](./skills/handoff/SKILL.md) | Pause in-flight work safely (`wip:`) or write state to its tracker issue |
 | [`reflect`](./skills/reflect/SKILL.md) | Mine a session for durable skill edits and check-backlog items |
-| [`interview-user`](./skills/interview-user/SKILL.md) | Settle open plan or design decisions round by round |
+| [`interview-user`](./skills/interview-user/SKILL.md) | Settle scope and design round by round, and write the HTML plan page |
 | [`implement`](./skills/implement/SKILL.md) | Build and verify an authorized scoped code change |
 | [`diagnose`](./skills/diagnose/SKILL.md) | Investigate bugs, live runtime symptoms, or captured traces (no fix) |
 | [`verifying-work`](./skills/verifying-work/SKILL.md) | Empirical verification first, plus 1..5 automated regression ladder |
@@ -135,7 +135,8 @@ Loaded by path when a playbook or step needs them:
 Subagents use the host's native delegation with
 [`skills/swe-mode/worker.md`](./skills/swe-mode/worker.md) and
 [`references/review-brief.md`](./references/review-brief.md). Ephemeral work
-(probes, `.plan.md`, `decisions.jsonl`) stays in
+(probes, `decisions.jsonl`) stays in
 `.agents/scratch/<branch-slug>/` ([`references/agent-scratch.md`](./references/agent-scratch.md)).
+Plans are HTML pages in `~/artifacts/<repo>/` ([`references/plan-storage.md`](./references/plan-storage.md)).
 For local development and release checks, see
 [contributing](../../docs/contributing.md).

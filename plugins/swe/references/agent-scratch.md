@@ -1,7 +1,7 @@
 # Agent scratch
 
 Scratch holds temporary files such as a probe, a test log, a screenshot, a
-PR-body draft, a plan, or a cloned upstream. Keep scratch files out of Git
+PR-body draft, or a cloned upstream. Keep scratch files out of Git
 history.
 
 ## Where scratch goes

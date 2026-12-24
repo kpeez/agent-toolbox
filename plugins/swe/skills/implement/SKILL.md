@@ -46,7 +46,8 @@ and report any affected doc left stale with the reason.
 ## Plans and issues
 
 - If the caller names a plan, read it first via
-  [plan storage](../../references/plan-storage.md) and update it when a
+  [plan page](../../references/plan-storage.md), tick each check box with its
+  evidence when the check passes, and update the page when a
   material design choice changes.
 - Include the issue key in new branch names, move owned issues to started (In
   Progress in Linear) once the branch exists, never move issues backward, and
