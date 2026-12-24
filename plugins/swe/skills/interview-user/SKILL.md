@@ -26,6 +26,7 @@ Pick the surface for the round:
 - **Plan page**: decisions that belong to a plan, or that need a visual or more
   than a sentence of context. Write or revise the page per
   [plan page](../../references/plan-storage.md) and wait for the user's block.
+  Go straight to the page when the request already asks for a plan or proposal.
 
 With the host's question tool, ask one question per frontier decision with your
 recommendation first labeled "(Recommended)" and real alternatives as the other

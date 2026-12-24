@@ -7,14 +7,17 @@ approves. Keep one file and one URL for the whole plan.
 
 1. Copy the shell with
    `cp <plugin>/references/plan-template.html ~/artifacts/<repo>/<YYYY-MM-DD>-<slug>/plan.html`
-   ([agent scratch](agent-scratch.md#record)). Set `data-plan`, `<title>`, and
+   ([agent scratch](agent-scratch.md#record)). Put the provenance line in an
+   HTML comment. Set `data-plan`, `<title>`, and
    the contents of `<main>`. Replace every example block. Leave the shell's CSS
    and script unchanged, so that marking up works the same in every plan.
 2. State the proposal in the title. Then write one `<section>` per topic: one
    to three sentences, one visual, and directly below it the decision that this
    context supports. Omit a separate decisions section.
 3. Give each decision two to four options, a recommendation with its reason and
-   main cost, and a note field. Select nothing in advance. Ask only decisions
+   main cost, and a note field; "Not sure, let us discuss" is extra. Put
+   `data-open` on every option that opens a new decision or needs the plan
+   rewritten, so that the page withholds approval. Select nothing in advance. Ask only decisions
    that do not depend on an open one, about three to five per round.
 4. Design visuals for this plan: HTML and CSS for flows, inline SVG when
    position matters, and a control when its input could change a decision. Load
@@ -22,14 +25,14 @@ approves. Keep one file and one URL for the whole plan.
 5. Fold logs, file lists, code, and rejected options into `<details>`. Keep
    risks, costs, irreversible steps, and unproven facts visible.
 6. Render the page at 390 px and at desktop width, light and dark, when a
-   headless browser is available. Fix sideways overflow and text under 11 px.
+   headless browser is available. Fix sideways overflow and visible text under 11 px.
 7. Publish it with the command the user's instructions name, else give the file
    path. Use a link that serves the file in place, so that each edit shows at
    the same URL. Reply with the link and at most three lines, then stop.
 
 For work that spans pull requests, add one section per PR in landing order: its
-dependencies, files edited, the single change built, and a check box for each
-verification check.
+dependencies, files edited, and the single change built. Every plan lists its
+verification checks as check boxes.
 
 ## Revise the page
 
@@ -48,7 +51,8 @@ The user pastes one block that starts with `PLAN FEEDBACK: <slug>, round <n>`.
 ## Approval
 
 A block that starts with `PLAN APPROVED: <slug>, round <n>`, or a plain "go" in
-chat, approves that round. `(no answer)`, partial feedback, and silence never
+chat, approves that round with its picks. Where a pick differs from the page
+text, the pick wins. `(no answer)`, partial feedback, and silence never
 do. Approval starts the planned work only; deploys, deletion, force-pushes, and
 outside messages keep their own approval rules.
 
