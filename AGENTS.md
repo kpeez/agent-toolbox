@@ -35,7 +35,8 @@ Preserve unrelated working-tree changes.
 
 ## Verification
 
-- Run `uv run .github/scripts/check.py` before each push. It runs every check in parallel, and this repository runs no GitHub Actions. When `git config core.hooksPath` is `.githooks`, the pre-push hook runs it on the tip commit of each pushed branch.
+- This repository runs no GitHub Actions. `.githooks/check` runs every check through `.github/scripts/check.py`. The shared pre-push hook (`repo-checks`) runs it on the tip commit of each pushed branch. Without that hook, run `.githooks/check push` before each push.
+- Before a merge, run `repo-checks run merge` on the final head. Without `repo-checks`, run `.githooks/check merge` in a clean checkout of that commit.
 - Do not require a root `pyproject.toml`, lockfile, or test suite.
 - For packaging changes, parse affected manifests, catalogs, and hooks as JSON and run offline local smoke checks. A broad plugin release runs [docs/release-checks.md](docs/release-checks.md).
 - For changed shell or Python scripts, run `bash -n`, script help checks, and `uv run -m py_compile` as applicable.
