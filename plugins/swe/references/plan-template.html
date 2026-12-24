@@ -227,7 +227,12 @@ main{grid-area:1/2;padding:64px 60px 80px}#mine{grid-area:1/3;padding:0;align-se
   ].join("\n");
   const copy = (approve) => {
     const text = block(approve); // No await before writeText: Safari needs the call inside the tap.
-    const manual = () => { const o = $("#out"); o.value = text; o.hidden = false; o.focus(); o.select(); o.scrollIntoView({ block: "center" }); say("Copy the selected text"); };
+    const manual = () => {
+      const o = $("#out"); o.value = text; o.hidden = false; say("Copy the selected text"); o.focus(); o.select();
+      // Scroll only when the box is off screen or behind the bottom bar.
+      const b = o.getBoundingClientRect(), end = matchMedia("(min-width:1120px)").matches ? innerHeight : $("#rail").getBoundingClientRect().top;
+      if (b.top < 0 || b.bottom > end) o.scrollIntoView({ block: "center" });
+    };
     if (!navigator.clipboard) return manual();
     navigator.clipboard.writeText(text).then(() => say("Copied. Paste it in chat"), manual);
   };
