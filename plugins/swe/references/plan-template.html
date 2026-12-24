@@ -22,7 +22,7 @@ section>h2,.changed>h2{position:relative;margin-bottom:12px}section>h2{padding-r
 p{margin:0 0 14px}.lede{font-size:20px;line-height:1.45;color:var(--soft);margin-bottom:0}
 ul,ol{padding-left:20px;margin:0 0 14px}li{margin-bottom:7px}
 section{margin-top:56px}figure{margin:22px 0}figcaption,small{display:block;font-size:15px;line-height:1.45;color:var(--soft)}figcaption{margin-top:10px}
-code,pre{font:.86em ui-monospace,Menlo,monospace}pre{overflow-x:auto;background:var(--ground);padding:14px;line-height:1.5}pre code{font-size:1em}.checks{list-style:none;padding:0}blockquote{margin:0 0 14px;color:var(--soft)}
+code,pre{font:.86em ui-monospace,Menlo,monospace}pre{overflow-x:auto;background:var(--ground);padding:14px;line-height:1.5}pre code{font-size:1em}td code{overflow-wrap:anywhere}.checks{list-style:none;padding:0}blockquote{margin:0 0 14px;color:var(--soft)}
 a{color:var(--agent)}table{border-collapse:collapse;width:100%;font-size:16px;margin-bottom:14px}td,th{text-align:left;vertical-align:top;padding:11px 14px 11px 0;border-bottom:1px solid var(--line)}th{font-weight:600;color:var(--soft)}
 .warn{color:var(--warn);font-weight:600}
 button{font:inherit;font-size:16px;font-weight:600;line-height:1.1;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:var(--ground);color:var(--ink);cursor:pointer}
@@ -107,52 +107,60 @@ main{grid-area:1/2;padding:64px 60px 80px}#mine{grid-area:1/3;padding:0;align-se
   const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
   const { plan, round } = document.documentElement.dataset;
   const main = $("main"), key = `plan:${location.pathname}:${plan}`, CTX = 32, done = new Set($$("[data-reply]").map((e) => e.dataset.reply));
-  let s = { answers: {}, comments: [], draft: null }, stored = true;
+  let s = { answers: {}, comments: [] }, stored = true, draft = null;
   const load = () => { try { s = { ...s, ...JSON.parse(localStorage.getItem(key)) }; } catch {} };
   // Each change re-reads the stored state first, so two open tabs do not overwrite each other.
   const change = (edit) => { if (stored) load(); edit(); try { localStorage.setItem(key, JSON.stringify(s)); stored = true; } catch { stored = false; } };
+  // An unsaved comment belongs to its tab, so another tab cannot clear it.
+  const keepDraft = (d) => { draft = d; try { d ? sessionStorage.setItem(key, JSON.stringify(d)) : sessionStorage.removeItem(key); } catch {} };
+  try { draft = JSON.parse(sessionStorage.getItem(key)); } catch {}
   const live = () => s.comments.filter((c) => !done.has(c.id));
   const say = (t) => { $("#status").textContent = t; };
   const save = (edit) => { change(edit); draw(); if (!stored) say("Drafts are not kept here. Copy before you leave."); };
   load();
 
-  // Comments anchor to the exact quote plus the text on both sides. A weak side or a tie is shown as changed, never guessed.
-  const flat = () => {
-    const nodes = [], w = document.createTreeWalker(main, NodeFilter.SHOW_TEXT); let text = "";
+  // A comment belongs to its section and never leaves it. Inside the section it anchors to the exact quote plus the text on both sides.
+  // A quote that repeats there needs its whole row, list item, or paragraph to match. Anything less is shown as changed, never guessed.
+  const heading = (e) => e.querySelector("h2")?.textContent || "";
+  const home = (c) => { if (!c.scope) return main; const e = document.getElementById(c.scope); return e && main.contains(e) && heading(e) === c.title ? e : null; };
+  const flat = (root) => {
+    const nodes = [], w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let text = "";
     while (w.nextNode()) { nodes.push([text.length, w.currentNode]); text += w.currentNode.data; }
     return { nodes, text };
   };
   const run = (a, b, back) => { let n = 0; const at = (t) => (back ? t.at(-1 - n) : t[n]); while (n < a.length && n < b.length && at(a) === at(b)) n++; return n; };
   const places = (quote, text) => { const at = []; for (let i = text.indexOf(quote); i >= 0; i = text.indexOf(quote, i + 1)) at.push(i); return at; };
-  const find = (c, { nodes, text }) => {
-    const part = c.exact ? 1 : 0.5, hits = places(c.quote, text).map((i) => {
+  const find = (c) => {
+    const root = home(c); if (!root || c.whole) return null;
+    const { nodes, text } = flat(root), part = c.exact ? 1 : 0.5, all = places(c.quote, text), hits = all.map((i) => {
       const end = i + c.quote.length, a = run(c.before, text.slice(Math.max(0, i - c.before.length), i), true), b = run(c.after, text.slice(end, end + c.after.length));
       return [a >= c.before.length * part && b >= c.after.length * part ? a + b : -1, i];
     }).sort((a, b) => b[0] - a[0]);
     if (!hits.length || hits[0][0] < 0 || hits[0][0] === hits[1]?.[0]) return null;
     const spot = (p, last) => { const n = nodes.findLast((n) => (last ? n[0] < p : n[0] <= p)); return [n[1], p - n[0]]; };
-    const r = new Range(); r.setStart(...spot(hits[0][1])); r.setEnd(...spot(hits[0][1] + c.quote.length, true)); return r;
+    const r = new Range(); r.setStart(...spot(hits[0][1])); r.setEnd(...spot(hits[0][1] + c.quote.length, true));
+    return { r, nth: all.length > 1 ? ` (match ${all.indexOf(hits[0][1]) + 1} of ${all.length} in ${c.scope ? "#" + c.scope : "the page"})` : "" };
   };
   const capture = () => {
     const sel = getSelection(); if (!sel.rangeCount || sel.isCollapsed || !sel.getRangeAt(0).intersectsNode(main)) return null;
     // A triple-click or a long drag can end outside main: keep the part inside.
     const r = sel.getRangeAt(0).cloneRange(); if (!main.contains(r.startContainer)) r.setStart(main, 0); if (!main.contains(r.endContainer)) r.setEnd(main, main.childNodes.length);
     const raw = r.toString(), quote = raw.trim(); if (!quote) return null;
-    const head = new Range(); head.setStart(main, 0); head.setEnd(r.startContainer, r.startOffset);
-    const at = head.toString().length + raw.indexOf(quote), { text } = flat(), el = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement;
-    const all = places(quote, text), c = { quote, where: el.closest("[id]")?.id || "" };
-    // Widen the context until it names one place. A place that needs this must then match exactly.
-    for (let n = CTX; ; n *= 2) {
-      Object.assign(c, { before: text.slice(Math.max(0, at - n), at), after: text.slice(at + quote.length, at + quote.length + n), exact: n > CTX });
-      if (places(c.before + quote + c.after, text).length < 2 || n > text.length) break;
-    }
-    return all.length > 1 ? { ...c, nth: `${all.indexOf(at) + 1} of ${all.length}` } : c;
+    const box = r.commonAncestorContainer, scope = (box.nodeType === 1 ? box : box.parentElement).closest("main section[id]"), root = scope || main;
+    const head = new Range(); head.setStart(root, 0); head.setEnd(r.startContainer, r.startOffset);
+    const at = head.toString().length + raw.indexOf(quote), { text } = flat(root), el = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement;
+    const c = { quote, where: el.closest("[id]")?.id || "", scope: scope?.id || "", title: scope ? heading(scope) : "", exact: places(quote, text).length > 1 };
+    const around = (from, to) => { Object.assign(c, { before: text.slice(Math.max(0, from), at), after: text.slice(at + quote.length, to) }); return places(c.before + quote + c.after, text).length < 2; };
+    // A repeated quote is known by its row, list item, or paragraph. When that repeats too, widen until the text names one place.
+    const block = c.exact && el.closest("tr,li,p,dt,dd,h1,h2,h3,legend,label,summary,figcaption,pre");
+    if (block && root.contains(block)) { const lead = new Range(); lead.setStart(root, 0); lead.setEnd(block, 0); const from = lead.toString().length, to = from + block.textContent.length; if (from <= at && to >= at + quote.length && around(from, to)) return c; }
+    for (let n = CTX; ; n *= 2) if (around(at - n, at + quote.length + n) || n > text.length) return c;
   };
   // The outermost closed details element that hides a node. Hidden text still reports a position.
   const folded = (node) => { let out = null; for (let d = node.parentElement?.closest("details"); d; d = d.parentElement.closest("details")) if (!d.open && !d.querySelector("summary")?.contains(node)) out = d; return out; };
   const add = $("#add"), box = $("#dialog"), field = $("#note");
   let picked = null, marks = [];
-  const ask = (c) => { s.draft = { ...c, note: c.note || "" }; $("#quote span").textContent = c.quote; field.value = s.draft.note; box.returnValue = ""; box.showModal(); field.focus(); };
+  const ask = (c) => { keepDraft({ ...c, note: c.note || "" }); $("#quote span").textContent = c.quote; field.value = draft.note; box.returnValue = ""; box.showModal(); field.focus(); };
   // Keep the last selection: a tap can clear it on iOS before the click fires.
   document.addEventListener("selectionchange", () => {
     const c = capture(); if (!c) return;
@@ -164,12 +172,14 @@ main{grid-area:1/2;padding:64px 60px 80px}#mine{grid-area:1/3;padding:0;align-se
   });
   document.addEventListener("pointerdown", (e) => { if (!add.contains(e.target)) add.hidden = true; });
   add.onclick = () => ask(picked);
-  field.oninput = () => { const d = { ...s.draft, note: field.value }; change(() => { s.draft = d; }); };
+  field.oninput = () => keepDraft({ ...draft, note: field.value });
   box.onclose = () => {
     // An edit gets a new id, so a reply to the old text cannot hide the new text.
-    const old = s.draft, note = field.value.trim(), ok = box.returnValue === "ok" && note;
+    const old = draft, note = field.value.trim(), ok = box.returnValue === "ok" && note, id = ok ? "c" + Date.now().toString(36) : old.id;
+    keepDraft(null);
     add.hidden = true; getSelection().removeAllRanges();
-    save(() => { s.draft = null; if (ok) s.comments = [...s.comments.filter((c) => c.id !== old.id), { ...old, note, id: "c" + Date.now().toString(36) }]; });
+    if (ok) save(() => { s.comments = [...s.comments.filter((c) => c.id !== old.id), { ...old, note, id }]; });
+    if (old.id) cards.find((x) => x.c.id === id)?.li.querySelector("button").focus({ preventScroll: true });
   };
   // Tap highlighted text to edit its comment.
   main.addEventListener("click", (e) => {
@@ -180,7 +190,7 @@ main{grid-area:1/2;padding:64px 60px 80px}#mine{grid-area:1/3;padding:0;align-se
   const PEN = '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l1-4L14 3l3 3L7 16z M12 5l3 3"/></svg>';
   const sections = $$("main section[id]").map((e) => {
     const h = e.querySelector("h2"), quote = h.textContent, li = make("li", {}, make("a", { href: "#" + e.id, textContent: quote }));
-    const pen = make("button", { type: "button", className: "pen", innerHTML: PEN, onclick: () => ask({ quote, before: "", after: "", where: e.id, whole: true }) });
+    const pen = make("button", { type: "button", className: "pen", innerHTML: PEN, onclick: () => ask({ quote, where: e.id, scope: e.id, title: quote, whole: true }) });
     pen.setAttribute("aria-label", "Comment on " + quote); h.append(pen); $("#outline").append(li);
     return { li, forms: [...e.querySelectorAll("fieldset")] };
   });
@@ -198,10 +208,12 @@ main{grid-area:1/2;padding:64px 60px 80px}#mine{grid-area:1/3;padding:0;align-se
   main.addEventListener("input", (e) => { const f = e.target.closest("fieldset"); if (f) store(f); });
   $("#rest").onclick = () => { forms.filter((f) => !read(f).pick).forEach((f) => { f.querySelector(".rec input").click(); }); };
 
+  const GONE = " (this text changed after the comment)", flatten = (t) => t.replace(/\s+/g, " ").trim();
   const block = (approve) => [
     `PLAN ${approve ? "APPROVED" : "FEEDBACK"}: ${plan}, round ${round}`,
     ...forms.map((f) => { const { pick, rec, note } = read(f); return `${f.id}: ${pick || "(no answer)"}${rec ? " (as recommended)" : ""}${note ? " | " + note.replace(/\n/g, "\n  ") : ""}`; }),
-    ...live().map((c) => `[${c.id}] #${c.where} "${c.quote.replace(/\s+/g, " ")}"${c.nth ? ` (match ${c.nth})` : ""}\n  > ${c.note.replace(/\n/g, "\n  > ")}`),
+    // Found again for each copy, so that a match number always fits this round.
+    ...live().map((c) => `[${c.id}] #${c.where} "${flatten(c.quote)}"${c.whole ? (home(c) ? "" : GONE) : find(c)?.nth ?? `${GONE}; it was in "${flatten(c.before + c.quote + c.after)}"`}\n  > ${c.note.replace(/\n/g, "\n  > ")}`),
   ].join("\n");
   const copy = (approve) => {
     const text = block(approve); // No await before writeText: Safari needs the call inside the tap.
@@ -228,14 +240,14 @@ main{grid-area:1/2;padding:64px 60px 80px}#mine{grid-area:1/3;padding:0;align-se
   addEventListener("resize", place); document.addEventListener("toggle", place, true); document.fonts?.ready.then(place);
 
   const draw = () => {
-    const doc = flat(); marks = [];
+    marks = [];
     cards = live().map((c) => {
-      const r = c.whole ? null : find(c, doc); if (r) marks.push([c, r]);
-      const li = make("li", {}, make("small", { textContent: c.quote + (r || c.whole ? "" : " (the text here changed)") }), make("p", { textContent: c.note }),
+      const r = find(c)?.r; if (r) marks.push([c, r]);
+      const li = make("li", {}, make("small", { textContent: c.quote + (r || (c.whole && home(c)) ? "" : " (the text here changed)") }), make("p", { textContent: c.note }),
         make("button", { type: "button", textContent: "Edit", onclick: () => ask(c) }), make("button", { type: "button", textContent: "Delete", onclick: () => save(() => { s.comments = s.comments.filter((x) => x.id !== c.id); }) }));
       return { li, c, r };
     });
-    $("#comments").replaceChildren(...cards.map((x) => x.li)); $("#mine h2").hidden = !cards.length; $("#mine").classList.toggle("empty", !cards.length);
+    $("#comments").replaceChildren(...cards.map((x) => x.li)); $("#mine h2").hidden = !cards.length;
     if (globalThis.Highlight) CSS.highlights.set("note", new Highlight(...marks.map((m) => m[1])));
     sections.forEach(({ li, forms }) => { if (forms.length) li.dataset.state = forms.every((f) => read(f).pick) ? "done" : "open"; });
     // Approval needs a real pick everywhere and nothing left for the agent to answer.
@@ -245,13 +257,14 @@ main{grid-area:1/2;padding:64px 60px 80px}#mine{grid-area:1/3;padding:0;align-se
     say(left ? `${left} open` : ready ? "Ready to approve" : "Needs another round"); place();
   };
   draw();
-  if (s.draft?.note) ask(s.draft);
+  if (draft?.note) ask(draft);
+  document.addEventListener("DOMContentLoaded", draw); // A page-only script can write text that comments point to.
 
   const check = async () => {
     if (document.hidden) return;
     try { const m = (await fetch(location.pathname, { method: "HEAD", cache: "no-store" })).headers.get("Last-Modified"); $("#new").hidden = !m || Date.parse(m) === Date.parse(document.lastModified); } catch {}
   };
-  const sync = () => { const d = s.draft; load(); if (box.open) s.draft = d; fill(); draw(); };
+  const sync = () => { load(); fill(); draw(); };
   addEventListener("storage", (e) => { if (e.key === key) sync(); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) sync(); });
   check(); setInterval(check, 15000); document.addEventListener("visibilitychange", check);

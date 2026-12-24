@@ -45,6 +45,8 @@ The user pastes one block that starts with `PLAN FEEDBACK: <slug>, round <n>`.
 3. Apply each comment, and add `<p data-reply="<comment-id>">` beside the text
    it marked. The page keeps showing a comment until its reply exists.
 4. Add the decisions that the answers opened. Give a changed question a new id.
+   Keep a section's id and heading while its subject stays the same, and never
+   reuse an id for another subject: comments stay in their section.
 5. Raise `data-round` in the last edit. The open page then offers the new
    version.
 
