@@ -46,7 +46,7 @@ summary::before{content:"";position:absolute;left:3px;top:21px;width:8px;height:
 /* Comments. */
 .pen{position:absolute;right:0;top:50%;translate:0 -50%;width:44px;padding:0;background:none;color:var(--soft)}.pen svg{display:block;margin:auto}.pen:hover{color:var(--ink);background:var(--ground)}
 ::highlight(note){background:#ffe15a;color:#1a2b34}
-#mine{padding:28px 20px 40px}#mine h2{margin-bottom:12px}#comments{list-style:none;padding:0;margin:0;position:relative}
+#mine{padding:28px 20px 40px}#out{max-height:40vh}#mine h2{margin-bottom:12px}#comments{list-style:none;padding:0;margin:0;position:relative}
 #comments li{margin:0 0 12px;padding:14px 16px;background:var(--sheet);border-left:5px solid var(--marker);font-size:16px;line-height:1.45}
 #comments small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:4px}#comments p{margin:0;white-space:pre-wrap}#comments button{background:none;padding:0;margin-right:18px;min-height:36px;font-size:15px;color:var(--soft)}
 #out{padding:14px;margin-top:14px;background:var(--sheet)}
@@ -228,7 +228,7 @@ main{grid-area:1/2;padding:64px 60px 80px}#mine{grid-area:1/3;padding:0;align-se
   const copy = (approve) => {
     const text = block(approve); // No await before writeText: Safari needs the call inside the tap.
     const manual = () => {
-      const o = $("#out"); o.value = text; o.hidden = false; say("Copy the selected text"); o.focus(); o.select();
+      const o = $("#out"); o.value = text; o.hidden = false; say("Copy the selected text"); o.focus({ preventScroll: true }); o.select();
       // Scroll only when the box is off screen or behind the bottom bar.
       const b = o.getBoundingClientRect(), end = matchMedia("(min-width:1120px)").matches ? innerHeight : $("#rail").getBoundingClientRect().top;
       if (b.top < 0 || b.bottom > end) o.scrollIntoView({ block: "center" });
