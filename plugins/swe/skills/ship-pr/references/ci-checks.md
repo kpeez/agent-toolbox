@@ -24,6 +24,12 @@ workflows, wait up to ten minutes for checks to appear, then report the missing
 checks as a blocker. When `--required` lists nothing but checks exist, use every
 check that `gh pr checks <pr>` lists.
 
+When `git ls-tree --full-tree origin/<base> .githooks/check` prints mode
+`100755`, the repository keeps its merge gate in that file. Before a merge, run
+`.githooks/check merge` in a clean checkout of `<head-sha>`, or run the command
+that the repository's rules name for it. Treat a failure as a failing required
+check.
+
 A watcher (`gh pr checks --watch` or `gh run watch`) can stop with a local
 network error, such as `failed to get run ... can't assign requested address`,
 while the run itself succeeds. The watcher's exit is not the run's verdict.
