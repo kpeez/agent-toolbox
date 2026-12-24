@@ -43,10 +43,11 @@ The user pastes one block that starts with `PLAN FEEDBACK: <slug>, round <n>`.
 2. Edit the same file. Move each settled decision to the settled list, with the
    rejected options in a `<details>`.
 3. Apply each comment, and add `<p data-reply="<comment-id>">` beside the text
-   it marked. The page keeps showing a comment until its reply exists.
+   it marked. The page shows a comment whenever its reply is missing, so keep
+   earlier replies in later rounds.
 4. Add the decisions that the answers opened. Give a changed question a new id.
-   Keep a section's id and heading while its subject stays the same, and never
-   reuse an id for another subject: comments stay in their section.
+   Keep a section's id while its subject stays the same, and never reuse it for
+   another subject.
 5. Raise `data-round` in the last edit. The open page then offers the new
    version.
 
@@ -54,7 +55,8 @@ The user pastes one block that starts with `PLAN FEEDBACK: <slug>, round <n>`.
 
 A block that starts with `PLAN APPROVED: <slug>, round <n>`, or a plain "go" in
 chat, approves that round with its picks. Where a pick differs from the page
-text, the pick wins. `(no answer)`, partial feedback, and silence never
+text, the pick wins. When the approved round is older than `data-round`, name what
+changed since and ask again. `(no answer)`, partial feedback, and silence never
 do. Approval starts the planned work only; deploys, deletion, force-pushes, and
 outside messages keep their own approval rules.
 

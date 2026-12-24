@@ -106,7 +106,7 @@ main{grid-area:1/2;padding:64px 60px 80px}#mine{grid-area:1/3;padding:0;align-se
   const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
   const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
   const { plan, round } = document.documentElement.dataset;
-  const main = $("main"), key = `plan:${location.pathname}:${plan}`, CTX = 32, done = new Set($$("[data-reply]").map((e) => e.dataset.reply));
+  const main = $("main"), key = `plan:${location.pathname}:${plan}`, done = new Set($$("[data-reply]").map((e) => e.dataset.reply));
   let s = { answers: {}, comments: [] }, stored = true, draft = null;
   const load = () => { try { s = { ...s, ...JSON.parse(localStorage.getItem(key)) }; } catch {} };
   // Each change re-reads the stored state first, so two open tabs do not overwrite each other.
@@ -119,27 +119,26 @@ main{grid-area:1/2;padding:64px 60px 80px}#mine{grid-area:1/3;padding:0;align-se
   const save = (edit) => { change(edit); draw(); if (!stored) say("Drafts are not kept here. Copy before you leave."); };
   load();
 
-  // A comment belongs to its section and never leaves it. Inside the section it anchors to the exact quote plus the text on both sides.
-  // A quote that repeats there needs its whole row, list item, or paragraph to match. Anything less is shown as changed, never guessed.
-  const heading = (e) => e.querySelector("h2")?.textContent || "";
-  const home = (c) => { if (!c.scope) return main; const e = document.getElementById(c.scope); return e && main.contains(e) && heading(e) === c.title ? e : null; };
+  // A comment keeps its place only while its whole section reads the same. After any edit there, the card says so. It never guesses a new place.
+  const heading = (e) => e.querySelector("h2")?.textContent || "", squash = (t) => t.replace(/\s+/g, " ").trim();
+  const home = (c) => { if (!c.scope) return main; const e = document.getElementById(c.scope); return e && main.contains(e) ? e : null; };
+  // Each section's text as published, read before a page-only script can change it.
+  const published = new Map([main, ...$$("main section[id]")].map((e) => [e, e.textContent]));
   const flat = (root) => {
     const nodes = [], w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let text = "";
     while (w.nextNode()) { nodes.push([text.length, w.currentNode]); text += w.currentNode.data; }
     return { nodes, text };
   };
-  const run = (a, b, back) => { let n = 0; const at = (t) => (back ? t.at(-1 - n) : t[n]); while (n < a.length && n < b.length && at(a) === at(b)) n++; return n; };
   const places = (quote, text) => { const at = []; for (let i = text.indexOf(quote); i >= 0; i = text.indexOf(quote, i + 1)) at.push(i); return at; };
   const find = (c) => {
-    const root = home(c); if (!root || c.whole) return null;
-    const { nodes, text } = flat(root), part = c.exact ? 1 : 0.5, all = places(c.quote, text), hits = all.map((i) => {
-      const end = i + c.quote.length, a = run(c.before, text.slice(Math.max(0, i - c.before.length), i), true), b = run(c.after, text.slice(end, end + c.after.length));
-      return [a >= c.before.length * part && b >= c.after.length * part ? a + b : -1, i];
-    }).sort((a, b) => b[0] - a[0]);
-    if (!hits.length || hits[0][0] < 0 || hits[0][0] === hits[1]?.[0]) return null;
+    const root = home(c); if (!root || c.whole || c.source !== published.get(root)) return null;
+    const { nodes, text } = flat(root); let at = text === c.text ? c.at : -1;
+    // Here only a page script changed text, so an unchanged row or paragraph is still the same one.
+    if (at < 0 && c.block) { const p = places(c.block, text); if (p.length === 1) at = p[0] + c.off; }
+    if (at < 0) return null;
     const spot = (p, last) => { const n = nodes.findLast((n) => (last ? n[0] < p : n[0] <= p)); return [n[1], p - n[0]]; };
-    const r = new Range(); r.setStart(...spot(hits[0][1])); r.setEnd(...spot(hits[0][1] + c.quote.length, true));
-    return { r, nth: all.length > 1 ? ` (match ${all.indexOf(hits[0][1]) + 1} of ${all.length} in ${c.scope ? "#" + c.scope : "the page"})` : "" };
+    const r = new Range(); r.setStart(...spot(at)); r.setEnd(...spot(at + c.quote.length, true)); const all = places(c.quote, text);
+    return { r, nth: all.length > 1 ? ` (match ${all.indexOf(at) + 1} of ${all.length} in ${c.scope ? "#" + c.scope : "the page"})` : "" };
   };
   const capture = () => {
     const sel = getSelection(); if (!sel.rangeCount || sel.isCollapsed || !sel.getRangeAt(0).intersectsNode(main)) return null;
@@ -149,12 +148,13 @@ main{grid-area:1/2;padding:64px 60px 80px}#mine{grid-area:1/3;padding:0;align-se
     const box = r.commonAncestorContainer, scope = (box.nodeType === 1 ? box : box.parentElement).closest("main section[id]"), root = scope || main;
     const head = new Range(); head.setStart(root, 0); head.setEnd(r.startContainer, r.startOffset);
     const at = head.toString().length + raw.indexOf(quote), { text } = flat(root), el = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement;
-    const c = { quote, where: el.closest("[id]")?.id || "", scope: scope?.id || "", title: scope ? heading(scope) : "", exact: places(quote, text).length > 1 };
-    const around = (from, to) => { Object.assign(c, { before: text.slice(Math.max(0, from), at), after: text.slice(at + quote.length, to) }); return places(c.before + quote + c.after, text).length < 2; };
-    // A repeated quote is known by its row, list item, or paragraph. When that repeats too, widen until the text names one place.
-    const block = c.exact && el.closest("tr,li,p,dt,dd,h1,h2,h3,legend,label,summary,figcaption,pre");
-    if (block && root.contains(block)) { const lead = new Range(); lead.setStart(root, 0); lead.setEnd(block, 0); const from = lead.toString().length, to = from + block.textContent.length; if (from <= at && to >= at + quote.length && around(from, to)) return c; }
-    for (let n = CTX; ; n *= 2) if (around(at - n, at + quote.length + n) || n > text.length) return c;
+    const c = { quote, where: el.closest("[id]")?.id || "", scope: scope?.id || "", at, text, source: published.get(root), near: squash(text.slice(Math.max(0, at - 60), at + quote.length + 60)) };
+    const row = el.closest("tr,li,p,dt,dd,h1,h2,h3,legend,label,summary,figcaption,pre");
+    if (row && root.contains(row)) {
+      const lead = new Range(); lead.setStart(root, 0); lead.setEnd(row, 0); const off = at - lead.toString().length, block = row.textContent;
+      if (off >= 0 && off + quote.length <= block.length) Object.assign(c, { block, off }, places(block, text).length === 1 && { near: squash([...row.childNodes].map((n) => n.textContent).join(" ")) });
+    }
+    return c;
   };
   // The outermost closed details element that hides a node. Hidden text still reports a position.
   const folded = (node) => { let out = null; for (let d = node.parentElement?.closest("details"); d; d = d.parentElement.closest("details")) if (!d.open && !d.querySelector("summary")?.contains(node)) out = d; return out; };
@@ -190,7 +190,7 @@ main{grid-area:1/2;padding:64px 60px 80px}#mine{grid-area:1/3;padding:0;align-se
   const PEN = '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l1-4L14 3l3 3L7 16z M12 5l3 3"/></svg>';
   const sections = $$("main section[id]").map((e) => {
     const h = e.querySelector("h2"), quote = h.textContent, li = make("li", {}, make("a", { href: "#" + e.id, textContent: quote }));
-    const pen = make("button", { type: "button", className: "pen", innerHTML: PEN, onclick: () => ask({ quote, where: e.id, scope: e.id, title: quote, whole: true }) });
+    const pen = make("button", { type: "button", className: "pen", innerHTML: PEN, onclick: () => ask({ quote, where: e.id, scope: e.id, whole: true }) });
     pen.setAttribute("aria-label", "Comment on " + quote); h.append(pen); $("#outline").append(li);
     return { li, forms: [...e.querySelectorAll("fieldset")] };
   });
@@ -208,12 +208,12 @@ main{grid-area:1/2;padding:64px 60px 80px}#mine{grid-area:1/3;padding:0;align-se
   main.addEventListener("input", (e) => { const f = e.target.closest("fieldset"); if (f) store(f); });
   $("#rest").onclick = () => { forms.filter((f) => !read(f).pick).forEach((f) => { f.querySelector(".rec input").click(); }); };
 
-  const GONE = " (this text changed after the comment)", flatten = (t) => t.replace(/\s+/g, " ").trim();
+  const GONE = " (this section changed after the comment)", kept = (c) => { const e = home(c); return !!e && heading(e) === c.quote; };
   const block = (approve) => [
     `PLAN ${approve ? "APPROVED" : "FEEDBACK"}: ${plan}, round ${round}`,
     ...forms.map((f) => { const { pick, rec, note } = read(f); return `${f.id}: ${pick || "(no answer)"}${rec ? " (as recommended)" : ""}${note ? " | " + note.replace(/\n/g, "\n  ") : ""}`; }),
     // Found again for each copy, so that a match number always fits this round.
-    ...live().map((c) => `[${c.id}] #${c.where} "${flatten(c.quote)}"${c.whole ? (home(c) ? "" : GONE) : find(c)?.nth ?? `${GONE}; it was in "${flatten(c.before + c.quote + c.after)}"`}\n  > ${c.note.replace(/\n/g, "\n  > ")}`),
+    ...live().map((c) => `[${c.id}] #${c.where} "${squash(c.quote)}"${c.whole ? (kept(c) ? "" : GONE) : find(c)?.nth ?? `${GONE}; it was in "${c.near}"`}\n  > ${c.note.replace(/\n/g, "\n  > ")}`),
   ].join("\n");
   const copy = (approve) => {
     const text = block(approve); // No await before writeText: Safari needs the call inside the tap.
@@ -243,7 +243,7 @@ main{grid-area:1/2;padding:64px 60px 80px}#mine{grid-area:1/3;padding:0;align-se
     marks = [];
     cards = live().map((c) => {
       const r = find(c)?.r; if (r) marks.push([c, r]);
-      const li = make("li", {}, make("small", { textContent: c.quote + (r || (c.whole && home(c)) ? "" : " (the text here changed)") }), make("p", { textContent: c.note }),
+      const li = make("li", {}, make("small", { textContent: c.quote + (r || (c.whole && kept(c)) ? "" : " (this section changed)") }), make("p", { textContent: c.note }),
         make("button", { type: "button", textContent: "Edit", onclick: () => ask(c) }), make("button", { type: "button", textContent: "Delete", onclick: () => save(() => { s.comments = s.comments.filter((x) => x.id !== c.id); }) }));
       return { li, c, r };
     });
@@ -252,9 +252,9 @@ main{grid-area:1/2;padding:64px 60px 80px}#mine{grid-area:1/3;padding:0;align-se
     sections.forEach(({ li, forms }) => { if (forms.length) li.dataset.state = forms.every((f) => read(f).pick) ? "done" : "open"; });
     // Approval needs a real pick everywhere and nothing left for the agent to answer.
     const got = forms.map(read), left = got.filter((a) => !a.pick).length;
-    const ready = got.every((a) => a.pick && !a.open && !a.note) && !cards.length;
+    const ready = got.every((a) => a.pick && !a.open && !a.note) && !cards.length && $("#new").hidden;
     $("#rest").hidden = !left; $("#approve").hidden = !ready; $("#copy").hidden = ready;
-    say(left ? `${left} open` : ready ? "Ready to approve" : "Needs another round"); place();
+    say(left ? `${left} open` : !$("#new").hidden ? "This version is old" : ready ? "Ready to approve" : "Needs another round"); place();
   };
   draw();
   if (draft?.note) ask(draft);
@@ -262,7 +262,7 @@ main{grid-area:1/2;padding:64px 60px 80px}#mine{grid-area:1/3;padding:0;align-se
 
   const check = async () => {
     if (document.hidden) return;
-    try { const m = (await fetch(location.pathname, { method: "HEAD", cache: "no-store" })).headers.get("Last-Modified"); $("#new").hidden = !m || Date.parse(m) === Date.parse(document.lastModified); } catch {}
+    try { const m = (await fetch(location.pathname, { method: "HEAD", cache: "no-store" })).headers.get("Last-Modified"); const old = !!m && Date.parse(m) !== Date.parse(document.lastModified); if (old === $("#new").hidden) { $("#new").hidden = !old; draw(); } } catch {}
   };
   const sync = () => { load(); fill(); draw(); };
   addEventListener("storage", (e) => { if (e.key === key) sync(); });
