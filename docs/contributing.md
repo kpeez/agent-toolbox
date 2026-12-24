@@ -17,24 +17,35 @@ This page is for people who change this repository. Agent rules live in
 
 ## Checks
 
-This repository runs no GitHub Actions. Run every check in parallel, in about
-30 seconds:
+This repository runs no GitHub Actions. Run every check, in about a minute on
+four CPUs:
 
 ```sh
 uv run .github/scripts/check.py              # every check
 uv run .github/scripts/check.py hook-matrix  # only the named checks
 ```
 
-It needs uv, bun, node, npm, fish, zstd, mise, and claude on PATH. Enable the
-`pre-push` hook once in each clone, so each push runs every check:
+It needs uv, bun, node, npm, fish, zstd, mise, and claude on PATH.
+
+`.githooks/check push` and `.githooks/check merge` both run every check. They
+use the versions of Bun, Node, and Claude Code that the file names, not the
+versions on PATH. mise installs them on the first run.
+
+The maintainer's machines have a shared pre-push hook, `repo-checks`, which is
+not part of this repository. It runs `.githooks/check push` on the tip commit of
+each pushed branch, in a clean temporary worktree. It does not check tags or
+the commits below the tip. Before a merge, `repo-checks run merge` checks the
+final head in the same way.
+
+Without `repo-checks`, run the file by hand in a clean checkout of the commit:
 
 ```sh
-git config core.hooksPath .githooks
+.githooks/check push   # before a push
+.githooks/check merge  # on the final head, before a merge
 ```
 
-The hook checks the tip commit of each pushed branch in a temporary worktree,
-so uncommitted edits do not change the result. It does not check tags or the
-commits below the tip.
+A clone that used the old hook still has a setting that hides the hooks in
+`.git/hooks`. Remove it with `git config --unset core.hooksPath`.
 
 The mod tests import `claude-code/testing`, so `bun test` and `node --test`
 cannot run them. Run `claude plugin test claude-mods/<mod>` for one mod. Each

@@ -5,8 +5,9 @@
 # ///
 """Run every repository check in parallel, and print the output of each check that fails.
 
-This repository runs no GitHub Actions. `.githooks/pre-push` runs this script
-on the tip commit of each pushed branch. It needs uv, bun, node, npm, fish, zstd, mise, and claude.
+This repository runs no GitHub Actions. `.githooks/check` runs this script on a
+clean checkout, with the versions of bun, node, and claude that it names. It
+needs uv, bun, node, npm, fish, zstd, mise, and claude.
 
 Usage: check.py [name ...]   run only the named checks (default: all)
 """
@@ -29,6 +30,7 @@ NEEDS = ("uv", "bun", "node", "npm", "fish", "zstd", "mise", "claude")
 # Node 22.18 is the oldest Node that strips types. Node 24.1 is the newest without import.meta.main.
 OLD_NODES = ("22.18.0", "24.1.0")
 TIMEOUT_S = 600
+WORKERS = 4
 
 Result = tuple[bool, str]
 
@@ -143,6 +145,8 @@ def claude_mods() -> Result:
 
 
 CHECKS = {
+    # The longest check starts first.
+    "eval-tests": unittest("evals/skills/tests"),
     "typecheck": typecheck,
     "plugin-catalogs": script("plugin_catalogs"),
     "plugin-isolation": script("plugin_isolation"),
@@ -155,7 +159,6 @@ CHECKS = {
     "model-roles": model_roles,
     "eval-facets": lambda: run(["uv", "run", "evals/skills/facets.py", "check"]),
     "eval-cases": lambda: run(["uv", "run", "evals/skills/skill_eval.py", "validate"]),
-    "eval-tests": unittest("evals/skills/tests"),
     "autoresearch-tests": unittest("plugins/lab/skills/autoresearch/scripts/tests"),
     "ship-pr-tests": node_test("plugins/swe/skills/ship-pr/scripts/tests/"),
     "recall-tests": node_test("plugins/swe/skills/recall/scripts/tests/"),
@@ -192,9 +195,14 @@ def main() -> int:
             ok, output = False, f"{type(error).__name__}: {error}"
         return ok, output, time.monotonic() - start
 
+    # Some checks start their own worker pools. Keep them on the same few CPUs, because other
+    # jobs share the machine. macOS has no CPU affinity.
+    if hasattr(os, "sched_setaffinity"):
+        os.sched_setaffinity(0, sorted(os.sched_getaffinity(0))[:WORKERS])
+
     start = time.monotonic()
     failed = []
-    with ThreadPoolExecutor(max_workers=max(2, (os.cpu_count() or 4) // 2)) as pool:
+    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
         futures = {pool.submit(timed, name): name for name in selected}
         for future in as_completed(futures):
             ok, output, seconds = future.result()
