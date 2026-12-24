@@ -120,10 +120,13 @@ main{grid-area:1/2;padding:64px 60px 80px}#mine{grid-area:1/3;padding:0;align-se
   load();
 
   // A comment keeps its place only while its whole section reads the same. After any edit there, the card says so. It never guesses a new place.
-  const heading = (e) => e.querySelector("h2")?.textContent || "", squash = (t) => t.replace(/\s+/g, " ").trim();
+  const squash = (t) => t.replace(/\s+/g, " ").trim();
   const home = (c) => { if (!c.scope) return main; const e = document.getElementById(c.scope); return e && main.contains(e) ? e : null; };
-  // Each section's text as published, read before a page-only script can change it.
-  const published = new Map([main, ...$$("main section[id]")].map((e) => [e, e.textContent]));
+  const hash = (t) => { let a = 1, b = 2; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677) + (a >>> 15) | 0; } return `${t.length}.${a >>> 0}.${b >>> 0}`; };
+  // Each section as the file delivers it, read before a page-only script can change it.
+  const ROW = "tr,li,p,dt,dd,h1,h2,h3,legend,label,summary,figcaption,pre";
+  const published = new Map([main, ...$$("main section[id]")].map((e) => [e, { source: hash(e.innerHTML), rows: [...e.querySelectorAll(ROW)] }]));
+  const before = (root, e) => { const r = new Range(); r.setStart(root, 0); r.setEnd(e, 0); return r.toString().length; };
   const flat = (root) => {
     const nodes = [], w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let text = "";
     while (w.nextNode()) { nodes.push([text.length, w.currentNode]); text += w.currentNode.data; }
@@ -131,10 +134,10 @@ main{grid-area:1/2;padding:64px 60px 80px}#mine{grid-area:1/3;padding:0;align-se
   };
   const places = (quote, text) => { const at = []; for (let i = text.indexOf(quote); i >= 0; i = text.indexOf(quote, i + 1)) at.push(i); return at; };
   const find = (c) => {
-    const root = home(c); if (!root || c.whole || c.source !== published.get(root)) return null;
-    const { nodes, text } = flat(root); let at = text === c.text ? c.at : -1;
-    // Here only a page script changed text, so an unchanged row or paragraph is still the same one.
-    if (at < 0 && c.block) { const p = places(c.block, text); if (p.length === 1) at = p[0] + c.off; }
+    const root = home(c); if (!root || c.whole || c.source !== published.get(root).source) return null;
+    const { nodes, text } = flat(root); let at = hash(text) === c.text ? c.at : -1;
+    // Here only a page script changed text. Keep the comment when the very element it was made on still reads the same.
+    const row = published.get(root).rows[c.row]; if (at < 0 && row && root.contains(row) && hash(row.textContent) === c.block) at = before(root, row) + c.off;
     if (at < 0) return null;
     const spot = (p, last) => { const n = nodes.findLast((n) => (last ? n[0] < p : n[0] <= p)); return [n[1], p - n[0]]; };
     const r = new Range(); r.setStart(...spot(at)); r.setEnd(...spot(at + c.quote.length, true)); const all = places(c.quote, text);
@@ -148,11 +151,11 @@ main{grid-area:1/2;padding:64px 60px 80px}#mine{grid-area:1/3;padding:0;align-se
     const box = r.commonAncestorContainer, scope = (box.nodeType === 1 ? box : box.parentElement).closest("main section[id]"), root = scope || main;
     const head = new Range(); head.setStart(root, 0); head.setEnd(r.startContainer, r.startOffset);
     const at = head.toString().length + raw.indexOf(quote), { text } = flat(root), el = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement;
-    const c = { quote, where: el.closest("[id]")?.id || "", scope: scope?.id || "", at, text, source: published.get(root), near: squash(text.slice(Math.max(0, at - 60), at + quote.length + 60)) };
-    const row = el.closest("tr,li,p,dt,dd,h1,h2,h3,legend,label,summary,figcaption,pre");
+    const c = { quote, where: el.closest("[id]")?.id || "", scope: scope?.id || "", at, text: hash(text), source: published.get(root).source, near: squash(text.slice(Math.max(0, at - 60), at + quote.length + 60)) };
+    const row = el.closest(ROW);
     if (row && root.contains(row)) {
-      const lead = new Range(); lead.setStart(root, 0); lead.setEnd(row, 0); const off = at - lead.toString().length, block = row.textContent;
-      if (off >= 0 && off + quote.length <= block.length) Object.assign(c, { block, off }, places(block, text).length === 1 && { near: squash([...row.childNodes].map((n) => n.textContent).join(" ")) });
+      const off = at - before(root, row), block = row.textContent;
+      if (off >= 0 && off + quote.length <= block.length) Object.assign(c, { row: published.get(root).rows.indexOf(row), block: hash(block), off }, places(block, text).length === 1 && { near: squash([...row.childNodes].map((n) => n.textContent).join(" ")) });
     }
     return c;
   };
@@ -190,7 +193,7 @@ main{grid-area:1/2;padding:64px 60px 80px}#mine{grid-area:1/3;padding:0;align-se
   const PEN = '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l1-4L14 3l3 3L7 16z M12 5l3 3"/></svg>';
   const sections = $$("main section[id]").map((e) => {
     const h = e.querySelector("h2"), quote = h.textContent, li = make("li", {}, make("a", { href: "#" + e.id, textContent: quote }));
-    const pen = make("button", { type: "button", className: "pen", innerHTML: PEN, onclick: () => ask({ quote, where: e.id, scope: e.id, whole: true }) });
+    const pen = make("button", { type: "button", className: "pen", innerHTML: PEN, onclick: () => ask({ quote, where: e.id, scope: e.id, source: published.get(e).source, whole: true }) });
     pen.setAttribute("aria-label", "Comment on " + quote); h.append(pen); $("#outline").append(li);
     return { li, forms: [...e.querySelectorAll("fieldset")] };
   });
@@ -208,7 +211,7 @@ main{grid-area:1/2;padding:64px 60px 80px}#mine{grid-area:1/3;padding:0;align-se
   main.addEventListener("input", (e) => { const f = e.target.closest("fieldset"); if (f) store(f); });
   $("#rest").onclick = () => { forms.filter((f) => !read(f).pick).forEach((f) => { f.querySelector(".rec input").click(); }); };
 
-  const GONE = " (this section changed after the comment)", kept = (c) => { const e = home(c); return !!e && heading(e) === c.quote; };
+  const GONE = " (this section changed after the comment)", kept = (c) => { const e = home(c); return !!e && c.source === published.get(e).source; };
   const block = (approve) => [
     `PLAN ${approve ? "APPROVED" : "FEEDBACK"}: ${plan}, round ${round}`,
     ...forms.map((f) => { const { pick, rec, note } = read(f); return `${f.id}: ${pick || "(no answer)"}${rec ? " (as recommended)" : ""}${note ? " | " + note.replace(/\n/g, "\n  ") : ""}`; }),
@@ -264,7 +267,7 @@ main{grid-area:1/2;padding:64px 60px 80px}#mine{grid-area:1/3;padding:0;align-se
     if (document.hidden) return;
     try { const m = (await fetch(location.pathname, { method: "HEAD", cache: "no-store" })).headers.get("Last-Modified"); const old = !!m && Date.parse(m) !== Date.parse(document.lastModified); if (old === $("#new").hidden) { $("#new").hidden = !old; draw(); } } catch {}
   };
-  const sync = () => { load(); fill(); draw(); };
+  const sync = () => { if (stored) load(); fill(); draw(); };
   addEventListener("storage", (e) => { if (e.key === key) sync(); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) sync(); });
   check(); setInterval(check, 15000); document.addEventListener("visibilitychange", check);
