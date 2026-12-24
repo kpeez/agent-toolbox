@@ -5,8 +5,8 @@ approves. Keep one file and one URL for the whole plan.
 
 ## Write the page
 
-1. Copy the shell with
-   `cp <plugin>/references/plan-template.html ~/artifacts/<repo>/<YYYY-MM-DD>-<slug>/plan.html`
+1. Make the folder `~/artifacts/<repo>/<YYYY-MM-DD>-<slug>/` and copy
+   `<plugin>/references/plan-template.html` into it as `plan.html`
    ([agent scratch](agent-scratch.md#record)). Put the provenance line in an
    HTML comment. Set `data-plan`, `<title>`, and
    the contents of `<main>`. Replace every example block. Leave the shell's CSS
