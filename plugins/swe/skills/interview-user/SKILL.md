@@ -1,6 +1,6 @@
 ---
 name: interview-user
-description: "Interview the user, one round of questions at a time, until no plan or design decision is open. Use for 'help me decide', 'figure out the approach', 'interview me', 'hash this out', or before you build on scope or design the user has not decided."
+description: "Settle scope and design with the user in rounds of questions, then write the HTML plan page they mark up and approve when the work needs a plan. Use for 'help me decide', 'figure out the approach', 'interview me', 'hash this out', 'write a plan' or proposal, or before you build on scope or design the user has not decided."
 argument-hint: "[plan or decision]"
 ---
 
@@ -19,9 +19,18 @@ outward; ask dependent questions in a later round.
 
 ## 1-ask-a-round
 
-When the host has a built-in question tool, ask one question per frontier
-decision with your recommendation first labeled "(Recommended)" and real
-alternatives as the other options. Ask open-ended questions in text.
+Pick the surface for the round:
+
+- **Question tool or chat**: quick questions that settle scope and direction.
+  They shape the plan, and often settle work that needs no plan.
+- **Plan page**: decisions that belong to a plan, or that need a visual or more
+  than a sentence of context. Write or revise the page per
+  [plan page](../../references/plan-storage.md) and wait for the user's block.
+  Go straight to the page when the request already asks for a plan or proposal.
+
+With the host's question tool, ask one question per frontier decision with your
+recommendation first labeled "(Recommended)" and real alternatives as the other
+options. Ask open-ended questions in text.
 
 A timed-out round with all responses unanswered is never consent. Switch to the
 text format below instead of proceeding on your own recommendations:
@@ -46,4 +55,5 @@ code. Put only genuine product, scope, or preference decisions to the user.
 
 When the frontier is empty, summarize the settled decisions, rejected
 alternatives with reasons, and any open items with owners. Record each settled
-decision in the plan, issue, or PR, and proceed on the user's confirmation.
+decision in the plan, issue, or PR, and proceed on the user's confirmation. An
+approved plan page is that confirmation.

@@ -1,0 +1,288 @@
+<!doctype html>
+<!-- Plan page shell. Rules: plan-storage.md, beside this file.
+     Per plan: set data-plan, data-round, the title element, and the contents of the main element. Put page-only CSS in a second style element in
+     the head, and page-only JS in a second script element at the end of the body: text inside main becomes comment anchor text.
+     In round 1, delete the settled list and the data-reply example.
+     The script needs: a <section id="s-..."> with an <h2> for each topic, and a <fieldset id="d-..."> with radios and one textarea for each open decision.
+     class="rec" marks the recommended option. data-open marks an option that needs another round, so picking it blocks approval. -->
+<html lang="en" data-plan="PLAN-SLUG" data-round="1"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PLAN TITLE</title>
+<style>
+:root{color-scheme:light dark;
+--ground:light-dark(#edf1f1,#14212a);--sheet:light-dark(#fff,#1b2a34);--ink:light-dark(#1a2b34,#e4ecee);--soft:light-dark(#52666f,#9fb2ba);--line:light-dark(#d3dddf,#30434f);
+--agent:light-dark(#0b6b6b,#6cc9c2);--warn:light-dark(#9a4408,#ffb27a);--mark:light-dark(#ffe873,#f0d257);--marker:#ffe15a;--on-marker:#1a2b34}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{scroll-padding-top:24px;-webkit-text-size-adjust:100%}
+body{margin:0;position:relative;background:var(--ground);color:var(--ink);font:17px/1.55 "Avenir Next",Seravek,"Nunito Sans",system-ui,sans-serif;overflow-wrap:break-word}
+main{background:var(--sheet);padding:36px 20px 40px}
+h1{font-size:clamp(33px,8.6vw,50px);line-height:1.04;font-weight:700;letter-spacing:-.025em;margin:0 0 16px;text-wrap:balance}
+h2{font-size:25px;line-height:1.2;font-weight:700;letter-spacing:-.012em;margin:0;text-wrap:balance}h3{font-size:17px;margin:18px 0 6px}
+section>h2,.changed>h2{position:relative;margin-bottom:12px}section>h2{padding-right:54px}
+p{margin:0 0 14px}.lede{font-size:20px;line-height:1.45;color:var(--soft);margin-bottom:0}
+ul,ol{padding-left:20px;margin:0 0 14px}li{margin-bottom:7px}
+section{margin-top:56px}figure{margin:22px 0}figcaption,small{display:block;font-size:15px;line-height:1.45;color:var(--soft)}figcaption{margin-top:10px}
+code,pre{font:.86em ui-monospace,Menlo,monospace}pre{overflow-x:auto;background:var(--ground);padding:14px;line-height:1.5}pre code{font-size:1em}td code{overflow-wrap:anywhere}.checks{list-style:none;padding:0}blockquote{margin:0 0 14px;color:var(--soft)}
+a{color:var(--agent)}table{border-collapse:collapse;width:100%;font-size:16px;margin-bottom:14px}td,th{text-align:left;vertical-align:top;padding:11px 14px 11px 0;border-bottom:1px solid var(--line)}th{font-weight:600;color:var(--soft)}
+.warn{color:var(--warn);font-weight:600}
+button{font:inherit;font-size:16px;font-weight:600;line-height:1.1;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:var(--ground);color:var(--ink);cursor:pointer}
+button.main{background:var(--ink);color:var(--sheet)}button.yes{background:var(--marker);color:var(--on-marker)}
+:focus-visible{outline:3px solid var(--agent);outline-offset:2px}
+/* Decision: everything the reader marks turns highlighter yellow. */
+fieldset{border:0;margin:26px 0 0;padding:0}legend{padding:0;margin-bottom:12px;font-weight:700;font-size:20px;line-height:1.3}
+.o{display:grid;grid-template-columns:24px 1fr;gap:14px;padding:15px 16px;cursor:pointer;border:1.5px solid var(--line);border-bottom-width:0;background:linear-gradient(var(--mark),var(--mark)) no-repeat 0 0/0 100%;transition:background-size .22s ease-out}
+.o:first-of-type{border-radius:14px 14px 0 0}.o:last-of-type{border-radius:0 0 14px 14px;border-bottom-width:1.5px}
+.o:has(:checked){background-size:100% 100%;color:var(--on-marker)}.o:has(:checked) small{color:inherit}.o:has(:focus-visible){outline:3px solid var(--agent);outline-offset:-3px}
+.o input{appearance:none;width:22px;height:22px;margin:2px 0 0;border:2px solid var(--soft);border-radius:50%;outline:0}.o input:checked{border:7px solid var(--on-marker)}
+.o b{font-weight:600}.rec b::after{content:"Recommended";display:inline-block;margin-left:9px;font-size:14px;color:var(--agent)}.rec:has(:checked) b::after{color:inherit}
+textarea{display:block;width:100%;font:inherit;font-size:16px;color:inherit;background:none;border:0;border-bottom:1.5px solid var(--line);border-radius:0;padding:12px 2px;min-height:48px;field-sizing:content;resize:none}
+textarea:focus{outline:0;border-color:var(--agent)}fieldset textarea:not(:placeholder-shown){background:var(--mark);color:var(--on-marker);padding-inline:12px}
+details{border-top:1px solid var(--line)}details:last-of-type{border-bottom:1px solid var(--line)}section>details:first-of-type{margin-top:26px}details>:last-child{margin-bottom:20px}
+summary{position:relative;min-height:52px;padding:13px 0 13px 26px;cursor:pointer;font-weight:600;list-style:none}summary::-webkit-details-marker{display:none}
+summary::before{content:"";position:absolute;left:3px;top:21px;width:8px;height:8px;border:solid var(--soft);border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .15s}[open]>summary::before{transform:rotate(45deg)}
+/* What the last round settled. */
+.changed{margin-top:32px}.settled{display:grid;gap:18px;margin:16px 0 0}.settled dt{color:var(--soft);font-size:16px}.settled dd{margin:2px 0 0}.settled mark{background:var(--mark);color:var(--on-marker);font-weight:600;padding:1px 5px;margin-left:-5px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+[data-reply]{border-left:4px solid var(--agent);padding:2px 0 2px 14px}
+/* Comments. */
+.pen{position:absolute;right:0;top:50%;translate:0 -50%;width:44px;padding:0;background:none;color:var(--soft)}.pen svg{display:block;margin:auto}.pen:hover{color:var(--ink);background:var(--ground)}
+::highlight(note){background:#ffe15a;color:#1a2b34}
+#mine{padding:28px 20px 40px}#out{max-height:40vh}#mine h2{margin-bottom:12px}#comments{list-style:none;padding:0;margin:0;position:relative}
+#comments li{margin:0 0 12px;padding:14px 16px;background:var(--sheet);border-left:5px solid var(--marker);font-size:16px;line-height:1.45}
+#comments small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:4px}#comments p{margin:0;white-space:pre-wrap}#comments button{background:none;padding:0;margin-right:18px;min-height:36px;font-size:15px;color:var(--soft)}
+#out{padding:14px;margin-top:14px;background:var(--sheet)}
+#add{position:fixed;z-index:3;left:50%;translate:-50%;bottom:calc(92px + env(safe-area-inset-bottom));min-height:50px;padding:0 24px;background:var(--marker);color:var(--on-marker);box-shadow:0 3px 14px #0005}
+dialog{width:min(94vw,500px);margin-top:9vh;border:0;border-radius:18px;padding:22px;background:var(--sheet);color:var(--ink);box-shadow:0 12px 50px #0006}dialog::backdrop{background:#0a151c80}
+#quote{max-height:20vh;overflow:auto;margin:0 0 12px}#quote span{background:var(--marker);color:var(--on-marker);padding:1px 4px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+dialog textarea{min-height:110px;margin-bottom:18px}dialog menu{display:flex;gap:10px;margin:0;padding:0}
+/* Rail: a side outline on wide screens, one compact bar on a phone. */
+#rail{position:sticky;bottom:0;z-index:2;background:var(--sheet);border-top:1px solid var(--line);padding:0 16px calc(10px + env(safe-area-inset-bottom))}
+#outline{display:flex;gap:6px;list-style:none;margin:0;padding:0}#outline li{flex:1;margin:0}#outline li:not([data-state]){display:none}
+#outline a{display:grid;align-items:center;height:30px;font-size:0;color:inherit;text-decoration:none}#outline a::before{content:"";height:6px;border-radius:3px;background:var(--line)}
+#outline [data-state=done] a::before{background:var(--marker);box-shadow:inset 0 0 0 1px #0003}
+#acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px}#acts button{padding:0 14px;font-size:15px}#status{flex:1 1 48px;font-size:15px;font-weight:600}
+@media (min-width:1120px){
+body{display:grid;grid-template-columns:210px minmax(0,720px) 250px;gap:0 36px;justify-content:center;align-items:start}
+main{grid-area:1/2;padding:64px 60px 80px}#mine{grid-area:1/3;padding:0;align-self:stretch;position:relative}#mine h2{display:none}
+#rail{grid-area:1/1;top:0;bottom:auto;padding:68px 0 0;background:none;border:0}
+#outline{display:block}#outline li,#outline li:not([data-state]){display:block;margin-bottom:2px}#outline a{display:flex;align-items:baseline;gap:11px;height:auto;padding:6px 0;font-size:16px;line-height:1.3;color:var(--soft)}#outline a:hover{color:var(--ink)}
+#outline a::before{flex:none;width:11px;height:11px;border-radius:50%;background:none}#outline [data-state] a{color:var(--ink);font-weight:600}#outline [data-state=open] a::before{box-shadow:inset 0 0 0 2px var(--soft)}
+#acts{display:grid;justify-items:start;gap:10px;margin-top:26px}#rest{background:var(--sheet)}#comments.placed li{position:absolute;width:100%;transition:top .2s}
+#mine #out{position:sticky;top:20px}}
+@media (hover:hover) and (pointer:fine){#add{position:absolute;bottom:auto;translate:none;min-height:42px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+@media print{#rail,#add,.pen{display:none}}
+</style></head><body><main>
+<h1>State the proposal as the title</h1>
+<p class="lede">One or two sentences: the goal, the cost, and how many decisions are open.</p>
+
+<div class="changed"><h2>Settled in round 1</h2>
+<dl class="settled">
+<div><dt>Short name of the decision</dt><dd><mark>The answer.</mark> What it changes in the plan.</dd></div>
+</dl></div>
+
+<section id="s-topic"><h2>One topic</h2>
+<p>One to three sentences of context.</p>
+<figure>A flow, table, SVG, or control made for this plan<figcaption>What it shows, and its source.</figcaption></figure>
+<p data-reply="c1abc">A short answer to the comment with this id. It hides that comment.</p>
+<fieldset id="d-topic"><legend>The decision this context supports?</legend>
+<label class="o rec"><input type="radio" name="topic" value="first-option"><span><b>First option</b><small>The reason, and the main cost.</small></span></label>
+<label class="o"><input type="radio" name="topic" value="second-option" data-open><span><b>Second option</b><small>What changes if you pick it. It has data-open because the plan needs a rewrite.</small></span></label>
+<label class="o"><input type="radio" name="topic" value="discuss" data-open><span><b>Not sure, let us discuss</b></span></label><textarea aria-label="Note on this decision" placeholder="Add a note"></textarea></fieldset>
+<details><summary>A specific title for the folded detail</summary><p>Logs, file lists, code, and rejected options.</p></details>
+</section>
+
+<section id="s-build"><h2>What approval starts</h2>
+<ol><li><b>First step.</b> What it changes and why it comes first.</li></ol>
+<ul class="checks"><li><input type="checkbox" disabled aria-label="Done"> The check that proves it. Add checked and the evidence when it passes.</li></ul>
+<p><span class="warn">Not proven yet:</span> name each open risk here, never in a folded detail.</p>
+</section>
+</main>
+<div id="mine"><h2 hidden>Your comments</h2><ul id="comments"></ul><textarea id="out" aria-label="Text to copy" rows="8" hidden readonly></textarea></div>
+<nav id="rail" aria-label="Plan"><ol id="outline"></ol><div id="acts"><span id="status" role="status"></span><button type="button" id="new" class="yes" hidden>Load new version</button><button type="button" id="rest">Use recommended</button><button type="button" id="copy" class="main">Copy feedback</button><button type="button" id="approve" class="yes" hidden>Copy approval</button></div></nav>
+<button type="button" id="add" hidden>Comment</button>
+<dialog id="dialog" aria-label="Comment"><form method="dialog"><blockquote id="quote"><span></span></blockquote><textarea id="note" aria-label="Your comment" placeholder="Your comment"></textarea><menu><button value="ok" class="main">Save comment</button><button value="cancel">Cancel</button></menu></form></dialog>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+  const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+  const { plan, round } = document.documentElement.dataset;
+  const main = $("main"), key = `plan:${location.pathname}:${plan}`, done = new Set($$("[data-reply]").map((e) => e.dataset.reply));
+  let s = { answers: {}, comments: [] }, stored = true, draft = null;
+  const load = () => { try { s = { ...s, ...JSON.parse(localStorage.getItem(key)) }; } catch {} };
+  // Each change re-reads the stored state first, so two open tabs do not overwrite each other.
+  const change = (edit) => { if (stored) load(); edit(); try { localStorage.setItem(key, JSON.stringify(s)); stored = true; } catch { stored = false; } };
+  // An unsaved comment belongs to its tab, so another tab cannot clear it.
+  const keepDraft = (d) => { draft = d; try { d ? sessionStorage.setItem(key, JSON.stringify(d)) : sessionStorage.removeItem(key); } catch {} };
+  try { draft = JSON.parse(sessionStorage.getItem(key)); } catch {}
+  const live = () => s.comments.filter((c) => !done.has(c.id));
+  const say = (t) => { $("#status").textContent = t; };
+  const save = (edit) => { change(edit); draw(); };
+  load();
+
+  // A comment keeps its place only while its whole section reads the same. After any edit there, the card says so. It never guesses a new place.
+  const DECISION = 'main fieldset[id^="d-"]', squash = (t) => t.replace(/\s+/g, " ").trim();
+  const home = (c) => { if (!c.scope) return main; const e = document.getElementById(c.scope); return e && main.contains(e) ? e : null; };
+  const hash = (t) => { let a = 1, b = 2; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677) + (a >>> 15) | 0; } return `${t.length}.${a >>> 0}.${b >>> 0}`; };
+  // Each section as the file delivers it, read before a page-only script can change it.
+  const ROW = "tr,li,p,dt,dd,h1,h2,h3,legend,label,summary,figcaption,pre";
+  const published = new Map([main, ...$$("main section[id]")].map((e) => [e, { source: hash(e.innerHTML), rows: [...e.querySelectorAll(ROW)] }]));
+  const before = (root, e) => { const r = new Range(); r.setStart(root, 0); r.setEnd(e, 0); return r.toString().length; };
+  const flat = (root) => {
+    const nodes = [], w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let text = "";
+    while (w.nextNode()) { nodes.push([text.length, w.currentNode]); text += w.currentNode.data; }
+    return { nodes, text };
+  };
+  const places = (quote, text) => { const at = []; for (let i = text.indexOf(quote); i >= 0; i = text.indexOf(quote, i + 1)) at.push(i); return at; };
+  const span = (nodes, at, length) => {
+    const spot = (p, last) => { const n = nodes.findLast((n) => (last ? n[0] < p : n[0] <= p)); return [n[1], p - n[0]]; };
+    const r = new Range(); r.setStart(...spot(at)); r.setEnd(...spot(at + length, true)); return r;
+  };
+  const find = (c) => {
+    const root = home(c); if (!root || c.whole || c.source !== published.get(root).source) return null;
+    const { nodes, text } = flat(root); let at = hash(text) === c.text ? c.at : -1;
+    // Here only a page script changed text. Keep the comment when the very element it was made on still reads the same.
+    const row = published.get(root).rows[c.row]; if (at < 0 && row && root.contains(row) && hash(row.textContent) === c.block) at = before(root, row) + c.off;
+    if (at < 0) return null;
+    const r = span(nodes, at, c.quote.length), all = places(c.quote, text);
+    return { r, nth: all.length > 1 ? ` (match ${all.indexOf(at) + 1} of ${all.length} in ${c.scope ? "#" + c.scope : "the page"})` : "" };
+  };
+  const capture = () => {
+    const sel = getSelection(); if (!sel.rangeCount || sel.isCollapsed || !sel.getRangeAt(0).intersectsNode(main)) return null;
+    // A triple-click or a long drag can end outside main: keep the part inside.
+    let r = sel.getRangeAt(0).cloneRange(); if (!main.contains(r.startContainer)) r.setStart(main, 0); if (!main.contains(r.endContainer)) r.setEnd(main, main.childNodes.length);
+    const raw = r.toString(), quote = raw.trim(); if (!quote) return null;
+    // Trim to the quote itself: a triple-click can end at the start of the next section.
+    const lead = new Range(); lead.setStart(main, 0); lead.setEnd(r.startContainer, r.startOffset); r = span(flat(main).nodes, lead.toString().length + raw.indexOf(quote), quote.length);
+    const box = r.commonAncestorContainer, scope = (box.nodeType === 1 ? box : box.parentElement).closest("main section[id]"), root = scope || main;
+    const head = new Range(); head.setStart(root, 0); head.setEnd(r.startContainer, r.startOffset);
+    const at = head.toString().length, { text } = flat(root), el = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement;
+    const c = { quote, where: el.closest("[id]")?.id || "", scope: scope?.id || "", at, text: hash(text), source: published.get(root).source, near: squash(text.slice(Math.max(0, at - 60), at + quote.length + 60)) };
+    const row = el.closest(ROW);
+    if (row && root.contains(row)) {
+      const off = at - before(root, row), block = row.textContent;
+      if (off >= 0 && off + quote.length <= block.length) Object.assign(c, { row: published.get(root).rows.indexOf(row), block: hash(block), off }, places(block, text).length === 1 && { near: squash([...row.childNodes].map((n) => n.textContent).join(" ")) });
+    }
+    return c;
+  };
+  // The outermost closed details element that hides a node. Hidden text still reports a position.
+  const folded = (node) => { let out = null; for (let d = node.parentElement?.closest("details"); d; d = d.parentElement.closest("details")) if (!d.open && !d.querySelector("summary")?.contains(node)) out = d; return out; };
+  const add = $("#add"), box = $("#dialog"), field = $("#note");
+  let picked = null, marks = [];
+  const ask = (c) => { keepDraft({ ...c, note: c.note || "" }); $("#quote span").textContent = c.quote; field.value = draft.note; box.returnValue = ""; box.showModal(); field.focus(); };
+  // Keep the last selection: a tap can clear it on iOS before the click fires.
+  document.addEventListener("selectionchange", () => {
+    const c = capture(); if (!c) return;
+    picked = c; add.hidden = false;
+    if (matchMedia("(hover:hover) and (pointer:fine)").matches) {
+      const r = getSelection().getRangeAt(0).getBoundingClientRect();
+      add.style.top = r.bottom + scrollY + 8 + "px"; add.style.left = Math.min(r.right + scrollX, innerWidth - 150) + "px";
+    }
+  });
+  document.addEventListener("pointerdown", (e) => { if (!add.contains(e.target)) add.hidden = true; });
+  add.onclick = () => ask(picked);
+  field.oninput = () => keepDraft({ ...draft, note: field.value });
+  box.onclose = () => {
+    // An edit gets a new id, so a reply to the old text cannot hide the new text.
+    const old = draft, note = field.value.trim(), ok = box.returnValue === "ok" && note, id = ok ? "c" + Date.now().toString(36) : old.id;
+    keepDraft(null);
+    add.hidden = true; getSelection().removeAllRanges();
+    if (ok) save(() => { s.comments = [...s.comments.filter((c) => c.id !== old.id), { ...old, note, id }]; });
+    if (old.id) cards.find((x) => x.c.id === id)?.li.querySelector("button").focus({ preventScroll: true });
+  };
+  // Tap highlighted text to edit its comment.
+  main.addEventListener("click", (e) => {
+    if (!getSelection().isCollapsed || e.target.closest("a,button,label,summary,textarea")) return;
+    const hit = marks.find(([, r]) => !folded(r.startContainer) && [...r.getClientRects()].some((b) => e.clientX >= b.left && e.clientX <= b.right && e.clientY >= b.top && e.clientY <= b.bottom));
+    if (hit) ask(hit[0]);
+  });
+  const PEN = '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l1-4L14 3l3 3L7 16z M12 5l3 3"/></svg>';
+  const sections = $$("main section[id]").map((e) => {
+    const h = e.querySelector("h2"), quote = h.textContent, li = make("li", {}, make("a", { href: "#" + e.id, textContent: quote }));
+    const pen = make("button", { type: "button", className: "pen", innerHTML: PEN, onclick: () => ask({ quote, where: e.id, scope: e.id, source: published.get(e).source, whole: true }) });
+    pen.setAttribute("aria-label", "Comment on " + quote); h.append(pen); $("#outline").append(li);
+    return { li, forms: [...e.querySelectorAll(DECISION)] };
+  });
+
+  const forms = $$(DECISION);
+  const read = (f) => { const i = f.querySelector("input:checked"); return { pick: i?.value || "", rec: !!i?.closest(".rec"), open: !!i && "open" in i.dataset, note: f.querySelector("textarea").value.trim() }; };
+  const store = (f) => { save(() => { s.answers[f.id] = read(f); }); };
+  const fill = () => forms.forEach((f) => {
+    const was = s.answers[f.id], note = f.querySelector("textarea"); if (!was) return;
+    f.querySelectorAll("input").forEach((i) => { i.checked = i.value === was.pick; }); if (note.value.trim() !== was.note) note.value = was.note;
+  });
+  fill();
+  // Dragging over an option's text selects it for a comment. It must not also pick the option.
+  main.addEventListener("click", (e) => { const o = e.target.closest("label.o"), sel = getSelection(); if (o && e.target.tagName !== "INPUT" && !sel.isCollapsed && sel.getRangeAt(0).intersectsNode(o)) e.preventDefault(); });
+  main.addEventListener("input", (e) => { const f = e.target.closest(DECISION); if (f) store(f); });
+  // A page control can rewrite text that a comment points to: draw again after its own handler.
+  ["input", "click"].forEach((type) => addEventListener(type, (e) => { if (e.composedPath().includes(main) && !box.open) setTimeout(draw); }));
+  $("#rest").onclick = () => { forms.filter((f) => !read(f).pick).forEach((f) => { f.querySelector(".rec input").click(); }); };
+
+  const GONE = " (this section changed after the comment)", kept = (c) => { const e = home(c); return !!e && c.source === published.get(e).source; };
+  const block = (approve) => [
+    `PLAN ${approve ? "APPROVED" : "FEEDBACK"}: ${plan}, round ${round}`,
+    ...forms.map((f) => { const { pick, rec, note } = read(f); return `${f.id}: ${pick || "(no answer)"}${rec ? " (as recommended)" : ""}${note ? " | " + note.replace(/\n/g, "\n  ") : ""}`; }),
+    // Found again for each copy, so that a match number always fits this round.
+    ...live().map((c) => `[${c.id}] #${c.where} "${squash(c.quote)}"${c.whole ? (kept(c) ? "" : GONE) : find(c)?.nth ?? `${GONE}; it was in "${c.near}"`}\n  > ${c.note.replace(/\n/g, "\n  > ")}`),
+  ].join("\n");
+  const copy = (approve) => {
+    const text = block(approve); // No await before writeText: Safari needs the call inside the tap.
+    const manual = () => {
+      const o = $("#out"); o.value = text; o.hidden = false; say("Copy the selected text"); o.focus({ preventScroll: true }); o.select();
+      // Scroll only when the box is off screen or behind the bottom bar.
+      const b = o.getBoundingClientRect(), end = matchMedia("(min-width:1120px)").matches ? innerHeight : $("#rail").getBoundingClientRect().top;
+      if (b.top < 0 || b.bottom > end) o.scrollIntoView({ block: "center" });
+    };
+    if (!navigator.clipboard) return manual();
+    navigator.clipboard.writeText(text).then(() => say("Copied. Paste it in chat"), manual);
+  };
+  $("#copy").onclick = () => copy(false);
+  $("#approve").onclick = () => copy(true);
+
+  // Wide screens: each comment sits in the margin beside its text.
+  let cards = [];
+  const place = () => {
+    const wide = matchMedia("(min-width:1120px)").matches, top = main.getBoundingClientRect().top; let free = 0;
+    $("#comments").classList.toggle("placed", wide);
+    const at = cards.map(({ li, c, r }) => {
+      const shut = r && folded(r.startContainer); let e = shut || r || document.getElementById(c.where) || main, b = e.getBoundingClientRect();
+      if (e instanceof Range) e = e.startContainer.parentElement;
+      while (!b.height && e !== main) { e = e.parentElement; b = e.getBoundingClientRect(); }
+      return { li, y: b.top - top };
+    }).sort((a, b) => a.y - b.y);
+    at.forEach(({ li, y }) => { li.style.top = wide ? Math.max(y, free) + "px" : ""; free = Math.max(y, free) + li.offsetHeight + 12; });
+  };
+  addEventListener("resize", place); document.addEventListener("toggle", place, true); document.fonts?.ready.then(place);
+
+  const draw = () => {
+    marks = []; $("#out").hidden = true; // Its text is old after any change.
+    cards = live().map((c) => {
+      const r = find(c)?.r; if (r) marks.push([c, r]);
+      const li = make("li", {}, make("small", { textContent: c.quote + (r || (c.whole && kept(c)) ? "" : " (this section changed)") }), make("p", { textContent: c.note }),
+        make("button", { type: "button", textContent: "Edit", onclick: () => ask(c) }), make("button", { type: "button", textContent: "Delete", onclick: () => save(() => { s.comments = s.comments.filter((x) => x.id !== c.id); }) }));
+      return { li, c, r };
+    });
+    $("#comments").replaceChildren(...cards.map((x) => x.li)); $("#mine h2").hidden = !cards.length;
+    if (globalThis.Highlight) CSS.highlights.set("note", new Highlight(...marks.map((m) => m[1])));
+    sections.forEach(({ li, forms }) => { if (forms.length) li.dataset.state = forms.every((f) => read(f).pick) ? "done" : "open"; });
+    // Approval needs a real pick everywhere and nothing left for the agent to answer.
+    const got = forms.map(read), left = got.filter((a) => !a.pick).length;
+    const ready = got.every((a) => a.pick && !a.open && !a.note) && !cards.length && $("#new").hidden;
+    $("#rest").hidden = !left; $("#approve").hidden = !ready; $("#copy").hidden = ready;
+    say(!stored ? "Drafts are not kept here. Copy before you leave." : left ? `${left} open` : !$("#new").hidden ? "This version is old" : ready ? "Ready to approve" : "Needs another round"); place();
+  };
+  draw();
+  if (draft?.note) ask(draft);
+  document.addEventListener("DOMContentLoaded", draw); // A page-only script can write text that comments point to.
+
+  const check = async () => {
+    if (document.hidden) return;
+    try { const m = (await fetch(location.pathname, { method: "HEAD", cache: "no-store" })).headers.get("Last-Modified"); const old = !!m && Date.parse(m) !== Date.parse(document.lastModified); if (old === $("#new").hidden) { $("#new").hidden = !old; draw(); } } catch {}
+  };
+  const sync = () => { if (stored) load(); fill(); draw(); };
+  addEventListener("storage", (e) => { if (e.key === key) sync(); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) sync(); });
+  check(); setInterval(check, 15000); document.addEventListener("visibilitychange", check);
+  $("#new").onclick = () => location.reload();
+})();
+</script></body></html>
