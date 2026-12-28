@@ -26,6 +26,7 @@ Hooks do the work, so it does not depend on what the agent remembers:
 | Script | What it does |
 | --- | --- |
 | `scripts/wait-status.lua` | `rex do` script: wait until a block reports a settled status, with no sleep loop |
+| `scripts/watch-pane.lua` | `rex do` script: open a pane with a command typed in for the user, or attach to a pane, and report each time a command finishes |
 | `scripts/agent-inbox.lua` | `rex do` script: list every blocked, done, or error block on this server and each host |
 | `scripts/rex_mirror.ts`, `scripts/rex_mirror_view.ts` | The mirror: pass output through and show it in a block |
 
