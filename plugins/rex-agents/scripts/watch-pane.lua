@@ -61,6 +61,14 @@ local function prompt_returned()
   if args.once or submit then rex.stop(0) end
 end
 
+-- Between the parts of `a && b`, the shell is in the foreground for a moment.
+local function when_settled(shell)
+  rex.after(0.3, function()
+    local process = rex.block.call(TERMINAL, "process", { block_id = block })
+    if process and process.foreground and process.foreground.pid == shell then prompt_returned() end
+  end)
+end
+
 rex.on("block_event", function(ctx, ev)
   if ctx.block_id ~= block then return end
   if ev.name == "child_exited" then
@@ -74,14 +82,7 @@ rex.on("block_event", function(ctx, ev)
     local returned = ev.foreground and shell_pids[ev.foreground.pid]
     shell_pids = {}
     for _, process in ipairs(ev.ancestors or {}) do shell_pids[process.pid] = true end
-    if returned then
-      -- Between the parts of `a && b`, the shell is in the foreground for a moment.
-      local shell = ev.foreground.pid
-      rex.after(0.3, function()
-        local process = rex.block.call(TERMINAL, "process", { block_id = block })
-        if process and process.foreground and process.foreground.pid == shell then prompt_returned() end
-      end)
-    end
+    if returned then when_settled(ev.foreground.pid) end
   end
 end)
 
@@ -101,7 +102,7 @@ if submit then
   rex.after(2, function()
     local process = rex.block.call(TERMINAL, "process", { block_id = block })
     local name = process and process.foreground and process.foreground.name
-    if (name == "zsh" or name == "bash" or name == "sh") and process.child and process.foreground.pid == process.child.pid then prompt_returned() end
+    if (name == "zsh" or name == "bash" or name == "sh") and process.child and process.foreground.pid == process.child.pid then when_settled(process.child.pid) end
   end)
 else
   rex.after(5, function()

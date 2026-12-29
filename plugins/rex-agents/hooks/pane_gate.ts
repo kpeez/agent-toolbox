@@ -4,7 +4,8 @@
  * ends and no tool timeout cuts it off.
  */
 
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isMain } from "../scripts/is_main.ts";
@@ -12,6 +13,8 @@ import { isMain } from "../scripts/is_main.ts";
 const SCRIPTS = resolve(dirname(fileURLToPath(import.meta.url)), "..", "scripts");
 const SHELLS = new Set(["sh", "bash", "zsh", "fish", "nu", "dash"]);
 const PREFIXES = new Set(["do", "then", "else", "elif", "if", "while", "until", "!", "time", "command", "exec", "nohup", "env", "builtin", "timeout", "gtimeout", "sudo", "xargs"]);
+/** Options of those prefixes that take the next word as their value. */
+const PREFIX_VALUES: Record<string, string> = { env: "uC", timeout: "ks", gtimeout: "ks", sudo: "CghpRrTtUu", xargs: "adEILnPs", exec: "a" };
 const GLOBAL_VALUES = new Set(["-S", "--server", "-C", "--client", "--timeout", "--color"]);
 
 /** Split shell text into simple commands, with each quoted part resolved to plain text. */
@@ -23,7 +26,7 @@ export function commands(text: string): string[][] {
 
 /** Read commands from `start`, and to the closing `)` when `nested`. Return the index after the last character read. */
 function scan(text: string, start: number, nested: boolean, out: string[][]): number {
-  const heredocs: Array<{ end: string; owner: string[] }> = [];
+  const heredocs: Array<{ end: string; quoted: boolean; owner: string[] }> = [];
   let words: string[] = [];
   let word: string | null = null;
   let depth = 0;
@@ -84,12 +87,12 @@ function scan(text: string, start: number, nested: boolean, out: string[][]): nu
     } else if (c === "<" && text[i + 1] === "<" && text[i + 2] !== "<") {
       const m = /^<<-?[ \t]*(?:'([^'\n]+)'|"([^"\n]+)"|\\?([^\s;&|()<>'"]+))/.exec(text.slice(i));
       endWord();
-      if (m) heredocs.push({ end: m[1] ?? m[2] ?? m[3], owner: words });
+      if (m) heredocs.push({ end: m[1] ?? m[2] ?? m[3], quoted: m[3] === undefined || m[0].includes("\\"), owner: words });
       i += m ? m[0].length : 2;
     } else if (c === "\n") {
       endCommand();
       i++;
-      for (const { end, owner } of heredocs.splice(0)) {
+      for (const { end, quoted, owner } of heredocs.splice(0)) {
         const body: string[] = [];
         while (i < text.length) {
           const eol = text.indexOf("\n", i);
@@ -98,7 +101,9 @@ function scan(text: string, start: number, nested: boolean, out: string[][]): nu
           if (line.trim() === end) break;
           body.push(line);
         }
-        if (SHELLS.has(basename(owner[0] ?? ""))) out.push(...commands(body.join("\n")));
+        if (SHELLS.has(basename(owner[skipPrefixes(owner)] ?? ""))) out.push(...commands(body.join("\n")));
+        // The shell expands an unquoted body as it does a double-quoted string.
+        else if (!quoted) commands(`"${body.join("\n").replaceAll('"', " ")}"`).forEach((c) => c.length > 1 && out.push(c));
       }
     } else if (c === ")" && nested && depth === 0) {
       endCommand();
@@ -123,18 +128,25 @@ function scan(text: string, start: number, nested: boolean, out: string[][]): nu
   return i;
 }
 
+/** The index of the program that runs, after words such as `env -u NAME` and `timeout -k 5 10`. */
+function skipPrefixes(words: string[]): number {
+  let i = 0;
+  let prefix = "";
+  while (i < words.length) {
+    const w = words[i];
+    if (PREFIXES.has(w)) prefix = w;
+    else if (prefix && /^-[A-Za-z]$/.test(w) && PREFIX_VALUES[prefix]?.includes(w[1])) i++;
+    else if (!(prefix && w.startsWith("-")) && !/^[A-Za-z_]\w*=/.test(w) && !/^\d+(\.\d+)?[smhd]?$/.test(w)) break;
+    i++;
+  }
+  return i;
+}
+
 /** The arguments of each `rex` call in the text, including calls inside `sh -c '...'` and `nu -c '...'`. */
 export function rexCalls(text: string): string[][] {
   const calls: string[][] = [];
   for (const words of commands(text)) {
-    let i = 0;
-    while (i < words.length) {
-      const w = words[i];
-      // `env -u NAME`, `timeout -k 5 10`: skip a prefix's own options and values.
-      if (PREFIXES.has(w) || /^[A-Za-z_]\w*=/.test(w) || /^\d+(\.\d+)?[smhd]?$/.test(w)) i++;
-      else if (i > 0 && w.startsWith("-")) i += w === "-u" ? 2 : 1;
-      else break;
-    }
+    let i = skipPrefixes(words);
     // Nushell assigns with `let x = rex ...`.
     if ((words[i] === "let" || words[i] === "mut") && words[i + 2] === "=") i += 3;
     const name = basename((words[i] ?? "").replace(/^\^/, ""));
@@ -183,10 +195,12 @@ export function replacedBy(args: string[]): string[] | null {
 }
 
 /** The pane script a `rex do` call runs, or null. A script of the same name elsewhere is not one. */
-export function paneScript(args: string[]): string | null {
+export function paneScript(args: string[], cwd: string): string | null {
   if (!args.includes("do") || args.includes("--help") || args.includes("-h")) return null;
   const path = args.find((a) => a.endsWith(".lua")) ?? "";
-  return basename(dirname(path)) === "scripts" ? basename(path) : null;
+  // The shell sets a path with a variable, so only its last folder is known.
+  const known = path.includes("$") ? basename(dirname(path)) === "scripts" : existsSync(join(dirname(resolve(cwd, path.replace(/^~(?=\/)/, homedir()))), "pane_lib.lua"));
+  return known ? basename(path) : null;
 }
 
 const MONITOR_MS = 1_800_000;
@@ -195,7 +209,7 @@ const WAITS = new Set(["run.lua", "send.lua", "start-agent.lua", "wait-status.lu
 function refusal(scripts: string[]): string {
   return (
     `Use a pane script, which targets the right session, waits, and cleans up:\n` +
-    scripts.map((s) => `  rex do ${join(SCRIPTS, "")}${s}`).join("\n") +
+    scripts.map((s) => `  rex do ${SCRIPTS}/${s}`).join("\n") +
     `\nFor a pane on another host, add host=<host>. Load the using-rex skill for the other arguments.`
   );
 }
@@ -214,6 +228,7 @@ export function decide(data: unknown, env: Record<string, string | undefined>): 
   const calls = rexCalls(command);
   // Codex has no background option, and can inherit CLAUDECODE from a parent session.
   const fromClaudeCode = String(data.tool_use_id ?? "").startsWith("toolu_");
+  const cwd = typeof data.cwd === "string" ? data.cwd : process.cwd();
   const deny = (reason: string): unknown =>
     agy
       ? { decision: "deny", reason }
@@ -222,7 +237,7 @@ export function decide(data: unknown, env: Record<string, string | undefined>): 
   const scripts = calls.flatMap((c) => replacedBy(c) ?? []);
   if (scripts.length > 0) return deny(refusal([...new Set(scripts)]));
   if (agy) return { decision: "allow" };
-  if (data.tool_name === "Monitor" && calls.some((c) => WAITS.has(paneScript(c) ?? ""))) {
+  if (data.tool_name === "Monitor" && calls.some((c) => WAITS.has(paneScript(c, cwd) ?? ""))) {
     // A Monitor ends after 5 minutes by default, and the pane is then unwatched.
     if (typeof input.timeout_ms === "number" && input.timeout_ms >= MONITOR_MS) return null;
     return { hookSpecificOutput: { hookEventName: "PreToolUse", updatedInput: { ...input, timeout_ms: MONITOR_MS } } };
@@ -230,11 +245,11 @@ export function decide(data: unknown, env: Record<string, string | undefined>): 
   if (data.tool_name !== "Bash" || !fromClaudeCode) return null;
 
   for (const call of calls) {
-    if (paneScript(call) === "watch-pane.lua" && !call.some((a) => /\bonce"?\s*[=:]\s*true\b/.test(a))) {
+    if (paneScript(call, cwd) === "watch-pane.lua" && !call.some((a) => /\bonce"?\s*[=:]\s*true\b/.test(a))) {
       return deny("Run watch-pane.lua with the Monitor tool, so each event wakes you, or add once=true to stop after the first command.");
     }
   }
-  if (input.run_in_background !== true && calls.some((c) => WAITS.has(paneScript(c) ?? ""))) {
+  if (input.run_in_background !== true && calls.some((c) => WAITS.has(paneScript(c, cwd) ?? ""))) {
     return { hookSpecificOutput: { hookEventName: "PreToolUse", updatedInput: { ...input, run_in_background: true } } };
   }
   return null;

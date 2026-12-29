@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const GATE = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "hooks", "pane-gate.sh");
+const PLUGIN = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const GATE = join(PLUGIN, "hooks", "pane-gate.sh");
+const SCRIPTS = join(PLUGIN, "scripts");
 
 type Output = {
   decision?: string;
@@ -43,12 +46,19 @@ test("refuses a raw pane command in any shell form, and names its script", () =>
     ["timeout -k 5 10 rex run -- x", "run.lua"],
     ["env -u A rex capture -b b", "read.lua"],
     ["eval 'rex run -- x'", "run.lua"],
+    ["timeout -s KILL 5 rex run -- x", "run.lua"],
+    ["echo b | xargs -I % rex capture -b %", "read.lua"],
+    ["sudo -u me rex run -- x", "run.lua"],
+    ["cat <<EOF\n$(rex capture -b b)\nEOF", "read.lua"],
+    ["env bash <<'EOF'\nrex run -- x\nEOF", "run.lua"],
     ["x=$(cat <<'EOF'\n1) don't\nEOF\n); rex run -- x", "run.lua"],
   ];
   for (const [command, script] of refused) {
     const out = bash(command)?.hookSpecificOutput;
     assert.equal(out?.permissionDecision, "deny", command);
-    assert.ok(out?.permissionDecisionReason?.includes(script), command);
+    const paths = [...(out?.permissionDecisionReason ?? "").matchAll(/rex do (\S+\.lua)/g)].map((m) => m[1]);
+    assert.ok(paths.includes(join(SCRIPTS, script)), command);
+    for (const path of paths) assert.ok(existsSync(path), path);
   }
 });
 
@@ -69,6 +79,9 @@ test("allows every other command", () => {
     "gh pr create --body \"$(cat <<'EOF'\n## Summary\na) `rex capture` is refused :)\nEOF\n)\"",
     "git commit -m \"$(cat <<'EOF'\nfix: don't\nEOF\n)\" -m \"see\nrex run -- make\"",
     "echo $'it\\'s; rex run x'",
+    "sudo echo rex run",
+    "xargs rg rex",
+    "cat <<EOF\nrex run -- make\nEOF",
     "echo $((1<<2))\nrex ls",
   ]) assert.equal(bash(command), null, command);
 });
@@ -79,20 +92,24 @@ test("off outside Rex and with REX_AGENTS_GATE=0", () => {
 });
 
 test("a pane script that waits runs in the background, and keeps its other input", () => {
-  const command = "rex do /p/scripts/run.lua cmd='make' label='[claude] build'";
+  const command = `rex do ${SCRIPTS}/run.lua cmd='make' label='[claude] build'`;
   assert.deepEqual(bash(command, { description: "Build" })?.hookSpecificOutput, {
     hookEventName: "PreToolUse",
     updatedInput: { command, description: "Build", run_in_background: true },
   });
   assert.equal(bash(command, { run_in_background: true }), null);
   assert.equal(gate({ tool_name: "Bash", tool_use_id: "call_1", tool_input: { command } }, { CLAUDECODE: "1" }), null, "Codex has no background option");
-  assert.equal(bash("rex do ./examples/run.lua"), null, "another script of the same name");
+  for (const other of ["./examples/run.lua", "./scripts/run.lua", "/other/scripts/watch-pane.lua"]) {
+    assert.equal(bash(`rex do ${other}`), null, "another script of the same name");
+  }
+  const relative = gate({ tool_name: "Bash", tool_use_id: "toolu_1", cwd: PLUGIN, tool_input: { command: "rex do scripts/run.lua cmd=ls" } });
+  assert.equal(relative?.hookSpecificOutput?.updatedInput?.run_in_background, true);
 });
 
 test("a watch must wake the agent", () => {
-  const command = "rex do /p/scripts/watch-pane.lua block=b1";
+  const command = `rex do ${SCRIPTS}/watch-pane.lua block=b1`;
   assert.equal(bash(command)?.hookSpecificOutput?.permissionDecision, "deny");
-  assert.notEqual(bash(`rex do /p/scripts/watch-pane.lua --args '{"block":"b","once":true}'`)?.hookSpecificOutput?.permissionDecision, "deny");
+  assert.notEqual(bash(`rex do ${SCRIPTS}/watch-pane.lua --args '{"block":"b","once":true}'`)?.hookSpecificOutput?.permissionDecision, "deny");
   assert.equal(bash(`${command} once=true`)?.hookSpecificOutput?.updatedInput?.run_in_background, true);
   const monitor = (timeout_ms: number): Output => gate({ tool_name: "Monitor", tool_input: { command, timeout_ms } });
   assert.equal(monitor(300_000)?.hookSpecificOutput?.updatedInput?.timeout_ms, 1_800_000);

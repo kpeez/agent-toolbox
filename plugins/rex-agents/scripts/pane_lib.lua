@@ -98,11 +98,11 @@ function M.close(block)
   return M.rex("block", "close", "-s", block, block).ok
 end
 
--- Rex reads KEY=VALUE by type before the script runs, so 3.10 arrives as 3.1 and {"a":1} as a table.
+-- Rex reads KEY=VALUE by type before the script runs, so 3.10 arrives as 3.1, 1e3 as 1000, and {"a":1} as a table.
 function M.text(key)
   local value = args[key]
-  if type(value) == "table" or type(value) == "number" and value % 1 ~= 0 then
-    M.fail("Rex changed " .. key .. ". Pass it as JSON text: --args '{\"" .. key .. "\":\"...\"}'")
+  if type(value) == "table" or type(value) == "number" then
+    M.fail("Rex can change a number or JSON in " .. key .. ". Pass it as a JSON string: --args '{\"" .. key .. "\":\"...\"}'")
   end
   return value ~= nil and tostring(value) or nil
 end

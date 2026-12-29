@@ -1,6 +1,6 @@
 # Pane scripts
 
-Arguments and output of the scripts in `<plugin>/scripts/`. `<plugin>` is the `rex-agents` plugin folder, two levels above `using-rex`. Run each one as `rex do <plugin>/scripts/<script> <name>=<value> ...`. Pass a full block ID as `block`. Rex reads a value by its type, so pass text such as `3.10` or `{"a":1}` in `--args '{"text":"3.10"}'`.
+Arguments and output of the scripts in `<plugin>/scripts/`. `<plugin>` is the `rex-agents` plugin folder, two levels above `using-rex`. Run each one as `rex do <plugin>/scripts/<script> <name>=<value> ...`. Pass a full block ID as `block`. Rex reads a value by its type, so pass a number or JSON as text in `--args '{"text":"3.10"}'`.
 
 ## Run a command: `run.lua`
 
@@ -43,7 +43,7 @@ It prints one JSON line per event:
 
 | Program | The script |
 | --- | --- |
-| A shell | waits until the prompt returns, then prints the screen |
+| A shell | waits until the prompt returns, then prints the screen. A shell that runs `wait` looks the same as one at its prompt |
 | An agent that reports its status | waits until the turn ends or a prompt blocks it, then prints the screen and the status. When the agent exits, it closes a pane that an agent opened |
 | Any other program | prints the screen after 1 second |
 
