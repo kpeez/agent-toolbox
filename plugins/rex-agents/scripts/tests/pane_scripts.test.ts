@@ -19,6 +19,7 @@ case "$*" in
 *"block call"*program_status) printf '{"records":[]}' ;;
 *"block inspect"*) printf '{"block":{"label":"%s"}}' "$LABEL" ;;
 *"block close"*) exit "$CLOSE" ;;
+*"wait-status.lua"*) printf '%s' "$WAITED" ;;
 run*) printf '{"block_ids":["block:new"]}' ;;
 capture*) printf 'line one\\nline two\\n' ;;
 esac
@@ -30,7 +31,7 @@ function script(name: string, args: string[], env: Record<string, string> = {}):
     writeFileSync(join(dir, "rex"), FAKE);
     chmodSync(join(dir, "rex"), 0o755);
     const r = spawnSync(REX, ["do", join(SCRIPTS, name), ...args], {
-      env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, FAKE_DIR: dir, LAST_EXIT: "null", PROGRAM: "editor", LABEL: "[claude] x", CLOSE: "0", ...env },
+      env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, FAKE_DIR: dir, LAST_EXIT: "null", PROGRAM: "editor", LABEL: "[claude] x", CLOSE: "0", WAITED: "{}",...env },
       encoding: "utf8",
       timeout: 20_000,
     });
@@ -76,4 +77,26 @@ test("send.lua refuses text that Rex can change", { skip }, () => {
   }
   const quoted = script("send.lua", ["--args", '{"block":"block:a","text":"3.10"}']);
   assert.ok(quoted.calls.includes("send --submit -s block:a -b block:a -- 3.10"));
+});
+
+test("send.lua hands a shell pane to the watch, with the host and the time limit", { skip }, () => {
+  const r = script("send.lua", ["block=block:a", "text=ls", "host=h", "timeout=9"], { PROGRAM: "zsh" });
+  const watch = r.calls.find((c) => c.includes("watch-pane.lua")) ?? "";
+  assert.ok(watch.startsWith("-S h do -s block:a "), watch);
+  assert.deepEqual(JSON.parse(watch.slice(watch.indexOf("{"))), { block: "block:a", cmd: "ls", timeout: 9, host: "h" });
+});
+
+test("start-agent.lua succeeds only for an agent that is ready", { skip }, () => {
+  const start = (WAITED: string) => script("start-agent.lua", ["cmd=claude", "label=[claude] x", "beside=block:a"], { WAITED });
+  const ready = start('{"event":"status","state":"idle"}');
+  assert.equal(ready.status, 0, ready.stderr);
+  assert.equal(ready.stdout, "block:new\n");
+  assert.equal(start('{"event":"status","state":"blocked"}').status, 1);
+  const dead = start('{"event":"child_exited","exit_code":127}');
+  assert.equal(dead.status, 1);
+  assert.ok(closed(dead.calls));
+});
+
+test("read.lua prints the screen and what runs there", { skip }, () => {
+  assert.equal(script("read.lua", ["block=block:a", "lines=1"]).stdout, "[last 1 of 2 lines]\nline two\n[running editor]\n");
 });

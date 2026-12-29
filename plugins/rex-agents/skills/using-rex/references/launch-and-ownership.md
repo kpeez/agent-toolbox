@@ -47,7 +47,7 @@ A run that calls Claude Code must receive your `CLAUDE_CONFIG_DIR`, or it bills 
 
 ## Use a persistent shell
 
-A persistent shell keeps directory, environment, or REPL state across commands. Open one with `start-agent.lua cmd=bash`, then use `send.lua` for each command. Rex reports no per-command exit status there, so read the exit code from Atuin (`atuin_history` MCP tool first, or `atuin search --search-mode fulltext --limit 1 --format '{exit}\t{command}' '<distinctive part>'`).
+A persistent shell keeps directory, environment, or REPL state across commands. Open one with `start-agent.lua cmd=bash label='[<agent>] shell'`, then use `send.lua` for each command. Rex reports no per-command exit status there, so read the exit code from Atuin (`atuin_history` MCP tool first, or `atuin search --search-mode fulltext --limit 1 --format '{exit}\t{command}' '<distinctive part>'`).
 
 ## `/bg` and `REX_BLOCK`
 

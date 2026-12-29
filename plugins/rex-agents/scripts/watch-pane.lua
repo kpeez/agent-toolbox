@@ -1,6 +1,7 @@
 -- Watch a shell pane and print one JSON line each time its prompt returns.
 -- With cmd=, open the pane first and type the command without running it.
 -- With block= and cmd=, submit the command in that pane, and stop when its prompt returns.
+local pane = dofile(rex.fs.script_dir() .. "/pane_lib.lua")
 local TERMINAL = "com.superlogical.terminal"
 local args = rex.args
 local block = args.block
@@ -9,6 +10,7 @@ local submit = args.cmd ~= nil and block ~= nil
 local typed = args.cmd == nil
 local shell_reports_prompt = false
 local shell_pids = {}
+local prompt_pid
 
 local function emit(event, extra)
   local out = { block = block, event = event }
@@ -43,6 +45,7 @@ if block then
   local process, err = rex.block.call(TERMINAL, "process", { block_id = block })
   if err then fail(err) end
   if process.child then shell_pids[process.child.pid] = true end
+  prompt_pid = process.foreground and process.foreground.pid
 else
   if not rex.block_id then fail("run this from a Rex pane") end
   local split = { "rex", "split", "-b", rex.block_id, "--split=below", "--ratio", "30", "--focus=false", "--json", "--label", args.label or "[agent] run this" }
@@ -56,16 +59,21 @@ else
 end
 
 local function prompt_returned()
-  if not typed then return type_command() end
   emit("prompt_returned", { screen = screen_tail() })
   if args.once or submit then rex.stop(0) end
 end
 
--- Between the parts of `a && b`, the shell is in the foreground for a moment.
+-- Between the parts of `a && b`, the shell is in the foreground for a moment, and fish reports each `cd` at once.
 local function when_settled(shell)
   rex.after(0.3, function()
     local process = rex.block.call(TERMINAL, "process", { block_id = block })
-    if process and process.foreground and process.foreground.pid == shell then prompt_returned() end
+    local front = process and process.foreground
+    if not front then return end
+    if shell then
+      if front.pid == shell then prompt_returned() end
+    elseif pane.is_shell(pane.program(process)) and (not submit or front.pid == prompt_pid) then
+      prompt_returned()
+    end
   end)
 end
 
@@ -76,7 +84,7 @@ rex.on("block_event", function(ctx, ev)
     rex.stop(0)
   elseif ev.name == "pwd_changed" then
     shell_reports_prompt = true
-    prompt_returned()
+    if typed then when_settled() else type_command() end
   elseif ev.name == "process_changed" and typed and not shell_reports_prompt then
     -- zsh and bash can send no pwd_changed, so take the shell's return to the foreground instead.
     local returned = ev.foreground and shell_pids[ev.foreground.pid]
@@ -95,14 +103,15 @@ end)
 if submit then
   rex.after(0, function()
     typed = true
-    local sent, err = rex.exec({ "rex", "send", "--submit", "-s", block, "-b", block, "--", tostring(args.cmd) })
-    if not sent or not sent.ok then fail(err or sent.stderr) end
+    local sent = pane.rex("send", "--submit", "-s", block, "-b", block, "--", args.cmd)
+    if not sent.ok then fail(sent.stderr) end
   end)
-  -- A builtin in zsh, bash, or sh starts no process, so no event follows it. The other shells send pwd_changed.
+  -- A builtin starts no process, so no event can follow it. Nushell runs long commands such as `sleep` in its own
+  -- process, and Atuin hides the shell, but both send pwd_changed at each prompt.
   rex.after(2, function()
     local process = rex.block.call(TERMINAL, "process", { block_id = block })
-    local name = process and process.foreground and process.foreground.name
-    if (name == "zsh" or name == "bash" or name == "sh") and process.child and process.foreground.pid == process.child.pid then when_settled(process.child.pid) end
+    local front = process and process.foreground
+    if front and front.pid == prompt_pid and front.name ~= "nu" and front.name ~= "atuin" then when_settled(prompt_pid) end
   end)
 else
   rex.after(5, function()

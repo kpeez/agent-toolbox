@@ -12,9 +12,10 @@ import { isMain } from "../scripts/is_main.ts";
 
 const SCRIPTS = resolve(dirname(fileURLToPath(import.meta.url)), "..", "scripts");
 const SHELLS = new Set(["sh", "bash", "zsh", "fish", "nu", "dash"]);
-const PREFIXES = new Set(["do", "then", "else", "elif", "if", "while", "until", "!", "time", "command", "exec", "nohup", "env", "builtin", "timeout", "gtimeout", "sudo", "xargs"]);
+const PREFIXES = new Set(["do", "then", "else", "elif", "if", "while", "until", "!", "time", "command", "exec", "nohup", "env", "builtin", "timeout", "gtimeout", "sudo", "xargs", "nice"]);
 /** Options of those prefixes that take the next word as their value. */
-const PREFIX_VALUES: Record<string, string> = { env: "uC", timeout: "ks", gtimeout: "ks", sudo: "CghpRrTtUu", xargs: "adEILnPs", exec: "a" };
+const PREFIX_VALUES: Record<string, string> = { env: "uC", timeout: "ks", gtimeout: "ks", sudo: "CghpRrTtUu", xargs: "adEILnPs", exec: "a", nice: "n" };
+const LONG_VALUES = new Set(["--signal", "--kill-after", "--unset", "--chdir", "--user", "--group", "--adjustment", "--max-args", "--max-procs"]);
 const GLOBAL_VALUES = new Set(["-S", "--server", "-C", "--client", "--timeout", "--color"]);
 
 /** Split shell text into simple commands, with each quoted part resolved to plain text. */
@@ -26,7 +27,7 @@ export function commands(text: string): string[][] {
 
 /** Read commands from `start`, and to the closing `)` when `nested`. Return the index after the last character read. */
 function scan(text: string, start: number, nested: boolean, out: string[][]): number {
-  const heredocs: Array<{ end: string; quoted: boolean; owner: string[] }> = [];
+  const heredocs: Array<{ end: string; tabs: boolean; quoted: boolean; owner: string[] }> = [];
   let words: string[] = [];
   let word: string | null = null;
   let depth = 0;
@@ -84,24 +85,31 @@ function scan(text: string, start: number, nested: boolean, out: string[][]): nu
       i = substitution(i);
     } else if (c === "#" && word === null) {
       while (i < text.length && text[i] !== "\n") i++;
-    } else if (c === "<" && text[i + 1] === "<" && text[i + 2] !== "<") {
+    } else if (text.startsWith("<<<", i)) {
+      endWord();
+      i += 3;
+    } else if (c === "&" && (text[i + 1] === ">" || /[<>]/.test(text[i - 1] ?? ""))) {
+      // `2>&1`, `>&2`, and `&>file` are redirects, not the end of a command.
+      word = (word ?? "") + c;
+      i++;
+    } else if (c === "<" && text[i + 1] === "<") {
       const m = /^<<-?[ \t]*(?:'([^'\n]+)'|"([^"\n]+)"|\\?([^\s;&|()<>'"]+))/.exec(text.slice(i));
       endWord();
-      if (m) heredocs.push({ end: m[1] ?? m[2] ?? m[3], quoted: m[3] === undefined || m[0].includes("\\"), owner: words });
+      if (m) heredocs.push({ end: m[1] ?? m[2] ?? m[3], tabs: m[0].startsWith("<<-"), quoted: m[3] === undefined || m[0].includes("\\"), owner: words });
       i += m ? m[0].length : 2;
     } else if (c === "\n") {
       endCommand();
       i++;
-      for (const { end, quoted, owner } of heredocs.splice(0)) {
+      for (const { end, tabs, quoted, owner } of heredocs.splice(0)) {
         const body: string[] = [];
         while (i < text.length) {
           const eol = text.indexOf("\n", i);
           const line = text.slice(i, eol < 0 ? text.length : eol);
           i = eol < 0 ? text.length : eol + 1;
-          if (line.trim() === end) break;
+          if ((tabs ? line.replace(/^\t+/, "") : line) === end) break;
           body.push(line);
         }
-        if (SHELLS.has(basename(owner[skipPrefixes(owner)] ?? ""))) out.push(...commands(body.join("\n")));
+        if (readsCommands(owner)) out.push(...commands(body.join("\n")));
         // The shell expands an unquoted body as it does a double-quoted string.
         else if (!quoted) commands(`"${body.join("\n").replaceAll('"', " ")}"`).forEach((c) => c.length > 1 && out.push(c));
       }
@@ -128,6 +136,13 @@ function scan(text: string, start: number, nested: boolean, out: string[][]): nu
   return i;
 }
 
+/** True for a shell that reads its commands from standard input, not from a script file or `-c`. */
+function readsCommands(words: string[]): boolean {
+  const i = skipPrefixes(words);
+  const args = words.slice(i + 1);
+  return SHELLS.has(basename(words[i] ?? "")) && (args.includes("-s") || args.every((a) => /^-(?![a-z]*c$)|^\d*[<>]/.test(a)));
+}
+
 /** The index of the program that runs, after words such as `env -u NAME` and `timeout -k 5 10`. */
 function skipPrefixes(words: string[]): number {
   let i = 0;
@@ -135,8 +150,8 @@ function skipPrefixes(words: string[]): number {
   while (i < words.length) {
     const w = words[i];
     if (PREFIXES.has(w)) prefix = w;
-    else if (prefix && /^-[A-Za-z]$/.test(w) && PREFIX_VALUES[prefix]?.includes(w[1])) i++;
-    else if (!(prefix && w.startsWith("-")) && !/^[A-Za-z_]\w*=/.test(w) && !/^\d+(\.\d+)?[smhd]?$/.test(w)) break;
+    else if (prefix && (LONG_VALUES.has(w) || (/^-[A-Za-z]$/.test(w) && PREFIX_VALUES[prefix]?.includes(w[1])))) i++;
+    else if (!(prefix && w.startsWith("-")) && !(prefix.endsWith("timeout") && /^\d+(\.\d+)?[smhd]?$/.test(w)) && !/^[A-Za-z_]\w*=|^\d*[<>]&?\S/.test(w)) break;
     i++;
   }
   return i;
