@@ -35,7 +35,7 @@ It prints one JSON line per event:
 
 - **In Claude Code**, run it with the `Monitor` tool. **In an agent that wakes only when a command exits**, add `once=true` to stop after the first command.
 - `prompt_returned` carries no exit status. When `screen` does not show the result, read the exit code from Atuin with the `atuin_history` MCP tool.
-- The pane runs the user's default shell, so write `cmd` in that shell's syntax, or as `bash <script file>`.
+- The pane runs the user's default shell, so write `cmd` in that shell's syntax, or as `bash <script file>`. `cmd` must be one line, because a shell runs each earlier line at once.
 
 ## Type into a pane: `send.lua`
 

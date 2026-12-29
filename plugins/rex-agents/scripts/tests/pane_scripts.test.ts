@@ -98,6 +98,14 @@ test("watch-pane.lua opens no local pane for a command meant for another host", 
   assert.deepEqual(r.calls, []);
 });
 
+test("watch-pane.lua types no command that a shell would run before Enter", { skip }, () => {
+  for (const cmd of ["cd /x\nsudo reboot", "sudo reboot\n", "sudo reboot\r"]) {
+    const r = script("watch-pane.lua", ["--args", JSON.stringify({ cmd, label: "[claude] x" })]);
+    assert.equal(r.status, 1, JSON.stringify(cmd));
+    assert.deepEqual(r.calls, []);
+  }
+});
+
 test("start-agent.lua succeeds only for an agent that is ready", { skip }, () => {
   const start = (WAITED: string) => script("start-agent.lua", ["cmd=claude", "label=[claude] x", "beside=block:a"], { WAITED });
   const ready = start('{"event":"status","state":"idle"}');

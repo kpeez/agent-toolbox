@@ -25,7 +25,7 @@ function gate(event: unknown, env: Record<string, string> = {}): Output {
   return r.stdout === "" ? null : JSON.parse(r.stdout);
 }
 const bash = (command: string, extra: Record<string, unknown> = {}, env: Record<string, string> = {}): Output =>
-  gate({ tool_name: "Bash", tool_use_id: "toolu_1", tool_input: { command, ...extra } }, env);
+  gate({ tool_name: "Bash", tool_use_id: "toolu_1", cwd: "/", tool_input: { command, ...extra } }, env);
 
 test("refuses a raw pane command in any shell form, and names its script", () => {
   const refused: Array<[string, string]> = [
@@ -41,6 +41,8 @@ test("refuses a raw pane command in any shell form, and names its script", () =>
     ["bash <<'EOF'\nrex run -- make\nEOF", "run.lua"],
     ["rex block capture -b b1", "read.lua"],
     ["rex block call -s b1 -b b1 write '{}'", "send.lua"],
+    ["rex block call -s b1 -b b1 input '{}'", "send.lua"],
+    ["rex block new x", "run.lua"],
     ["rex run -- tool --help", "run.lua"],
     ["rex window new x -- make", "run.lua"],
     ["timeout -k 5 10 rex run -- x", "run.lua"],

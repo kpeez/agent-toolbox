@@ -41,6 +41,10 @@ local function type_command()
 end
 
 if not args.cmd and not block then fail("pass cmd to open a pane, or block to watch one") end
+-- A shell runs each typed line at its line break, before the user presses Enter.
+if not block and string.find(tostring(args.cmd), "%c") then
+  fail("cmd must be one line. Write the commands to a file, and pass cmd='bash <file>'")
+end
 if args.host and not block then
   fail("this pane opens on your own machine. Leave out host, and pass cmd='ssh -t <host> <command>'")
 end

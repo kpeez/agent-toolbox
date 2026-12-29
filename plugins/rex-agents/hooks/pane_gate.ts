@@ -194,6 +194,7 @@ const REPLACED: Record<string, string[]> = {
   "block send-key": [SEND],
   "block capture": [READ],
   "block call write": [SEND],
+  "block new": OPEN,
   "window new": OPEN,
 };
 
@@ -205,7 +206,7 @@ export function replacedBy(args: string[]): string[] | null {
   let i = 0;
   while (i < own.length && own[i].startsWith("-")) i += GLOBAL_VALUES.has(own[i]) ? 2 : 1;
   const [group, name] = own.slice(i);
-  if (group === "block" && name === "call" && own.includes("write")) return REPLACED["block call write"];
+  if (group === "block" && name === "call" && (own.includes("write") || own.includes("input"))) return REPLACED["block call write"];
   return REPLACED[group === "block" || group === "window" ? `${group} ${name}` : group] ?? null;
 }
 
