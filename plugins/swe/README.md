@@ -116,7 +116,7 @@ flowchart LR
 | [`correct`](./skills/correct/SKILL.md) | Encode a repeated agent mistake at the highest structural level |
 | [`ship-pr`](./skills/ship-pr/SKILL.md) | Commit, push, open/update draft PRs, verify, and land safely |
 | [`verification-skill`](./skills/verification-skill/SKILL.md) | Build or maintain a project's live app driver or invariant check skill |
-| [`external-agents`](./skills/external-agents/SKILL.md) | Run question or delegate workers on OpenCode or Antigravity `agy` |
+| [`external-agents`](./skills/external-agents/SKILL.md) | Run an OpenCode manager (spawning 10-50 DeepSeek subagents) or explicit `agy` workers |
 | [`writing`](./skills/writing/SKILL.md) | Write or edit human docs, READMEs, PR bodies, and diagrams |
 | [`writing-for-agents`](./skills/writing-for-agents/SKILL.md) | Author or prune skills, `AGENTS.md`, and `CLAUDE.md` |
 

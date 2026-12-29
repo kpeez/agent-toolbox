@@ -82,8 +82,8 @@ These hold in every playbook and route, in addition to the steps.
 - A fork that a run can settle: prototype it with `build-prototype` instead of
   asking. A product or preference call no run can settle: `interview-user`.
 - Design across a function boundary: `codebase-design`. Fan-out: `swarm`, or
-  `external-agents` when the user asked for another agent CLI. Contested
-  design: a `reviewer agent`.
+  `external-agents` when the user asked for an OpenCode manager or another
+  agent CLI. Contested design: a `reviewer agent`.
 - Authoring or editing a README, docs page, or design visual: `writing`.
 - A number you measured: `benchmark-checklist`.
 - PR body: follow the [PR body template](../ship-pr/references/pr-body.md) and
@@ -213,7 +213,8 @@ Long runs and sessions:
   `recall`.
 - The user corrects a mistake agents have made before: `correct`.
 - Review a session for agent mistakes: `reflect`.
-- Run workers on another agent CLI the user asked for: `external-agents`.
+- Run an OpenCode manager or workers on another agent CLI the user asked for:
+  `external-agents`.
 - Build or audit the project's own skill that drives its app for
   verification: `verification-skill`.
 

@@ -82,7 +82,7 @@ def antigravity_rules() -> Result:
 
 
 def model_roles() -> Result:
-    """Skills name model roles. Only plugins/*/agents/ may pin a model name."""
+    """Skills name model roles. Only plugins/*/agents/ and swe external-agents may pin a model name."""
     names = re.compile(r"\b(opus|sonnet|haiku)\b", re.IGNORECASE)
     tracked = subprocess.run(
         ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "plugins"],
@@ -94,7 +94,11 @@ def model_roles() -> Result:
     hits = []
     for name in filter(None, tracked):
         path = ROOT / name
-        if name.split("/")[2] == "agents" or not path.is_file():
+        if (
+            name.split("/")[2] == "agents"
+            or name.startswith("plugins/swe/skills/external-agents/")
+            or not path.is_file()
+        ):
             continue
         for number, line in enumerate(path.read_text(errors="replace").splitlines(), 1):
             if names.search(line):

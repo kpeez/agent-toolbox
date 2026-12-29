@@ -1,158 +1,167 @@
 # OpenCode
 
-OpenCode reaches models through the providers the user connected: OpenCode
-Zen, OpenCode Go, GitHub Copilot, OpenAI, local Ollama, and others. Every
+OpenCode reaches models through the providers the user connected: Claude
+Agent, OpenCode Go, GitHub Copilot, OpenAI, local Ollama, and others. Every
 provider takes the same command.
 
 ## Check
 
-Run `opencode --version`. The skill needs OpenCode 2.x (npm `@opencode/cli`)
-and was tested on 2.2.5, 2.2.6, and 2.2.7. OpenCode 1.x has different flags,
-so ask the user to upgrade with `opencode upgrade`.
+Run `opencode --version` and `opencode models`. The skill needs OpenCode 2.6+
+(npm `@opencode/cli`) and was tested on 2.6.7. OpenCode 1.x has different
+flags, so ask the user to upgrade with `opencode upgrade`.
 
-Workers run on OpenCode's background service. `opencode service status`
-prints its local URL, or `stopped`. A stopped service needs no action, because
-the run then uses a private server and starts about 1.5 s slower.
+Never run `opencode run` with a dummy test prompt to check model access,
+concurrency, or nested subagents. `opencode models` is local and instant. Send
+the real brief directly and handle any failure from its output.
 
-## Models
+Before the first run, check every OpenCode config that applies for
+`"share": "auto"`: `~/.config/opencode/opencode.json` or `.jsonc`, the
+project's `opencode.json` or `.opencode/opencode.json`, and the file that
+`$OPENCODE_CONFIG` names. With `"share": "auto"`, every session publishes as a
+link, so ask the user before you run.
 
-Workers run on OpenCode's default agent with no `--agent` flag. When the user
-names one or more models, pass the first entry with `-m <provider/model>` and
-keep later entries as fallbacks. When the user names no model, omit `-m` so
-OpenCode uses the user's configured default model (`opencode debug config`
-shows `model`). `opencode models` lists available model IDs. Never write
-OpenCode's own config.
+`opencode service status` prints the background service URL, or `stopped`. A
+stopped service needs no action, because `opencode run` starts or falls back
+to a private server automatically.
 
-To see a model's effort variants, read `variants` in its entry in
-`opencode api model.list`. The output is large JSON, so filter it for the
-model instead of reading it whole.
+## Models and effort
 
-## Effort
+- **Manager model default.** When `claude-agent/opus` appears in
+  `opencode models`, pass `-m claude-agent/opus#high` (Claude Opus 5.6;
+  supports `#low`, `#medium`, `#high`, `#xhigh`, and `#max`). Otherwise pass
+  `-m opencode-go/deepseek-v4.1-flash#max`. When the user names a manager
+  model, use it.
+- **Subagent model default.** Instruct the manager to pass
+  `model: "opencode-go/deepseek-v4.1-flash#max"` on every `subagent` call.
+  Both `opencode-go/deepseek-v4.1-flash` and
+  `opencode-go/deepseek-v4.1-flash-fast` support `#low`, `#high`, and `#max`.
+  Use `#max` for substantive research, audits, and coding slices; `#high` is
+  fine for light file lookups.
+- **Avoid free tiers by default.** Never pick `opencode/*-free` models unless
+  the user explicitly asks for a `-free` model. Free usage limits fail mid-wave.
+- **Variant mismatch.** If a user-named model rejects `#<effort>` with exit 1
+  and `Variant unavailable for <model>: <level>`, inspect its `variants` in
+  `opencode api model.list` (filtered with `jq`, never dumped whole) and rerun
+  at the nearest supported level, picking the higher level on a tie, or with
+  no variant if it has none. This rerun does not consume the one retry.
+- Never edit OpenCode's own config files.
 
-Append the effort to the model as a variant, such as `-m <provider/model>#high`.
-Most models offer `minimal`, `low`, `medium`, `high`, `xhigh`, and `max`.
-A variant the model does not have fails at once with exit 1 and
-`Variant unavailable for <model>: <level>`. Then run the worker again at the
-nearest level the model has, choosing the higher level on a tie, or with no
-variant if it has none. This rerun does not consume the worker's one retry.
-When you omit `-m`, OpenCode's configured default model and effort apply.
+## Native subagents inside the manager
 
-## Run a worker
+OpenCode 2.6+ gives the manager a built-in `subagent` tool (do not call it
+`task`, and never shell out to nested `opencode run` commands).
 
-Run every worker inside an isolated `wt` worktree (a throwaway worktree for
-questions, or the lead's task worktree for a delegate), never in the user's
-main checkout. Run one plain command, with no `cd`, `env`, or `timeout` in
-front and no `nu -c` or `bash -c` around it, so a narrow permission rule for
-`opencode run` can match it (see [host-permissions.md](host-permissions.md)).
+- **Arguments:**
+  - `agent`: `"explore"` for read-only search and analysis; `"general"` for
+    multi-step work that needs shell commands or file edits.
+  - `model`: `"opencode-go/deepseek-v4.1-flash#max"` (required on every call).
+  - `description`: 3 to 6 words naming the slice.
+  - `prompt`: standalone instructions with exact paths, scope, and output
+    format.
+- **Why `model` is required on every call.** Built-in `explore` and `general`
+  agents ship with `model: null` unless the user's config overrides them. If
+  the manager omits `model`, every child inherits the manager's model
+  (`claude-agent/opus#high`).
+- **Async lifecycle.** Each `subagent` call starts a child session linked to
+  the manager (`parent_id`) and returns `sessionID` immediately. The manager
+  launches a wave of 10 to 30+ subagents in parallel tool calls, ends its
+  turn, and wakes automatically as each
+  `<background-result kind="subagent" sessionID="...">` arrives. To follow up
+  with one child, pass its `sessionID` to `subagent` again.
+- **Concurrency and write safety.** Read-only `explore` subagents run 20 to 50
+  wide safely. Editing `general` subagents share the manager's working
+  directory, so concurrent `general` subagents in one wave must own strictly
+  disjoint files (or write findings and patch proposals under `<run>/slices/`
+  for the manager to apply). Keep repo-wide git commits with the manager alone.
+
+## Run a headless manager
+
+Run the manager inside an isolated `wt` worktree (a throwaway worktree for
+`Research`, `mktemp -d` outside Git, or the lead's task worktree for
+`Delegate`), never in the user's main checkout. Run one plain command with no
+`cd`, `env`, `timeout`, `nu -c`, or `bash -c` wrapper so host allow rules
+match (see [host-permissions.md](host-permissions.md)).
 
 ```sh
-opencode run --auto --format json -m <provider/model>#<effort> -f <run>/<id>.md -- "Follow the attached brief." < /dev/null > <run>/<id>.json 2> <run>/<id>.log
+opencode run --auto --archived --format json --session ses_<stamp>_<id> --title "<title>" -m <manager-model> -f <run>/<id>.md -- "Follow the attached brief." < /dev/null > <run>/<id>.json 2> <run>/<id>.log
 ```
 
-- When the background service runs, `opencode run` connects to it
-  automatically. The daemon executes the worker in the client's working
-  directory, so parallel workers stay isolated.
-- Pass `--standalone` only in CI or a disposable container, or when a
-  worker must not stop if the service restarts. Put it directly after `run`,
-  as in `opencode run --standalone --auto ...`.
-- Omit `-m` when using OpenCode's configured default model without a variant
-  override. For delegate sessions and review rounds, see [Sessions](#sessions)
-  below.
-- For a questions worker whose output should stay out of the user's interactive
-  session list, add `--archived`.
-- OpenCode has no OS sandbox, and its default agent has full tools subject to
-  the user's OpenCode permissions. The worktree is only its working directory.
-  Send only content the user agreed to send to the provider.
-- `--auto` approves every tool that the user's OpenCode config does not
-  deny. In OpenCode 2.2.5, `opencode run --help` says "Auto-approve
-  permissions that are not explicitly denied". Without it, a tool that needs
-  approval cannot run headless.
-- OpenCode has no time limit of its own. Some models take several minutes.
-  Stop a questions worker after 10 minutes and a delegate after 60 minutes by
-  stopping its background command with your host's tool. When running with
-  `--standalone`, also run `pgrep -fl "opencode run --standalone"` and stop any
-  leftover process, because a private server can outlive the command.
-- Before the first run, check every OpenCode config that applies for
-  `"share": "auto"`, including the user's (`~/.config/opencode/opencode.json`
-  or `.jsonc`), the project's `opencode.json`, and the file that
-  `$OPENCODE_CONFIG` names. With `"share": "auto"`, every session publishes as
-  a link, so ask the user before you run.
+- `opencode run` connects to the background service automatically and runs the
+  manager in the client's working directory. It stays connected across
+  background `subagent` completions until the manager finishes its final turn.
+- `--archived` keeps scripted manager sessions out of the user's interactive
+  session list. Omit it only if the user wants to browse the session in the UI.
+- `--auto` approves every tool that the user's OpenCode config does not deny.
+  OpenCode has no OS sandbox, so send only content the user authorized.
+- Pass `--standalone` only in CI or a disposable container, or when the run
+  must survive a service restart. Put it directly after `run`. If you stop a
+  `--standalone` run, also run `pgrep -fl "opencode run --standalone"` and stop
+  any leftover process.
+- OpenCode has no time limit of its own. Stop a `Research` manager after 30
+  minutes and a `Delegate` manager after 60 minutes with your host's
+  background-task stop tool.
 
 ## Run in a Rex pane
 
-When `REX_BLOCK` is set and the user asks to watch a worker, or names a
-pane for it, run the worker in OpenCode's interactive `mini` interface in a
-Rex pane instead of with `opencode run`. The user then watches the worker
-think and answer, and can type into the session or stop it. Use this only
-when the user asks. Never use a pane to get around a host that blocked
-`opencode run`.
+Use this section only when `REX_BLOCK` is set and the user names an existing
+Rex block or explicitly asks to watch in a pane. Never open Rex panes in T3
+Code or non-interactive runs, and never use a pane to get around a host block
+on `opencode run`.
 
-Open a pane labeled `[opencode] <id>` below the pane the user named, or below
-your own pane (`$REX_BLOCK`), and start `mini` there in the worker's `wt`
-worktree:
+- **Existing block named by the user (OpenCode already open).** Write the
+  manager brief to `<run>/<id>.md` and send `"Read <run>/<id>.md and follow
+  it."` into that block so the manager spawns its native `subagent` tree live
+  in the user's session. Answer prompts or steer as needed, read
+  `<run>/<id>-report.md` when idle, and do not delete the user-owned session.
+- **New watched pane requested by the user.** Open a pane labeled
+  `[opencode] <id>` in the `wt` worktree and start `mini`:
 
-```sh
-opencode mini -m <provider/model>#<effort> --session ses_<stamp>_<id> --prompt "Follow the brief at <run>/<id>.md."
-```
+  ```sh
+  opencode mini -m <manager-model> --session ses_<stamp>_<id> --prompt "Follow the brief at <run>/<id>.md."
+  ```
 
-- `mini` sends `--prompt` as the first message. It has no `-f`, so the
-  prompt names the brief's path.
-- `mini` has no `--auto`. A tool that the config does not allow asks for
-  approval in the pane, and the user answers it there.
-- `mini` stays open after the answer. Read the result with
-  `opencode session export ses_<stamp>_<id>`. A turn is done when
-  `info.time.idle` is at least `info.time.busy`. While a turn runs,
-  `info.outcome` still holds the previous turn's value, so check it only
-  after the turn is done. Then classify the result from the last text and
-  any error, as in [Read the result](#read-the-result).
-- `rex wait` does not work here, because it reports the pane's process, which
-  stays open.
-- An effort the model does not have gives no exit code here. Look for
-  `Variant unavailable` in the pane, then start the worker again at the
-  nearest level, as in [Effort](#effort), with a new session ID.
-- A watched worker has no time limit. The user interrupts a turn from the
-  pane with the key its footer shows.
-- Leave the pane open for the user. Delete the session only after the
-  report, as in [Sessions](#sessions).
+  `mini` has no `-f` and no `--auto`, so the prompt names `<run>/<id>.md` and
+  tool approvals appear in the pane. Read completion with
+  `opencode session export ses_<stamp>_<id>`: a turn is done when
+  `info.time.idle` is at least `info.time.busy`. Check `info.outcome` only
+  after the turn is done. If the pane shows `Variant unavailable`, restart at
+  the nearest level with a new session ID. A watched pane has no time limit.
+  Leave the pane open and delete the session only after the report.
 
 ## Sessions
 
-Each run is a session with its own history. Every JSON event carries its
-`sessionID`.
+Every run is a session whose JSON events carry `sessionID`.
 
-- **Start a delegate session.** On a delegate's first run, pass
-  `--session ses_<stamp>_<id> --title "<title>"`, so you know the ID for
-  later rounds.
-- **Resume a session.** For a review round, pass the same `--session` and
-  attach only `<run>/<id>-review-<n>.md` with `-f`. Do not send the original
-  brief again, because the session keeps the earlier turns and tool results.
-- **Read a session's history.** `opencode session export <session-id>`
-  prints its turns, tool calls, and token counts as JSON.
-- **Delete a session.** When the report is done, run
-  `opencode session delete <session-id>` for each worker session. Delete a
-  delegate session only after the last review round, because a resume needs
-  it.
+- **Start.** Pass `--session ses_<stamp>_<id> --title "<title>"` so you know
+  the ID for review rounds and cleanup.
+- **Resume.** For a `Delegate` review round, pass the same `--session` and
+  attach only `<run>/<id>-review-<n>.md` with `-f`. Do not attach the
+  original brief again, because the session retains earlier turns.
+- **Export.** `opencode session export <session-id>` prints turns, tool calls,
+  and token counts as JSON.
+- **Delete.** After the report (and after the last review round for
+  `Delegate`), run `opencode session delete <session-id>`. Deleting the
+  manager session deletes all of its child subagent sessions together.
 
 ## Read the result
 
-Read the JSON events in `<run>/<id>.json`. The last `text` event holds the
-final answer. An `error` event holds a failure, so inspect the log as well.
-Classify results in this order:
+Read `<run>/<id>.json` (last `text` event holds the final answer) and check
+`<run>/<id>.log` for errors. Classify in this order:
 
-- `timeout`: you stopped the worker at its limit.
-- `auth_failed`: a JSON `error` event has `error.type` of `provider.auth`,
-  for example with the message `Request failed: 401`. Tell the user which
-  provider needs `opencode auth login`.
-- `rate_limited`: HTTP 429 or a quota message appears in the log or a JSON
-  error event.
-- `ok`: exit 0 and a non-empty final `text` event, with no error event.
-- `error`: any other result. The end of `<run>/<id>.log` can say why.
+- `timeout`: you stopped the manager at its time limit.
+- `auth_failed`: a JSON `error` event has `error.type` of `provider.auth` (for
+  example `Request failed: 401`). Tell the user which provider needs
+  `opencode auth login`.
+- `rate_limited`: HTTP 429 or a quota or free-usage-limit message appears in
+  the log or a JSON error event.
+- `ok`: exit 0, non-empty final `text` event, and no error event.
+- `error`: any other result. Check the end of `<run>/<id>.log`.
 
 ## Gotchas
 
 - A session ID that does not start with `ses` fails at once with
-  `Expected a string starting with "ses"`, with no answer and no tool calls.
-- Zen models need network access to `opencode.ai`. Some cloud sandboxes block
-  it, so run the workers on the user's computer.
-- OpenCode writes its log under `~/.local/share/opencode`. A sandbox that
-  blocks that path stops `opencode` before it starts.
+  `Expected a string starting with "ses"`.
+- OpenCode writes its log and database under `~/.local/share/opencode`. A
+  sandbox that blocks that path stops `opencode` before it starts.
+- OpenCode Go (`opencode.ai`) and `claude-agent` need outbound network access
+  to their provider endpoints. Some cloud sandboxes block them.

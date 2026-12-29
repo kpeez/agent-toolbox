@@ -45,8 +45,8 @@ denied. On macOS, `$TMPDIR` is under `/var`, a link to `/private/var`.
 }
 ```
 
-The same command serves a questions worker and a delegate. Run it from the
-worker's worktree, the throwaway worktree for a questions worker or your own
+The same command serves a research worker and a delegate. Run it from the
+worker's worktree, the throwaway worktree for a research worker or your own
 worktree for a delegate, as one plain command, with no `cd` or `env` in front and no `nu -c` or
 `bash -c` around it, so that a
 narrow permission rule for `agy` can match it (see
@@ -78,7 +78,7 @@ agy --print="Read <run>/<id>.md and follow it. End with your answer as plain tex
 - Never add `--dangerously-skip-permissions`. It also approves the
   requests to bypass the sandbox, so the worker can run outside the sandbox
   ([agy issue #36](https://github.com/google-antigravity/antigravity-cli/issues/36)).
-- Use `--print-timeout 600s` for a questions worker and `3600s` for a
+- Use `--print-timeout 600s` for a research worker and `3600s` for a
   delegate.
   Always pass it: in agy 1.4.12 and later it waits forever by default (`0s`).
 - `--disable-slash-commands` keeps a `/` in the brief from running a slash

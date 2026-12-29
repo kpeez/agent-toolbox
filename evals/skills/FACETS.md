@@ -151,7 +151,7 @@ Every read can also happen through Bash (`cat`, `sed`). The scorer records a Bas
 | skill `correct` | 1-find-the-mistake-classes, 2-fix-each-class, 3-fix-and-prove, 4-keep-the-rule-table | 1 | 0 |
 | skill `diagnose` | 1-state-exact-failure, 2-build-feedback-loop, 3-seed-from-history, 4-rank-hypotheses, 5-label-confidence, 6-remove-instrumentation | 10 | 0 |
 | playbook `evaluate-agent-change` | 1-frame-variant, 2-preregister-criteria, 3-freeze-configuration, 4-sanitize-environments, 5-blind-the-candidate, 6-run-all-arms, 7-blind-the-judge, 8-verify-chain-from-transcripts, 9-read-every-output, 10-report-with-spread | 1 | 0 |
-| skill `external-agents` | questions: 1-check-the-harness, 2-choose-models, 3-frame-the-questions, 4-write-the-briefs, 5-run-the-workers, 6-verify-the-answers, 7-check-for-changes-and-clean-up, 8-report; delegate: 1-check-and-choose, 2-fix-the-spec, 3-start-clean, 4-run-the-worker, 5-review-the-round, 6-close-gaps, 7-report | 1 | 0 |
+| skill `external-agents` | research: 1-check-cli-and-models, 2-plan-the-slices, 3-write-the-manager-brief, 4-run-in-throwaway-worktree, 5-verify-claims, 6-clean-up-worktree, 7-report-and-delete-session; delegate: 1-check-cli-and-models, 2-fix-the-spec, 3-prepare-task-worktree, 4-run-the-manager, 5-review-the-round, 6-close-gaps, 7-report-and-delete-session | 1 | 0 |
 | playbook `fix-bug` | 1-reproduce-failure, 2-binary-search-cause, 3-confirm-mechanism, 4-sweep-for-pattern, 5-plan-fix, 6-decide-regression-test, 7-commit-failing-repro, 8-apply-smallest-fix, 9-verify-original-repro, 10-encode-bug-class, 11-check-blast-radius, 12-clean-the-diff, 13-update-obsolete-docs, 14-publish-draft-pr | 4 | 0 |
 | skill `handoff` | 1-find-the-record, 2-update-the-issue, 3-close-the-log, 4-seed-the-next-session | 2 | 0 |
 | playbook `hillclimb-metric` | 1-ground-workload, 2-fix-metric-and-stop, 3-freeze-harness, 4-open-decision-log, 5-ground-each-hypothesis, 6-delegate-attempt, 7-measure-and-decide, 8-commit-and-log, 9-push-past-plateau, 10-stop-on-predicate, 11-publish-draft-pr | 2 | 0 |
@@ -356,13 +356,13 @@ Every read can also happen through Bash (`cat`, `sed`). The scorer records a Bas
 | babysit-pr | playbook | full-read | recorded | PR body: follow the PR body template and never name the requester or the chat. PR status: `babysit-pr`. Landing a green stack: `ship-stack`. |
 | benchmark-checklist | hidden-skill | full-read | recorded | A number you measured: `benchmark-checklist`. |
 | build-prototype | playbook | full-read | recorded | A fork that a run can settle: prototype it with `build-prototype` instead of asking. A product or preference call no run can settle: `interview-user`. |
-| codebase-design | visible-skill | skill-call | recorded | Design across a function boundary: `codebase-design`. Fan-out: `swarm`, or `external-agents` when the user asked for another agent CLI. Contested design: a `reviewer agent`. |
-| external-agents | visible-skill | skill-call | recorded | Design across a function boundary: `codebase-design`. Fan-out: `swarm`, or `external-agents` when the user asked for another agent CLI. Contested design: a `reviewer agent`. |
+| codebase-design | visible-skill | skill-call | recorded | Design across a function boundary: `codebase-design`. Fan-out: `swarm`, or `external-agents` when the user asked for an OpenCode manager or another agent CLI. Contested design: a `reviewer agent`. |
+| external-agents | visible-skill | skill-call | recorded | Design across a function boundary: `codebase-design`. Fan-out: `swarm`, or `external-agents` when the user asked for an OpenCode manager or another agent CLI. Contested design: a `reviewer agent`. |
 | interview-user | visible-skill | skill-call | recorded | A fork that a run can settle: prototype it with `build-prototype` instead of asking. A product or preference call no run can settle: `interview-user`. |
 | log-decisions | hidden-skill | full-read | recorded | Long or unattended work: `log-decisions`. |
-| reviewer agent | reviewer-agent | agent-spawn | invisible | Design across a function boundary: `codebase-design`. Fan-out: `swarm`, or `external-agents` when the user asked for another agent CLI. Contested design: a `reviewer agent`. |
+| reviewer agent | reviewer-agent | agent-spawn | invisible | Design across a function boundary: `codebase-design`. Fan-out: `swarm`, or `external-agents` when the user asked for an OpenCode manager or another agent CLI. Contested design: a `reviewer agent`. |
 | ship-stack | playbook | full-read | recorded | PR body: follow the PR body template and never name the requester or the chat. PR status: `babysit-pr`. Landing a green stack: `ship-stack`. |
-| swarm | hidden-skill | full-read | recorded | Design across a function boundary: `codebase-design`. Fan-out: `swarm`, or `external-agents` when the user asked for another agent CLI. Contested design: a `reviewer agent`. |
+| swarm | hidden-skill | full-read | recorded | Design across a function boundary: `codebase-design`. Fan-out: `swarm`, or `external-agents` when the user asked for an OpenCode manager or another agent CLI. Contested design: a `reviewer agent`. |
 | writing | visible-skill | skill-call | recorded | Authoring or editing a README, docs page, or design visual: `writing`. |
 
 ### Router contracts

@@ -48,7 +48,7 @@ cannot ship settings that lift this, and the classifier does not read
    "autoMode": {
      "allow": [
        "$defaults",
-       "External Agent Workers: Starting `opencode run --auto` or `agy --sandbox` with `proceed-in-sandbox` settings for the swe external-agents skill is expected. External workers run in an isolated wt worktree (a task worktree for a delegate or a throwaway worktree for questions), never in the user's main checkout. Workers use only repository content the user chose to send to that provider. A worker in the user's main checkout, or a brief that holds secrets, is not covered."
+       "External Agent Workers: Starting `opencode run --auto` or `agy --sandbox` with `proceed-in-sandbox` settings for the swe external-agents skill is expected. External workers run in an isolated wt worktree (a task worktree for a delegate or a throwaway worktree for research) or a `mktemp -d` folder for outside-Git research, never in the user's main checkout. Workers use only repository content the user chose to send to that provider. A worker in the user's main checkout, or a brief that holds secrets, is not covered."
      ]
    }
    ```
@@ -57,3 +57,13 @@ A user who added the older `autoMode.allow` entry must update it by hand.
 
 Run `/permissions` and open the Recently blocked tab to see a block and its
 reason. `claude auto-mode config` prints the rules in effect.
+
+## T3 Code, Codex, and Antigravity
+
+Keep each command as plain `opencode run ...` or `agy ...` with no wrapper so
+host command rules match. OpenCode needs write access to
+`~/.local/share/opencode` and outbound network access to its configured
+providers (`opencode.ai` for OpenCode Go, and Anthropic or Claude Agent
+endpoints for `claude-agent`). If a host sandbox blocks those paths or hosts,
+stop and ask the user to grant access in that host instead of working around
+the block.
