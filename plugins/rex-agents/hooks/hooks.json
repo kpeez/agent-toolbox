@@ -13,6 +13,16 @@
     ],
     "PreToolUse": [
       {
+        "matcher": "Bash|Monitor",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -n \"$REX_BLOCK\" ] || exit 0; sh -c 'R=\"${PLUGIN_ROOT:-${AGENT_PLUGIN_ROOT:-$CLAUDE_PLUGIN_ROOT}}\"; [ -n \"$R\" ] || exit 1; exec sh \"$R\"/hooks/pane-gate.sh'",
+            "timeout": 10
+          }
+        ]
+      },
+      {
         "matcher": "Bash",
         "hooks": [
           {

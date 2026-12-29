@@ -72,7 +72,7 @@ type MirrorDecision =
     };
 
 function isDrivenAgentRexCall(command: string): boolean {
-  return command.startsWith("rex ");
+  return command.startsWith("rex ") || /\brex (?:-S \S+ )?do\s[^;&|\n]*\.lua\b/.test(command);
 }
 
 function isAlreadyMirrored(command: string): boolean {

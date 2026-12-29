@@ -6,7 +6,7 @@ end of a turn, and `blocked` with `kind=permission` at a permission prompt.
 ## Launch
 
 ```sh
-rex run -s <session> --focus=false --keep-open --env CLAUDE_CONFIG_DIR --label "[claude] <task>" --cwd <worktree> --json -- claude [flags]
+rex do ../../../scripts/start-agent.lua cmd='claude [flags]' env=CLAUDE_CONFIG_DIR cwd=<worktree> label='[claude] <task>'
 ```
 
 Useful flags:
@@ -30,7 +30,8 @@ Capture the screen to confirm it is the trust dialog. Then, only for a
 directory you created for this task or the user's own project, choose "Yes":
 
 ```sh
-rex send-key -s <session> -b <block> down enter
+rex do ../../../scripts/send.lua block=<block> keys='down enter'
+rex do -s <block> ../../../scripts/wait-status.lua block=<block> states=idle timeout=60
 ```
 
 ## Permission prompt
@@ -41,7 +42,7 @@ A prompt shows numbered choices with `❯` on the selected one. `enter` on
 ## End
 
 ```sh
-rex send --submit -s <session> -b <block> '/exit'
+rex do ../../../scripts/send.lua block=<block> text=/exit
 ```
 
-`wait-status` then returns `child_exited`.
+The script then closes the pane.

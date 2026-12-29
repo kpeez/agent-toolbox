@@ -17,17 +17,16 @@ the skill apply. An empty list means OpenCode does not report its state.
 ## Launch, interactive
 
 ```sh
-rex run -s <session> --focus=false --keep-open --label "[opencode] <task>" --cwd <worktree> --json -- opencode
+rex do ../../../scripts/start-agent.lua cmd=opencode cwd=<worktree> label='[opencode] <task>'
 ```
 
 ## Without status reports: run headless
 
-Run one turn with `opencode run` in a block, and wait for the program to exit:
+Run one turn with `opencode run` in a pane:
 
 ```sh
-rex run -s <session> --focus=false --keep-open --label "[opencode] <task>" --cwd <worktree> --json -- opencode run "Read <brief file> and do what it says."
-rex wait -s <session> --for 60m <block>
+rex do ../../../scripts/run.lua cmd='opencode run "Read <brief file> and do what it says."' cwd=<worktree> label='[opencode] <task>'
 ```
 
-`rex wait` returns the exit status of `opencode run`. Read the report file
+The script waits for the turn, prints its output, and returns its exit status. Read the report file
 the brief names.

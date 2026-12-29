@@ -17,17 +17,16 @@ skill apply. An empty list means Codex does not report its state.
 ## Launch, interactive
 
 ```sh
-rex run -s <session> --focus=false --keep-open --env CODEX_HOME --label "[codex] <task>" --cwd <worktree> --json -- codex
+rex do ../../../scripts/start-agent.lua cmd=codex env=CODEX_HOME cwd=<worktree> label='[codex] <task>'
 ```
 
 ## Without status reports: run headless
 
-Run one turn with `codex exec` in a block, and wait for the program to exit:
+Run one turn with `codex exec` in a pane:
 
 ```sh
-rex run -s <session> --focus=false --keep-open --env CODEX_HOME --label "[codex] <task>" --cwd <worktree> --json -- codex exec "Read <brief file> and do what it says."
-rex wait -s <session> --for 60m <block>
+rex do ../../../scripts/run.lua cmd='codex exec "Read <brief file> and do what it says."' env=CODEX_HOME cwd=<worktree> label='[codex] <task>'
 ```
 
-`rex wait` returns the exit status of `codex exec`. Read the report file the
+The script waits for the turn, prints its output, and returns its exit status. Read the report file the
 brief names.

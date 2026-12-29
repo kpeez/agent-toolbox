@@ -1,6 +1,6 @@
 # Launch and ownership
 
-Commands for verifying your Rex pane, labeling owned blocks, passing environment variables, and launching tabs, splits, or persistent shells. Replace each `<placeholder>`.
+Commands for verifying your Rex pane, labeling owned blocks, passing environment variables, and using a persistent shell. Replace each `<placeholder>`.
 
 ## Find where you are
 
@@ -41,53 +41,13 @@ rex window rename -s <session> <window> "<name>"
 
 ## Pass the agent's environment
 
-A Rex block does not inherit your environment. The shell mode sets what it gets:
+A pane gets the login shell's environment, not yours. Copy a variable with `env=<NAME>` in `run.lua` or `start-agent.lua`. When the login shell sets the same variable, the login shell's value wins.
 
-| Mode | Environment | Use |
-| --- | --- | --- |
-| default | the login shell's, without interactive startup files | agents, steps, and persistent shells |
-| `--shell=none` | the Rex server's, which can lack the user's tools (`bun`, `uv`, `node`), so hooks that need them fail | a program that needs only absolute paths |
-| `--interactive` | the login shell's, plus interactive startup files | never: a startup file can start a terminal proxy that replaces the command |
+A run that calls Claude Code must receive your `CLAUDE_CONFIG_DIR`, or it bills the login shell's default account. Codex reads its account from `CODEX_HOME`. Omit both on another host, because each value is a path on your host.
 
-Copy a variable from your environment with `--env NAME`. A variable that you do not have stays unset in the block. When the login shell sets the same variable, the login shell's value wins.
+## Use a persistent shell
 
-A run that calls Claude Code must receive your `CLAUDE_CONFIG_DIR`, or it bills the login shell's default account. Codex reads its account from `CODEX_HOME`:
-
-```sh
-rex run --env CLAUDE_CONFIG_DIR -- <program> <args>
-```
-
-Omit `--env` for these two when the block runs on another host, because each value is a path on your host.
-
-## Lay out and run work
-
-Put multi-command steps in one `nu -c` call so the step stops on the first failure. `rex run --json` prints the new block ID as `block_ids[0]`.
-
-- **A tab per step** suits a session that is yours. `--wait` returns the exit status, and `--keep-open` preserves the output:
-
-```sh
-rex run -s "$REX_BLOCK" --wait --keep-open --focus=false --label "[<agent>] <step>" -- nu -c '<cmd>; <cmd>'
-```
-
-- **A split beside your pane** suits a shared session. Add `--split=below -b "$REX_BLOCK" --ratio 30` to the command above.
-
-Read a block's output and close the block when finished:
-
-```sh
-rex capture -s "$REX_BLOCK" -b <block> --trim
-rex block close -s "$REX_BLOCK" <block>
-```
-
-- **A persistent shell** keeps directory, environment, or REPL state across commands:
-
-```sh
-rex run -s "$REX_BLOCK" --focus=false --label "[<agent>] shell" -c <dir> -- nu
-rex send --submit -s "$REX_BLOCK" -b <block> '<cmd>'
-```
-
-`rex block call -s "$REX_BLOCK" -b <block> process` shows the foreground process. When it returns to the shell, the command finished. Rex reports no per-command exit status inside a persistent shell, so read the exit code from Atuin (`atuin_history` MCP tool first, or `atuin search --search-mode fulltext --limit 1 --format '{exit}\t{command}' '<distinctive part>'`). Read agent command output through `atuin_threads_search` and `atuin_threads_read`.
-
-- **A long-running server, watcher, or training run** omits `--wait`. Wait on its events with [wait-and-inbox.md](wait-and-inbox.md).
+A persistent shell keeps directory, environment, or REPL state across commands. Open one with `start-agent.lua cmd=bash label='[<agent>] shell'`, then use `send.lua` for each command. Rex reports no per-command exit status there, so read the exit code from Atuin (`atuin_history` MCP tool first, or `atuin search --search-mode fulltext --limit 1 --format '{exit}\t{command}' '<distinctive part>'`).
 
 ## `/bg` and `REX_BLOCK`
 
