@@ -74,7 +74,14 @@ rex.on("block_event", function(ctx, ev)
     local returned = ev.foreground and shell_pids[ev.foreground.pid]
     shell_pids = {}
     for _, process in ipairs(ev.ancestors or {}) do shell_pids[process.pid] = true end
-    if returned then prompt_returned() end
+    if returned then
+      -- Between the parts of `a && b`, the shell is in the foreground for a moment.
+      local shell = ev.foreground.pid
+      rex.after(0.3, function()
+        local process = rex.block.call(TERMINAL, "process", { block_id = block })
+        if process and process.foreground and process.foreground.pid == shell then prompt_returned() end
+      end)
+    end
   end
 end)
 
@@ -87,14 +94,14 @@ end)
 if submit then
   rex.after(0, function()
     typed = true
-    local sent, err = rex.exec({ "rex", "send", "--submit", "-s", block, "-b", block, tostring(args.cmd) })
+    local sent, err = rex.exec({ "rex", "send", "--submit", "-s", block, "-b", block, "--", tostring(args.cmd) })
     if not sent or not sent.ok then fail(err or sent.stderr) end
   end)
-  -- A builtin in zsh or bash starts no process, so no event follows it. The other shells send pwd_changed.
+  -- A builtin in zsh, bash, or sh starts no process, so no event follows it. The other shells send pwd_changed.
   rex.after(2, function()
     local process = rex.block.call(TERMINAL, "process", { block_id = block })
     local name = process and process.foreground and process.foreground.name
-    if (name == "zsh" or name == "bash") and process.child and process.foreground.pid == process.child.pid then prompt_returned() end
+    if (name == "zsh" or name == "bash" or name == "sh") and process.child and process.foreground.pid == process.child.pid then prompt_returned() end
   end)
 else
   rex.after(5, function()

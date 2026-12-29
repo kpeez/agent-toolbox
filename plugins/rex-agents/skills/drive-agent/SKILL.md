@@ -55,7 +55,8 @@ real folder, with symlinks resolved.
      test output, git state); the child's own summary is not proof. Send the
      next turn, if any, as in `3-send`.
    - `blocked` with kind `permission` or `question`: answer with
-     `send.lua block=<block> keys='<key>'`. Answer only within the
+     `send.lua block=<block> keys='<key>'`, which waits when the child goes
+     back to work. Answer only within the
      user's request: approve one action at a time with the prompt's plain
      "Yes", and never an "always allow" or "don't ask again" choice or a
      switch to a looser mode. Bring anything else to the user with the

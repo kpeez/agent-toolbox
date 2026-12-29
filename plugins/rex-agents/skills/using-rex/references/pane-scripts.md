@@ -1,6 +1,6 @@
 # Pane scripts
 
-Arguments and output of the scripts in `<plugin>/scripts/`. `<plugin>` is the `rex-agents` plugin folder, two levels above `using-rex`. Run each one as `rex do <plugin>/scripts/<script> <name>=<value> ...`. Pass a full block ID as `block`.
+Arguments and output of the scripts in `<plugin>/scripts/`. `<plugin>` is the `rex-agents` plugin folder, two levels above `using-rex`. Run each one as `rex do <plugin>/scripts/<script> <name>=<value> ...`. Pass a full block ID as `block`. Rex reads a value by its type, so pass text such as `3.10` or `{"a":1}` in `--args '{"text":"3.10"}'`.
 
 ## Run a command: `run.lua`
 
@@ -14,7 +14,7 @@ It opens a pane below yours, runs `cmd` in Bash, waits, prints the output and `e
 | `env` | Names of variables to copy from your environment, separated by commas. |
 | `beside` | A block to open the pane below. Default: your own pane. |
 | `lines` | How many of the last lines to print. Default 200. |
-| `block` | In place of `cmd`: wait for a command that `run.lua` started before. |
+| `block` | In place of `cmd`: wait for a command that `run.lua` started before. It closes only a pane whose label starts with `[`. |
 
 For a server, read its pane with `read.lua` to see when it is ready. The script ends when the server stops.
 
@@ -47,7 +47,7 @@ It prints one JSON line per event:
 | An agent that reports its status | waits until the turn ends or a prompt blocks it, then prints the screen and the status. When the agent exits, it closes a pane that an agent opened |
 | Any other program | prints the screen after 1 second |
 
-`keys` sends key names, such as `keys='down enter'`, and prints the screen after 1 second. `timeout` limits the wait in seconds (default 1700 in a shell, 3600 for an agent). Exit 2 means that the timeout passed and the program still runs.
+`keys` sends key names, such as `keys='down enter'`, and prints the screen after 1 second. When the keys set an agent to work, it waits for the turn. `timeout` limits the wait in seconds (default 1700 in a shell, 3600 for an agent). Exit 2 means that the timeout passed and the program still runs.
 
 ## Read a pane: `read.lua`
 

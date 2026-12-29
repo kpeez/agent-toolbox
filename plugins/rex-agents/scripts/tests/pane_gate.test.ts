@@ -14,7 +14,7 @@ type Output = {
 function gate(event: unknown, env: Record<string, string> = {}): Output {
   const r = spawnSync("sh", [GATE], {
     input: JSON.stringify(event),
-    env: { PATH: process.env.PATH, HOME: process.env.HOME, REX_BLOCK: "block:x", CLAUDECODE: "1", ...env },
+    env: { PATH: process.env.PATH, HOME: process.env.HOME, REX_BLOCK: "block:x", ...env },
     encoding: "utf8",
     timeout: 30_000,
   });
@@ -22,7 +22,7 @@ function gate(event: unknown, env: Record<string, string> = {}): Output {
   return r.stdout === "" ? null : JSON.parse(r.stdout);
 }
 const bash = (command: string, extra: Record<string, unknown> = {}, env: Record<string, string> = {}): Output =>
-  gate({ tool_name: "Bash", tool_input: { command, ...extra } }, env);
+  gate({ tool_name: "Bash", tool_use_id: "toolu_1", tool_input: { command, ...extra } }, env);
 
 test("refuses a raw pane command in any shell form, and names its script", () => {
   const refused: Array<[string, string]> = [
@@ -39,6 +39,11 @@ test("refuses a raw pane command in any shell form, and names its script", () =>
     ["rex block capture -b b1", "read.lua"],
     ["rex block call -s b1 -b b1 write '{}'", "send.lua"],
     ["rex run -- tool --help", "run.lua"],
+    ["rex window new x -- make", "run.lua"],
+    ["timeout -k 5 10 rex run -- x", "run.lua"],
+    ["env -u A rex capture -b b", "read.lua"],
+    ["eval 'rex run -- x'", "run.lua"],
+    ["x=$(cat <<'EOF'\n1) don't\nEOF\n); rex run -- x", "run.lua"],
   ];
   for (const [command, script] of refused) {
     const out = bash(command)?.hookSpecificOutput;
@@ -60,6 +65,11 @@ test("allows every other command", () => {
     "ssh fox 'rex capture -b b1'",
     "echo hi # rex run",
     "rex do scripts/read.lua block=b1",
+    "git commit -m \"$(cat <<'EOF'\nfeat: gate\n\n1) refuse `rex run` calls\n2) name the script\nEOF\n)\"",
+    "gh pr create --body \"$(cat <<'EOF'\n## Summary\na) `rex capture` is refused :)\nEOF\n)\"",
+    "git commit -m \"$(cat <<'EOF'\nfix: don't\nEOF\n)\" -m \"see\nrex run -- make\"",
+    "echo $'it\\'s; rex run x'",
+    "echo $((1<<2))\nrex ls",
   ]) assert.equal(bash(command), null, command);
 });
 
@@ -69,18 +79,20 @@ test("off outside Rex and with REX_AGENTS_GATE=0", () => {
 });
 
 test("a pane script that waits runs in the background, and keeps its other input", () => {
-  const command = "rex do /p/run.lua cmd='make' label='[claude] build'";
+  const command = "rex do /p/scripts/run.lua cmd='make' label='[claude] build'";
   assert.deepEqual(bash(command, { description: "Build" })?.hookSpecificOutput, {
     hookEventName: "PreToolUse",
     updatedInput: { command, description: "Build", run_in_background: true },
   });
   assert.equal(bash(command, { run_in_background: true }), null);
-  assert.equal(bash(command, {}, { CLAUDECODE: "" }), null, "another agent has no background option");
+  assert.equal(gate({ tool_name: "Bash", tool_use_id: "call_1", tool_input: { command } }, { CLAUDECODE: "1" }), null, "Codex has no background option");
+  assert.equal(bash("rex do ./examples/run.lua"), null, "another script of the same name");
 });
 
 test("a watch must wake the agent", () => {
-  const command = "rex do /p/watch-pane.lua block=b1";
+  const command = "rex do /p/scripts/watch-pane.lua block=b1";
   assert.equal(bash(command)?.hookSpecificOutput?.permissionDecision, "deny");
+  assert.notEqual(bash(`rex do /p/scripts/watch-pane.lua --args '{"block":"b","once":true}'`)?.hookSpecificOutput?.permissionDecision, "deny");
   assert.equal(bash(`${command} once=true`)?.hookSpecificOutput?.updatedInput?.run_in_background, true);
   const monitor = (timeout_ms: number): Output => gate({ tool_name: "Monitor", tool_input: { command, timeout_ms } });
   assert.equal(monitor(300_000)?.hookSpecificOutput?.updatedInput?.timeout_ms, 1_800_000);

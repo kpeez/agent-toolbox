@@ -11,15 +11,22 @@ import { isMain } from "../scripts/is_main.ts";
 
 const SCRIPTS = resolve(dirname(fileURLToPath(import.meta.url)), "..", "scripts");
 const SHELLS = new Set(["sh", "bash", "zsh", "fish", "nu", "dash"]);
-const PREFIXES = new Set(["do", "then", "else", "elif", "if", "while", "until", "!", "time", "command", "exec", "nohup", "env", "builtin"]);
+const PREFIXES = new Set(["do", "then", "else", "elif", "if", "while", "until", "!", "time", "command", "exec", "nohup", "env", "builtin", "timeout", "gtimeout", "sudo", "xargs"]);
 const GLOBAL_VALUES = new Set(["-S", "--server", "-C", "--client", "--timeout", "--color"]);
 
 /** Split shell text into simple commands, with each quoted part resolved to plain text. */
 export function commands(text: string): string[][] {
   const out: string[][] = [];
+  scan(text, 0, false, out);
+  return out;
+}
+
+/** Read commands from `start`, and to the closing `)` when `nested`. Return the index after the last character read. */
+function scan(text: string, start: number, nested: boolean, out: string[][]): number {
   const heredocs: Array<{ end: string; owner: string[] }> = [];
   let words: string[] = [];
   let word: string | null = null;
+  let depth = 0;
   const endWord = (): void => {
     if (word !== null) words.push(word);
     word = null;
@@ -29,34 +36,29 @@ export function commands(text: string): string[][] {
     if (words.length > 0) out.push(words);
     words = [];
   };
-  /** Read `$(...)` or a backtick part that starts at `at`; return the index after it. */
+  /** Read `$((...))`, `$(...)`, or a backtick part that starts at `at`; return the index after it. */
   const substitution = (at: number): number => {
-    let i = at;
-    if (text[at] === "`") {
-      i = at + 1;
-      while (i < text.length && text[i] !== "`") i += text[i] === "\\" ? 2 : 1;
-      out.push(...commands(text.slice(at + 1, i)));
-      return i + 1;
+    if (text.startsWith("$((", at)) {
+      const end = text.indexOf("))", at);
+      return end < 0 ? text.length : end + 2;
     }
-    let depth = 0;
-    let quote = "";
-    for (i = at + 1; i < text.length; i++) {
-      const c = text[i];
-      if (c === "\\" && quote !== "'") i++;
-      else if (quote) quote = c === quote ? "" : quote;
-      else if (c === "'" || c === '"') quote = c;
-      else if (c === "(") depth++;
-      else if (c === ")" && --depth === 0) break;
-    }
-    out.push(...commands(text.slice(at + 2, i)));
+    if (text[at] === "$") return scan(text, at + 2, true, out);
+    let i = at + 1;
+    while (i < text.length && text[i] !== "`") i += text[i] === "\\" ? 2 : 1;
+    out.push(...commands(text.slice(at + 1, i)));
     return i + 1;
   };
 
-  for (let i = 0; i < text.length; ) {
+  let i = start;
+  while (i < text.length) {
     const c = text[i];
     if (c === "\\") {
       if (text[i + 1] !== "\n") word = (word ?? "") + (text[i + 1] ?? "");
       i += 2;
+    } else if (c === "$" && text[i + 1] === "'") {
+      word ??= "";
+      for (i += 2; i < text.length && text[i] !== "'"; i++) word += text[i] === "\\" ? (text[++i] ?? "") : text[i];
+      i++;
     } else if (c === "'") {
       const end = text.indexOf("'", i + 1);
       const stop = end < 0 ? text.length : end;
@@ -98,7 +100,12 @@ export function commands(text: string): string[][] {
         }
         if (SHELLS.has(basename(owner[0] ?? ""))) out.push(...commands(body.join("\n")));
       }
+    } else if (c === ")" && nested && depth === 0) {
+      endCommand();
+      return i + 1;
     } else if (";&|(){}".includes(c)) {
+      if (c === "(") depth++;
+      if (c === ")") depth--;
       // `{` and `}` inside a word belong to it, as in `${x}` and `{a,b}`.
       if ((c === "{" || c === "}") && word !== null) {
         word += c;
@@ -113,7 +120,7 @@ export function commands(text: string): string[][] {
     }
   }
   endCommand();
-  return out;
+  return i;
 }
 
 /** The arguments of each `rex` call in the text, including calls inside `sh -c '...'` and `nu -c '...'`. */
@@ -122,8 +129,10 @@ export function rexCalls(text: string): string[][] {
   for (const words of commands(text)) {
     let i = 0;
     while (i < words.length) {
-      if (PREFIXES.has(words[i]) || /^[A-Za-z_]\w*=/.test(words[i])) i++;
-      else if (words[i] === "timeout" || words[i] === "gtimeout") i += 2;
+      const w = words[i];
+      // `env -u NAME`, `timeout -k 5 10`: skip a prefix's own options and values.
+      if (PREFIXES.has(w) || /^[A-Za-z_]\w*=/.test(w) || /^\d+(\.\d+)?[smhd]?$/.test(w)) i++;
+      else if (i > 0 && w.startsWith("-")) i += w === "-u" ? 2 : 1;
       else break;
     }
     // Nushell assigns with `let x = rex ...`.
@@ -131,6 +140,7 @@ export function rexCalls(text: string): string[][] {
     const name = basename((words[i] ?? "").replace(/^\^/, ""));
     const args = words.slice(i + 1);
     if (name === "rex") calls.push(args);
+    else if (name === "eval") calls.push(...rexCalls(args.join(" ")));
     else if (SHELLS.has(name)) {
       const c = args.findIndex((a) => /^-[a-z]*c$/.test(a));
       if (c >= 0 && args[c + 1] !== undefined) calls.push(...rexCalls(args[c + 1]));
@@ -157,6 +167,7 @@ const REPLACED: Record<string, string[]> = {
   "block send-key": [SEND],
   "block capture": [READ],
   "block call write": [SEND],
+  "window new": OPEN,
 };
 
 /** The scripts to use in place of this call, or null when the call may run. */
@@ -168,13 +179,14 @@ export function replacedBy(args: string[]): string[] | null {
   while (i < own.length && own[i].startsWith("-")) i += GLOBAL_VALUES.has(own[i]) ? 2 : 1;
   const [group, name] = own.slice(i);
   if (group === "block" && name === "call" && own.includes("write")) return REPLACED["block call write"];
-  return REPLACED[group === "block" ? `block ${name}` : group] ?? null;
+  return REPLACED[group === "block" || group === "window" ? `${group} ${name}` : group] ?? null;
 }
 
-/** The pane script a `rex do` call runs, or null. */
+/** The pane script a `rex do` call runs, or null. A script of the same name elsewhere is not one. */
 export function paneScript(args: string[]): string | null {
-  const path = args.includes("do") ? args.find((a) => a.endsWith(".lua")) : undefined;
-  return path === undefined ? null : basename(path);
+  if (!args.includes("do") || args.includes("--help") || args.includes("-h")) return null;
+  const path = args.find((a) => a.endsWith(".lua")) ?? "";
+  return basename(dirname(path)) === "scripts" ? basename(path) : null;
 }
 
 const MONITOR_MS = 1_800_000;
@@ -200,6 +212,8 @@ export function decide(data: unknown, env: Record<string, string | undefined>): 
   const command = agy ? input.CommandLine : input.command;
   if (typeof command !== "string" || !env.REX_BLOCK || env.REX_AGENTS_GATE === "0") return agy ? { decision: "allow" } : null;
   const calls = rexCalls(command);
+  // Codex has no background option, and can inherit CLAUDECODE from a parent session.
+  const fromClaudeCode = String(data.tool_use_id ?? "").startsWith("toolu_");
   const deny = (reason: string): unknown =>
     agy
       ? { decision: "deny", reason }
@@ -213,10 +227,10 @@ export function decide(data: unknown, env: Record<string, string | undefined>): 
     if (typeof input.timeout_ms === "number" && input.timeout_ms >= MONITOR_MS) return null;
     return { hookSpecificOutput: { hookEventName: "PreToolUse", updatedInput: { ...input, timeout_ms: MONITOR_MS } } };
   }
-  if (data.tool_name !== "Bash" || !env.CLAUDECODE) return null;
+  if (data.tool_name !== "Bash" || !fromClaudeCode) return null;
 
   for (const call of calls) {
-    if (paneScript(call) === "watch-pane.lua" && !call.includes("once=true")) {
+    if (paneScript(call) === "watch-pane.lua" && !call.some((a) => /\bonce"?\s*[=:]\s*true\b/.test(a))) {
       return deny("Run watch-pane.lua with the Monitor tool, so each event wakes you, or add once=true to stop after the first command.");
     }
   }

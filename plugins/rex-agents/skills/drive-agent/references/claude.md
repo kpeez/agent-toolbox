@@ -31,6 +31,7 @@ directory you created for this task or the user's own project, choose "Yes":
 
 ```sh
 rex do ../../../scripts/send.lua block=<block> keys='down enter'
+rex do -s <block> ../../../scripts/wait-status.lua block=<block> states=idle timeout=60
 ```
 
 ## Permission prompt
