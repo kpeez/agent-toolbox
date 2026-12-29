@@ -48,7 +48,7 @@ cannot ship settings that lift this, and the classifier does not read
    "autoMode": {
      "allow": [
        "$defaults",
-       "External Agent Workers: Starting `opencode run --auto` or `agy --sandbox` with `proceed-in-sandbox` settings for the swe external-agents skill is expected. External workers run in an isolated wt worktree (a task worktree for a delegate or a throwaway worktree for research), never in the user's main checkout. Workers use only repository content the user chose to send to that provider. A worker in the user's main checkout, or a brief that holds secrets, is not covered."
+       "External Agent Workers: Starting `opencode run --auto` or `agy --sandbox` with `proceed-in-sandbox` settings for the swe external-agents skill is expected. External workers run in an isolated wt worktree (a task worktree for a delegate or a throwaway worktree for research) or a `mktemp -d` folder for outside-Git research, never in the user's main checkout. Workers use only repository content the user chose to send to that provider. A worker in the user's main checkout, or a brief that holds secrets, is not covered."
      ]
    }
    ```
