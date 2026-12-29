@@ -418,8 +418,8 @@ function checkLandingSegment(action: "ready" | "merge", args: string[], cwd: str
   if (!record) return blockLanding(`PR #${pr.number} has no Verification record in its body. Run Land step 1-get-independent-verdict and add \`Verification record: <PASS | PASS+NOTES>; head <sha>; base <sha>; patch-id <id>.\` to Evidence before landing.`);
   if (record.verdict === "FAIL") return blockLanding(`PR #${pr.number} has a FAIL verdict. Fix the blocking findings and get a fresh verdict before landing.`);
 
-  const diff = spawnSync("gh", ["pr", "diff", pr.url, "--color=never"], { cwd, encoding: "utf-8", maxBuffer: 64 * 1024 * 1024, timeout: 3000 });
-  if (diff.status !== 0) return blockLanding(`could not compute live patch-id for PR #${pr.number}: ${(diff.stderr || diff.stdout || "gh pr diff failed").trim()}`);
+  const diff = spawnSync("gh", ["pr", "diff", pr.url, "--color=never", "--allow-escape-sequences"], { cwd, encoding: "utf-8", maxBuffer: 64 * 1024 * 1024, timeout: 3000 });
+  if (diff.status !== 0) return blockLanding(`could not compute live patch-id for PR #${pr.number}: ${(diff.stderr || diff.error?.message || "gh pr diff failed").trim()}`);
   const pidRes = spawnSync("git", ["patch-id", "--verbatim"], { cwd, input: diff.stdout, encoding: "utf-8", maxBuffer: 64 * 1024 * 1024, timeout: 500 });
   if (pidRes.status !== 0) return blockLanding(`could not hash diff for PR #${pr.number}: ${(pidRes.stderr || "git patch-id failed").trim()}`);
   const livePatchId = (pidRes.stdout.trim().split(/\s+/)[0] ?? "").toLowerCase();
