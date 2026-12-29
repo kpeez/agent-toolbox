@@ -88,13 +88,16 @@ function patchIdOf(diffText: string): string {
 
 function withFakeGh(
   root: string, prNumber: number, body: string, diffText: string,
-  opts: { head?: string; base?: string; afterDiffHead?: string } = {},
+  opts: { head?: string; base?: string; afterDiffHead?: string; requireAllowEscape?: boolean } = {},
 ): Record<string, string> {
   const bin = join(root, "bin");
   mkdirSync(bin, { recursive: true });
   const url = `https://github.com/example/other-repo/pull/${prNumber}`;
   const snap = { number: prNumber, body, headRefOid: opts.head ?? LIVE_HEAD, baseRefOid: opts.base ?? LIVE_BASE, url };
+  const escMarker = join(bin, "require-allow-escape");
   rmSync(join(bin, "diff-read"), { force: true });
+  rmSync(escMarker, { force: true });
+  if (opts.requireAllowEscape) writeFileSync(escMarker, "", "utf-8");
   writeFileSync(join(bin, "pr.json"), JSON.stringify(snap), "utf-8");
   writeFileSync(join(bin, "pr-after.json"), JSON.stringify({ ...snap, headRefOid: opts.afterDiffHead ?? snap.headRefOid }), "utf-8");
   writeFileSync(join(bin, "pr.diff"), diffText, "utf-8");
@@ -106,6 +109,15 @@ if [ "$1" = "pr" ] && [ "$2" = "view" ]; then
 fi
 if [ "$1" = "pr" ] && [ "$2" = "diff" ]; then
   [ "$3" = "${url}" ] || exit 1
+  if [ -f "${escMarker}" ]; then
+    case " $* " in
+      *" --allow-escape-sequences "*) ;;
+      *)
+        echo "the diff contains terminal escape sequences; pass --allow-escape-sequences to output it anyway" >&2
+        exit 1
+        ;;
+    esac
+  fi
   touch "${join(bin, "diff-read")}"
   cat "${join(bin, "pr.diff")}"
   exit 0
@@ -262,6 +274,19 @@ test("landing guard enforces patch-id, --match-head-commit, TOCTOU check, and bl
 
       const failEnv = withFakeGh(root, 12, `Verification record: FAIL; head abcdef1; base 1234567; patch-id ${pid}.`, SAMPLE_DIFF);
       assert.match(runClaudeHook("gh pr ready 12", root, failEnv, runtime).stderr, /FAIL verdict/);
+
+      const escapeDiff = SAMPLE_DIFF + `-const N = "\u0085";\n`;
+      const escapePid = patchIdOf(escapeDiff);
+      const escapeEnv = withFakeGh(
+        root, 12,
+        `Verification record: PASS; head abcdef1; base 1234567; patch-id ${escapePid}.`,
+        escapeDiff,
+        { requireAllowEscape: true },
+      );
+      const escReady = runClaudeHook("gh pr ready 12", root, escapeEnv, runtime);
+      assert.equal(escReady.status, 0, escReady.stderr);
+      const escMerge = runClaudeHook(`gh pr merge 12 --squash --match-head-commit ${LIVE_HEAD}`, root, escapeEnv, runtime);
+      assert.equal(escMerge.status, 0, escMerge.stderr);
     });
   }
 });

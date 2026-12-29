@@ -85,7 +85,7 @@ function makeFakeGhEnv(
   prNumber: number,
   body: string,
   diffText: string,
-  opts: { head?: string; base?: string; afterDiffHead?: string } = {},
+  opts: { head?: string; base?: string; afterDiffHead?: string; requireAllowEscape?: boolean } = {},
 ): NodeJS.ProcessEnv {
   const bin = join(root, "bin");
   mkdirSync(bin, { recursive: true });
@@ -102,7 +102,10 @@ function makeFakeGhEnv(
     headRefOid: opts.afterDiffHead ?? snap.headRefOid,
   };
   const marker = join(bin, "diff-read");
+  const escMarker = join(bin, "require-allow-escape");
   rmSync(marker, { force: true });
+  rmSync(escMarker, { force: true });
+  if (opts.requireAllowEscape) writeFileSync(escMarker, "", "utf-8");
   writeFileSync(join(bin, "pr.json"), JSON.stringify(snap), "utf-8");
   writeFileSync(join(bin, "pr-after.json"), JSON.stringify(afterSnap), "utf-8");
   writeFileSync(join(bin, "pr.diff"), diffText, "utf-8");
@@ -120,6 +123,15 @@ if [ "$1" = "pr" ] && [ "$2" = "view" ]; then
 fi
 if [ "$1" = "pr" ] && [ "$2" = "diff" ]; then
   [ "$3" = "${url}" ] || exit 1
+  if [ -f "${escMarker}" ]; then
+    case " $* " in
+      *" --allow-escape-sequences "*) ;;
+      *)
+        echo "the diff contains terminal escape sequences; pass --allow-escape-sequences to output it anyway" >&2
+        exit 1
+        ;;
+    esac
+  fi
   touch "${marker}"
   cat "${join(bin, "pr.diff")}"
   exit 0
@@ -304,7 +316,16 @@ function runAll(): CheckOutcome[] {
         assert.equal(toctouMerge.status, 2);
         assert.match(toctouMerge.stderr, /changed during verification/);
 
-        // Valid PASS+NOTES + matching live patch-id
+        // Valid PASS+NOTES + matching live patch-id (including diffs with U+0085 escape byte)
+        const escapeDiff = SAMPLE_DIFF + `-const N = "\u0085";\n`;
+        const escapePid = patchIdOf(escapeDiff);
+        const escapeRecord = `Verification record: PASS; head ${LIVE_HEAD}; base ${LIVE_BASE}; patch-id ${escapePid}.`;
+        const escapeEnv = makeFakeGhEnv(dir, 12, escapeRecord, escapeDiff, { requireAllowEscape: true });
+        const escapeReady = runClaudeGate("gh pr ready 12", dir, escapeEnv);
+        assert.equal(escapeReady.status, 0, `expected escape diff ready to pass, stderr: ${escapeReady.stderr}`);
+        const escapeMerge = runClaudeGate(`gh pr merge 12 --squash --match-head-commit ${LIVE_HEAD}`, dir, escapeEnv);
+        assert.equal(escapeMerge.status, 0, `expected escape diff merge to pass, stderr: ${escapeMerge.stderr}`);
+
         const okEnv = makeFakeGhEnv(dir, 12, passRecord, SAMPLE_DIFF);
         const okReady = runClaudeGate("gh pr ready 12", dir, okEnv);
         assert.equal(okReady.status, 0, `expected ready to pass, stderr: ${okReady.stderr}`);

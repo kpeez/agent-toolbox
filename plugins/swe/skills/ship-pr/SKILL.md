@@ -221,7 +221,7 @@ the current head commit (`gh pr view <pr> --json headRefOid,baseRefName`).
    patch-id. Use the same remote diff as the hook:
 
    ```bash
-   gh pr diff <pr> --color=never | git patch-id --verbatim
+   gh pr diff <pr> --color=never --allow-escape-sequences | git patch-id --verbatim
    ```
 
    Use the first field. `--verbatim` keeps whitespace. Record the full head
