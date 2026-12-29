@@ -29,7 +29,7 @@ It opens a shell below your pane, types the command without running it, and keep
 
 A block ID the user hands you is an interactive pane where they work while you watch. Type into it only when the user asks, and only at a shell prompt.
 
-Capture the pane first (`rex capture -s "$REX_BLOCK" -b <block> --trim`), then start the same watch on it. Start it again each time it ends, until the user releases or closes the pane:
+Capture the pane first (`rex capture -s <block> -b <block> --trim`), then start the same watch on it. Start it again each time it ends, until the user releases or closes the pane:
 
 ```sh
 rex do -s <block> <plugin>/scripts/watch-pane.lua block=<block>
