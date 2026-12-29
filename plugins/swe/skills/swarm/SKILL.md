@@ -12,7 +12,7 @@ consolidated report. The lead keeps requirements, decisions, synthesis, and
 final acceptance. Do not split tightly coupled work or spawn workers without
 a real parallel seam. When the host provides a native `/swarm` or parallel
 subagent mechanism, use it directly; use [external-agents](../external-agents/SKILL.md)
-only when the user asks for another agent CLI.
+only when the user asks for an OpenCode manager or another agent CLI.
 
 ## Pre-launch checks
 

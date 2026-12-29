@@ -332,7 +332,7 @@
       "requirement": "always",
       "scope": "root",
       "scorer": "recorded",
-      "source_text": "Run workers on another agent CLI, such as OpenCode or Antigravity `agy`: a few small questions in parallel, or a whole spec delegated for implementation that the lead then reviews and fixes. Use when the user asks for OpenCode, Antigravity, or agy workers, a swarm or second opinion on one, or to hand one a spec to build.",
+      "source_text": "Delegate heavy research, audits, or multi-slice implementation to an OpenCode manager session (claude-agent/opus#high) that spawns 10 to 50 opencode-go/deepseek-v4.1-flash#max subagents, or run an explicit Antigravity `agy` worker. Use when the user asks for an OpenCode manager, an OpenCode or DeepSeek swarm, or an OpenCode or `agy` worker.",
       "subject": "external-agents"
     },
     {
@@ -1822,7 +1822,7 @@
       "requirement": "always",
       "scope": "root",
       "scorer": "scored",
-      "source_text": "Run workers on another agent CLI the user asked for: `external-agents`.",
+      "source_text": "Run an OpenCode manager or workers on another agent CLI the user asked for: `external-agents`.",
       "subject": "external-agents"
     },
     {
@@ -2820,23 +2820,22 @@
       "kind": "route",
       "modes": {
         "delegate": [
-          "1-check-and-choose",
+          "1-check-cli-and-models",
           "2-fix-the-spec",
-          "3-start-clean",
-          "4-run-the-worker",
+          "3-prepare-task-worktree",
+          "4-run-the-manager",
           "5-review-the-round",
           "6-close-gaps",
-          "7-report"
+          "7-report-and-delete-session"
         ],
-        "questions": [
-          "1-check-the-harness",
-          "2-choose-models",
-          "3-frame-the-questions",
-          "4-write-the-briefs",
-          "5-run-the-workers",
-          "6-verify-the-answers",
-          "7-check-for-changes-and-clean-up",
-          "8-report"
+        "research": [
+          "1-check-cli-and-models",
+          "2-plan-the-slices",
+          "3-write-the-manager-brief",
+          "4-run-in-throwaway-worktree",
+          "5-verify-claims",
+          "6-clean-up-worktree",
+          "7-report-and-delete-session"
         ]
       },
       "path": null,
@@ -2849,7 +2848,7 @@
       "route_type": "skill",
       "scope": "root",
       "scorer": "scored",
-      "source_text": "Run workers on another agent CLI the user asked for: `external-agents`.",
+      "source_text": "Run an OpenCode manager or workers on another agent CLI the user asked for: `external-agents`.",
       "subject": "external-agents"
     },
     {
@@ -8011,7 +8010,7 @@
       "requirement": "conditional",
       "scope": "delegate-allowed",
       "scorer": "recorded",
-      "source_text": "Design across a function boundary: `codebase-design`. Fan-out: `swarm`, or `external-agents` when the user asked for another agent CLI. Contested design: a `reviewer agent`.",
+      "source_text": "Design across a function boundary: `codebase-design`. Fan-out: `swarm`, or `external-agents` when the user asked for an OpenCode manager or another agent CLI. Contested design: a `reviewer agent`.",
       "subject": "swe-mode"
     },
     {
@@ -8033,7 +8032,7 @@
       "requirement": "conditional",
       "scope": "delegate-allowed",
       "scorer": "recorded",
-      "source_text": "Design across a function boundary: `codebase-design`. Fan-out: `swarm`, or `external-agents` when the user asked for another agent CLI. Contested design: a `reviewer agent`.",
+      "source_text": "Design across a function boundary: `codebase-design`. Fan-out: `swarm`, or `external-agents` when the user asked for an OpenCode manager or another agent CLI. Contested design: a `reviewer agent`.",
       "subject": "swe-mode"
     },
     {
@@ -8099,7 +8098,7 @@
       "requirement": "conditional",
       "scope": "delegate-allowed",
       "scorer": "invisible",
-      "source_text": "Design across a function boundary: `codebase-design`. Fan-out: `swarm`, or `external-agents` when the user asked for another agent CLI. Contested design: a `reviewer agent`.",
+      "source_text": "Design across a function boundary: `codebase-design`. Fan-out: `swarm`, or `external-agents` when the user asked for an OpenCode manager or another agent CLI. Contested design: a `reviewer agent`.",
       "subject": "swe-mode"
     },
     {
@@ -8143,7 +8142,7 @@
       "requirement": "conditional",
       "scope": "delegate-allowed",
       "scorer": "recorded",
-      "source_text": "Design across a function boundary: `codebase-design`. Fan-out: `swarm`, or `external-agents` when the user asked for another agent CLI. Contested design: a `reviewer agent`.",
+      "source_text": "Design across a function boundary: `codebase-design`. Fan-out: `swarm`, or `external-agents` when the user asked for an OpenCode manager or another agent CLI. Contested design: a `reviewer agent`.",
       "subject": "swe-mode"
     },
     {
