@@ -20,7 +20,7 @@ For a server, read its pane with `read.lua` to see when it is ready. The script 
 
 ## Give the user a command: `watch-pane.lua`
 
-Use `cmd` when the user must run the command, such as one that asks for a password. It opens a shell below your pane, types the command without running it, and keeps your focus. Tell the user what to do there and which host it acts on.
+Use `cmd` when the user must run the command, such as one that asks for a password. It opens a shell below your pane, types the command without running it, and keeps your focus. Tell the user what to do there and which host it acts on. The pane opens on your own machine, so for another host pass `cmd='ssh -t <host> <command>'`.
 
 Use `block` for a pane the user hands you. Type into that pane only when the user asks. Read the pane once after the watch starts, because a command can finish before it.
 
@@ -55,7 +55,7 @@ It prints the last `lines` lines (default 200), then `[running <program>]` or `[
 
 ## Work on another host
 
-`rex hosts` lists the configured host labels. Pass `host=<host>` to `run.lua`, `start-agent.lua`, `send.lua`, and `read.lua`. The first two also need `session=<session>` there, because your own pane does not exist on that host. Pick a session, or create one:
+`rex hosts` lists the configured host labels. Pass `host=<host>` to `run.lua`, `start-agent.lua`, `send.lua`, `read.lua`, and `watch-pane.lua block=`. The first two also need `session=<session>` there, because your own pane does not exist on that host. Pick a session, or create one:
 
 ```sh
 rex -S <host> new "[<agent>] <task>" --json

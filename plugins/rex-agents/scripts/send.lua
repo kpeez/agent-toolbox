@@ -41,10 +41,10 @@ local text = pane.text("text")
 local program = pane.program(process)
 if pane.is_shell(program) and not (program == "atuin" and before) then
   local result = pane.rex("do", "-s", block, rex.fs.script_dir() .. "/watch-pane.lua", "--args",
-    rex.json.encode({ block = block, cmd = text, timeout = args.timeout, host = args.host }))
+    rex.json.encode({ block = block, cmd = text, timeout = args.timeout, host = args.host, attached = true }))
   show()
   if result.code == 2 then
-    pane.say("still running. Watch it with watch-pane.lua block=" .. block)
+    pane.say("still running. Watch it with watch-pane.lua block=" .. block .. (args.host and " host=" .. args.host or ""))
   elseif not result.ok then
     pane.say(result.stdout .. result.stderr)
   end

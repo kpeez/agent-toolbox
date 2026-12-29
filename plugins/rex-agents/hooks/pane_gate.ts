@@ -225,7 +225,7 @@ function refusal(scripts: string[]): string {
   return (
     `Use a pane script, which targets the right session, waits, and cleans up:\n` +
     scripts.map((s) => `  rex do ${SCRIPTS}/${s}`).join("\n") +
-    `\nFor a pane on another host, add host=<host>. Load the using-rex skill for the other arguments.`
+    `\nFor a pane on another host, add host=<host>, except with watch-pane.lua cmd=, which opens a pane on this machine. Load the using-rex skill for the other arguments.`
   );
 }
 

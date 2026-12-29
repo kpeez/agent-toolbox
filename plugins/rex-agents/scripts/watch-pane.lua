@@ -41,6 +41,26 @@ local function type_command()
 end
 
 if not args.cmd and not block then fail("pass cmd to open a pane, or block to watch one") end
+if args.host and not block then
+  fail("this pane opens on your own machine. Leave out host, and pass cmd='ssh -t <host> <command>'")
+end
+-- Events and block calls reach only the session this script is attached to, so attach to the session that holds the pane.
+if block and not args.attached then
+  local inner = { attached = true }
+  for key, value in pairs(args) do inner[key] = value end
+  local argv = { "rex" }
+  if args.host then argv = { "rex", "-S", tostring(args.host) } end
+  for _, value in ipairs({ "do", "-s", block, rex.fs.script_dir() .. "/watch-pane.lua", "--args", rex.json.encode(inner) }) do table.insert(argv, value) end
+  local function forward(stream)
+    return function(data)
+      stream:write(data)
+      stream:flush()
+    end
+  end
+  local child, err = rex.exec.start(argv, { stdout = forward(io.stdout), stderr = forward(io.stderr) })
+  if not child then fail(err) end
+  rex.stop(child:wait().code)
+end
 if block then
   local process, err = rex.block.call(TERMINAL, "process", { block_id = block })
   if err then fail(err) end

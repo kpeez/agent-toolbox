@@ -83,7 +83,19 @@ test("send.lua hands a shell pane to the watch, with the host and the time limit
   const r = script("send.lua", ["block=block:a", "text=ls", "host=h", "timeout=9"], { PROGRAM: "zsh" });
   const watch = r.calls.find((c) => c.includes("watch-pane.lua")) ?? "";
   assert.ok(watch.startsWith("-S h do -s block:a "), watch);
-  assert.deepEqual(JSON.parse(watch.slice(watch.indexOf("{"))), { block: "block:a", cmd: "ls", timeout: 9, host: "h" });
+  assert.deepEqual(JSON.parse(watch.slice(watch.indexOf("{"))), { block: "block:a", cmd: "ls", timeout: 9, host: "h", attached: true });
+});
+
+test("watch-pane.lua attaches to the session and host of the pane it is given", { skip }, () => {
+  const r = script("watch-pane.lua", ["block=block:a", "host=h", "once=true"]);
+  assert.ok(r.calls[0].startsWith("-S h do -s block:a "), r.calls[0]);
+  assert.deepEqual(JSON.parse(r.calls[0].slice(r.calls[0].indexOf("{"))), { block: "block:a", host: "h", once: true, attached: true });
+});
+
+test("watch-pane.lua opens no local pane for a command meant for another host", { skip }, () => {
+  const r = script("watch-pane.lua", ["cmd=reboot", "host=h", "label=[claude] x"]);
+  assert.equal(r.status, 1);
+  assert.deepEqual(r.calls, []);
 });
 
 test("start-agent.lua succeeds only for an agent that is ready", { skip }, () => {
