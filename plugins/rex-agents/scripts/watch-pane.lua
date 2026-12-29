@@ -1,9 +1,11 @@
 -- Watch a shell pane and print one JSON line each time its prompt returns.
 -- With cmd=, open the pane first and type the command without running it.
+-- With block= and cmd=, submit the command in that pane, and stop when its prompt returns.
 local TERMINAL = "com.superlogical.terminal"
 local args = rex.args
 local block = args.block
 local timeout = tonumber(args.timeout) or 1700
+local submit = args.cmd ~= nil and block ~= nil
 local typed = args.cmd == nil
 local shell_reports_prompt = false
 local shell_pids = {}
@@ -36,7 +38,7 @@ local function type_command()
   emit("ready")
 end
 
-if (args.cmd == nil) == (block == nil) then fail("pass cmd to open a pane, or block to watch one") end
+if not args.cmd and not block then fail("pass cmd to open a pane, or block to watch one") end
 if block then
   local process, err = rex.block.call(TERMINAL, "process", { block_id = block })
   if err then fail(err) end
@@ -56,7 +58,7 @@ end
 local function prompt_returned()
   if not typed then return type_command() end
   emit("prompt_returned", { screen = screen_tail() })
-  if args.once then rex.stop(0) end
+  if args.once or submit then rex.stop(0) end
 end
 
 rex.on("block_event", function(ctx, ev)
@@ -82,9 +84,23 @@ rex.on("block_closed", function(_, ev)
   rex.stop(0)
 end)
 
-rex.after(5, function()
-  if not typed then type_command() end
-end)
+if submit then
+  rex.after(0, function()
+    typed = true
+    local sent, err = rex.exec({ "rex", "send", "--submit", "-s", block, "-b", block, tostring(args.cmd) })
+    if not sent or not sent.ok then fail(err or sent.stderr) end
+  end)
+  -- A builtin in zsh or bash starts no process, so no event follows it. The other shells send pwd_changed.
+  rex.after(2, function()
+    local process = rex.block.call(TERMINAL, "process", { block_id = block })
+    local name = process and process.foreground and process.foreground.name
+    if (name == "zsh" or name == "bash") and process.child and process.foreground.pid == process.child.pid then prompt_returned() end
+  end)
+else
+  rex.after(5, function()
+    if not typed then type_command() end
+  end)
+end
 
 rex.after(timeout, function()
   emit("timeout")

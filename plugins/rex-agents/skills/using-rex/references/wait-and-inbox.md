@@ -22,16 +22,6 @@ rex do -s "$REX_BLOCK" <plugin>/scripts/wait-status.lua block=<block> after=<upd
 
 A closed block cannot be waited on. The script prints `block not found` and exits 1. A mirror block closes 1 second after its command ends, so start any wait on a mirror block while the command is still running.
 
-## Wait on an exiting command
-
-For a block whose program exits when done:
-
-```sh
-rex wait -s "$REX_BLOCK" --for 10m <block>
-```
-
-A timed-out wait does not report whether the command passed. Check `rex block call -s "$REX_BLOCK" -b <block> process` for `last_exit`.
-
 ## Check the agent inbox
 
 List every block in state `blocked`, `done`, or `error` on this server and on every configured remote host:

@@ -11,9 +11,7 @@ reports its state with the Program Status Protocol (OSC 7501): `idle`,
 `auth`), and `error`. You wait on that state, never on a sleep loop.
 
 Paths such as `../../scripts/wait-status.lua` resolve against this skill's
-real folder, with symlinks resolved. `<session>` is `$REX_BLOCK` unless you
-started the child elsewhere. Rex reads a full block ID as the session that
-holds the block.
+real folder, with symlinks resolved.
 
 ## Before you start
 
@@ -29,64 +27,42 @@ holds the block.
 
 ## Steps
 
-1. `1-start`: Start the child in a new block, with the launch line from its
-   reference:
+1. `1-start`: Start the child with the launch line from its reference:
 
    ```sh
-   rex run -s <session> --focus=false --keep-open --env <account variable> --label "[<agent>] <task>" --cwd <worktree> --json -- <agent> [flags]
+   rex do ../../scripts/start-agent.lua cmd='<agent> [flags]' env=<account variable> cwd=<worktree> label='[<agent>] <task>'
    ```
 
-   Keep Rex's default shell mode, so the child and its hooks find the user's
-   tools.
-   [Pass the agent's environment](../using-rex/references/launch-and-ownership.md#pass-the-agents-environment)
-   explains the shell modes and `--env`, and when to omit `--env`.
-
-   Save `block_ids[0]` from the output as `<block>`. Wait for the child to
-   report `idle`:
-
-   ```sh
-   rex do -s <session> ../../scripts/wait-status.lua block=<block> states=idle timeout=120
-   ```
-
-   It returns at once when `idle` was already reported. Save its
-   `updated_at`. When the wait times out, capture the screen: a first run in
-   a directory can show a trust dialog, which the agent's reference covers.
+   It prints the child's block ID when the child is ready. When it prints a
+   screen instead, the child is not ready: a first run in a directory can show
+   a trust dialog, which the agent's reference covers.
 2. `2-brief`: Write the brief to a file in the child's worktree when it is
    longer than one line. The brief tells the child to write its final report
    to `.agents/scratch/<branch-slug>/agents/<slug>.md`, with the branch name's
-   `/` changed to `-`. Then submit the prompt:
+   `/` changed to `-`.
+3. `3-send`: Send the prompt. The script waits until the turn ends or a prompt
+   blocks the child, then prints the screen and the status:
 
    ```sh
-   rex send --submit -s <session> -b <block> 'Read <brief file> and do what it says.'
+   rex do ../../scripts/send.lua block=<block> text='Read <brief file> and do what it says.'
    ```
 
-   `--submit` pastes the text and presses Enter as one input. A separate
-   `send-key enter` can arrive too early and leave the prompt unsent.
-3. `3-wait`: Run the wait in the background where the harness wakes you
-   (Claude Code `run_in_background`), with `after` set to the `updated_at` you
-   saved last:
-
-   ```sh
-   rex do -s <session> ../../scripts/wait-status.lua block=<block> after=<updated_at> timeout=3600
-   ```
-
-   Exit 2 is a timeout: capture the screen, then wait again.
-4. `4-act`: Act on the result, then save its `updated_at` and return to
-   `3-wait` until the work is done.
+   Exit 2 is a timeout: read the pane, then wait again with
+   [wait-status.lua](../using-rex/references/wait-and-inbox.md).
+4. `4-act`: Act on the result, then return to
+   `3-send` until the work is done.
    - `done` or `idle`: read the report file. Check its claims on disk (files,
      test output, git state); the child's own summary is not proof. Send the
-     next turn, if any, as in `2-brief`.
-   - `blocked` with kind `permission` or `question`: capture the screen with
-     `rex capture -s <session> -b <block> --trim`. Answer only within the
+     next turn, if any, as in `3-send`.
+   - `blocked` with kind `permission` or `question`: answer with
+     `send.lua block=<block> keys='<key>'`. Answer only within the
      user's request: approve one action at a time with the prompt's plain
      "Yes", and never an "always allow" or "don't ask again" choice or a
      switch to a looser mode. Bring anything else to the user with the
      prompt's text.
    - `blocked` with kind `auth`: bring it to the user.
-   - `error`, or `child_exited`: capture the screen and report it.
-5. `5-end`: Submit `/exit`, or close the block:
-   `rex block close -s <session> <block>`. Leave the block open when the user
-   may want to read it.
+   - `error`, or `child_exited`: report what the screen shows.
+5. `5-end`: Send `/exit` with `send.lua`, which then closes the pane.
 
 ## Rules
 

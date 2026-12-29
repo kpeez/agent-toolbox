@@ -13,6 +13,11 @@
         "hooks": [
           {
             "type": "command",
+            "command": "[ -n \"$REX_BLOCK\" ] || { printf '{\"decision\":\"allow\"}\\n'; exit 0; }; sh ./hooks/pane-gate.sh",
+            "timeout": 10
+          },
+          {
+            "type": "command",
             "command": "[ -n \"$REX_BLOCK\" ] || { printf '{\"decision\":\"allow\"}\\n'; exit 0; }; sh ./hooks/mirror-gate.sh",
             "timeout": 10
           }

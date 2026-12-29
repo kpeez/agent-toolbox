@@ -1,0 +1,95 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { spawnSync } from "node:child_process";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const GATE = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "hooks", "pane-gate.sh");
+
+type Output = {
+  decision?: string;
+  hookSpecificOutput?: { permissionDecision?: string; permissionDecisionReason?: string; updatedInput?: Record<string, unknown> };
+} | null;
+
+function gate(event: unknown, env: Record<string, string> = {}): Output {
+  const r = spawnSync("sh", [GATE], {
+    input: JSON.stringify(event),
+    env: { PATH: process.env.PATH, HOME: process.env.HOME, REX_BLOCK: "block:x", CLAUDECODE: "1", ...env },
+    encoding: "utf8",
+    timeout: 30_000,
+  });
+  assert.equal(r.status, 0, r.stderr);
+  return r.stdout === "" ? null : JSON.parse(r.stdout);
+}
+const bash = (command: string, extra: Record<string, unknown> = {}, env: Record<string, string> = {}): Output =>
+  gate({ tool_name: "Bash", tool_input: { command, ...extra } }, env);
+
+test("refuses a raw pane command in any shell form, and names its script", () => {
+  const refused: Array<[string, string]> = [
+    ["rex run -- make", "run.lua"],
+    ["cd /x && rex -S fox run -s a --wait -- make", "run.lua"],
+    ["B=$(rex split --json -- htop | jq -r .x)", "start-agent.lua"],
+    ['echo "$(rex capture -b b1)"', "read.lua"],
+    ["rex send --submit -b b1 'ls'", "send.lua"],
+    ["timeout 5 rex send-key -b b1 enter", "send.lua"],
+    ["for b in a b; do rex capture -b $b; done", "read.lua"],
+    ["nu -c 'let s = (rex capture -b b1); $s'", "read.lua"],
+    ["bash -lc 'rex run -- make'", "run.lua"],
+    ["bash <<'EOF'\nrex run -- make\nEOF", "run.lua"],
+    ["rex block capture -b b1", "read.lua"],
+    ["rex block call -s b1 -b b1 write '{}'", "send.lua"],
+    ["rex run -- tool --help", "run.lua"],
+  ];
+  for (const [command, script] of refused) {
+    const out = bash(command)?.hookSpecificOutput;
+    assert.equal(out?.permissionDecision, "deny", command);
+    assert.ok(out?.permissionDecisionReason?.includes(script), command);
+  }
+});
+
+test("allows every other command", () => {
+  for (const command of [
+    "rex block ls --json",
+    "rex block close -s b1 b1",
+    "rex run --help",
+    "rex wait b1",
+    "rex do -e 'return 1'",
+    "rg 'rex run' docs",
+    "git commit -m 'stop using rex run; rex send'",
+    "cat > a.md <<'EOF'\nrex run -- make\nEOF",
+    "ssh fox 'rex capture -b b1'",
+    "echo hi # rex run",
+    "rex do scripts/read.lua block=b1",
+  ]) assert.equal(bash(command), null, command);
+});
+
+test("off outside Rex and with REX_AGENTS_GATE=0", () => {
+  assert.equal(bash("rex run -- make", {}, { REX_BLOCK: "" }), null);
+  assert.equal(bash("rex run -- make", {}, { REX_AGENTS_GATE: "0" }), null);
+});
+
+test("a pane script that waits runs in the background, and keeps its other input", () => {
+  const command = "rex do /p/run.lua cmd='make' label='[claude] build'";
+  assert.deepEqual(bash(command, { description: "Build" })?.hookSpecificOutput, {
+    hookEventName: "PreToolUse",
+    updatedInput: { command, description: "Build", run_in_background: true },
+  });
+  assert.equal(bash(command, { run_in_background: true }), null);
+  assert.equal(bash(command, {}, { CLAUDECODE: "" }), null, "another agent has no background option");
+});
+
+test("a watch must wake the agent", () => {
+  const command = "rex do /p/watch-pane.lua block=b1";
+  assert.equal(bash(command)?.hookSpecificOutput?.permissionDecision, "deny");
+  assert.equal(bash(`${command} once=true`)?.hookSpecificOutput?.updatedInput?.run_in_background, true);
+  const monitor = (timeout_ms: number): Output => gate({ tool_name: "Monitor", tool_input: { command, timeout_ms } });
+  assert.equal(monitor(300_000)?.hookSpecificOutput?.updatedInput?.timeout_ms, 1_800_000);
+  assert.equal(monitor(1_800_000), null);
+});
+
+test("Antigravity always gets a decision", () => {
+  const agy = (CommandLine: string): Output => gate({ toolCall: { name: "run_command", args: { CommandLine } } });
+  assert.equal(agy("rex run -- make")?.decision, "deny");
+  assert.equal(agy("rex ls")?.decision, "allow");
+  assert.equal(agy("make")?.decision, "allow");
+});

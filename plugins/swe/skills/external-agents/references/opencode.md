@@ -87,11 +87,12 @@ think and answer, and can type into the session or stop it. Use this only
 when the user asks. Never use a pane to get around a host that blocked
 `opencode run`.
 
-Split the pane the user named, or your own pane (`$REX_BLOCK`), and start
-`mini` in the worker's `wt` worktree:
+Open a pane labeled `[opencode] <id>` below the pane the user named, or below
+your own pane (`$REX_BLOCK`), and start `mini` there in the worker's `wt`
+worktree:
 
 ```sh
-rex split -b <block> --split=below --focus=false --label "[opencode] <id>" -c <worktree> -- opencode mini -m <provider/model>#<effort> --session ses_<stamp>_<id> --prompt "Follow the brief at <run>/<id>.md."
+opencode mini -m <provider/model>#<effort> --session ses_<stamp>_<id> --prompt "Follow the brief at <run>/<id>.md."
 ```
 
 - `mini` sends `--prompt` as the first message. It has no `-f`, so the

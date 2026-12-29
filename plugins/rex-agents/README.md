@@ -12,6 +12,10 @@ Hooks do the work, so it does not depend on what the agent remembers:
   the output live with a working spinner, ends `done` or `error` with the exit
   code, and closes when the command exits. The agent gets the same output and
   exit status as before, and permission rules still see the original command.
+- An agent uses a pane only through the scripts below. A hook refuses the raw
+  `rex run`, `split`, `send`, `send-key`, and `capture` commands and names the
+  script to use. In Claude Code it also runs a script that waits in the
+  background, so the agent wakes when the command ends.
 - A pane whose close fails stays; the SessionEnd hook retries the close when
   the session ends.
 - A session in a Rex pane starts with a two-line pointer to `using-rex` and
@@ -26,7 +30,11 @@ Hooks do the work, so it does not depend on what the agent remembers:
 | Script | What it does |
 | --- | --- |
 | `scripts/wait-status.lua` | `rex do` script: wait until a block reports a settled status, with no sleep loop |
+| `scripts/run.lua` | `rex do` script: run a command in a pane, wait, print the output and exit code, and close the pane |
 | `scripts/watch-pane.lua` | `rex do` script: open a pane with a command typed in for the user, or attach to a pane, and report each time a command finishes |
+| `scripts/send.lua` | `rex do` script: send text or keys to a pane, wait for the result, and print the screen |
+| `scripts/read.lua` | `rex do` script: print a pane's screen and what runs there |
+| `scripts/start-agent.lua` | `rex do` script: start an interactive agent in a pane and wait until it is ready |
 | `scripts/agent-inbox.lua` | `rex do` script: list every blocked, done, or error block on this server and each host |
 | `scripts/rex_mirror.ts`, `scripts/rex_mirror_view.ts` | The mirror: pass output through and show it in a block |
 
@@ -56,7 +64,10 @@ runtime, each hook that starts shows a hook error that names the fix. Outside
 Rex (`REX_BLOCK` unset), and on foreground Bash calls inside Rex, the Bash
 hook gate exits in `sh` without starting a TypeScript runtime.
 
-## Mirror settings
+## Settings
+
+Set `REX_AGENTS_GATE=0` in the environment before you start the agent to allow
+raw pane commands.
 
 Set `REX_AGENTS_MIRROR=0` in the environment before you start Claude Code to
 turn the mirror off. Background commands then run unchanged.
