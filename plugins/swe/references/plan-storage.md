@@ -5,7 +5,8 @@ approves. Keep one file and one URL for the whole plan.
 
 ## Write the page
 
-1. Make the folder `~/artifacts/<repo>/<YYYY-MM-DD>-<slug>/` and copy
+1. Make the folder `.agents/artifacts/<YYYY-MM-DD>-<slug>/`
+   (`~/artifacts/personal/<repo>/` or `~/artifacts/work/<repo>/`) and copy
    `<plugin>/references/plan-template.html` into it as `plan.html`
    ([agent scratch](agent-scratch.md#record)). Put the provenance line in an
    HTML comment. Set `data-plan`, `<title>`, and
