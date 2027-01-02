@@ -137,6 +137,6 @@ Subagents use the host's native delegation with
 [`references/review-brief.md`](./references/review-brief.md). Ephemeral work
 (probes, `decisions.jsonl`) stays in
 `.agents/scratch/<branch-slug>/` ([`references/agent-scratch.md`](./references/agent-scratch.md)).
-Plans are HTML pages in `~/artifacts/<repo>/` ([`references/plan-storage.md`](./references/plan-storage.md)).
+Plans are HTML pages in `.agents/artifacts/` (`~/artifacts/{personal,work}/<repo>/`; [`references/plan-storage.md`](./references/plan-storage.md)).
 For local development and release checks, see
 [contributing](../../docs/contributing.md).

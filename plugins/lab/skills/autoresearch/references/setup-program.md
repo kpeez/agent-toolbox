@@ -122,12 +122,12 @@ plan when one is needed. New rules require a new approved program. Then:
    baseline. Otherwise run the baseline at the approved unit. If the baseline
    crashes, record it and stop.
 
-For new runs, the default run root is the resolved primary checkout's
-`artifacts/autoresearch/<tag>/` unless the project or user specifies another
-location. Keep `program.md`, candidate and calibration ledgers, logs, launch and
-plot configuration, generated summaries, and progress figures under this root.
-Honor the repository's artifacts convention: if `artifacts/` is missing, create
-`~/artifacts/<repo>` and link the repository's `artifacts/` to it, keeping the
-link out of Git. Resolve and approve all absolute paths before writing. Put
-only the human closeout and any figures it embeds as references in the
-configured vault. An already approved run retains its recorded locations.
+For new runs, keep training runs, checkpoints, and transient logs in the
+primary checkout's `.agents/runs/` (`~/runs/<repo>/`), and keep retained
+deliverables (`program.md`, ledgers, summaries, and progress figures) in
+`.agents/artifacts/autoresearch/<tag>/` (`~/artifacts/personal/<repo>/` or
+`~/artifacts/work/<repo>/`). If `.agents/artifacts` is missing, link it to
+`~/artifacts/personal/<repo>` or `~/artifacts/work/<repo>`, keeping the link
+out of Git. Resolve and approve all absolute paths before writing. Put only the
+human closeout and any figures it embeds as references in the configured vault.
+An already approved run retains its recorded locations.

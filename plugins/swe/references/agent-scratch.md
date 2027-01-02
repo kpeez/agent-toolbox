@@ -4,7 +4,19 @@ Scratch holds temporary files such as a probe, a test log, a screenshot, a
 PR-body draft, or a cloned upstream. Keep scratch files out of Git
 history.
 
-## Where scratch goes
+## Where files go
+
+Each repository uses four gitignored entries under `.agents/`:
+
+- `.agents/docs`: symlink to the project docs folder.
+- `.agents/scratch/`: real folder for temporary probes, test logs,
+  screenshots, PR-body drafts, and cloned upstreams.
+- `.agents/artifacts`: symlink to `~/artifacts/personal/<repo>` or
+  `~/artifacts/work/<repo>` for deliverables only.
+- `.agents/runs`: symlink to `~/runs/<repo>` for checkpoints, MLflow DBs, and
+  training runs.
+
+Scratch details:
 
 - **In a repository or worktree where Git ignores `.agents/scratch/`**: use
   `.agents/scratch/` at the checkout or worktree top level, in both the main
@@ -24,16 +36,22 @@ Use `wt` for worktrees, never raw `git` worktree subcommands.
 
 ## Record
 
-When a human will reopen, compare, or cite the output after the task, write it
-to `~/artifacts/<repo>/<YYYY-MM-DD-slug>/`, one folder per run. Outside a
-repository, use `~/artifacts/_misc/<YYYY-MM-DD-slug>/`. Put one provenance line
-in the folder that names the command, the git SHA, or the session.
+When a human will reopen, compare, or cite the deliverable after the task
+(plans, reports, figures, metrics tables, and `.tar.zst` bundles), write it to
+`.agents/artifacts/<YYYY-MM-DD>-<slug>/` (`~/artifacts/personal/<repo>/` or
+`~/artifacts/work/<repo>/`), one folder per run. Outside a repository, use
+`~/artifacts/personal/_misc/<YYYY-MM-DD>-<slug>/` (or `work/_misc/` for lab
+deliverables). Put one provenance line in the folder that names the command,
+the git SHA, or the session. Never put venvs, caches, Git clones, POSIX
+symlinks, or model checkpoints in `~/artifacts/`; put training runs and
+checkpoints in `.agents/runs/` (`~/runs/<repo>/`).
 
 ## Library
 
-`~/Documents/_ai/pages/`, `~/Documents/_ai/research/`, and
-`~/Documents/_ai/prompts/` hold files the user chooses to promote. Write there
-only when the user asks.
+`~/gdrive/Documents/ai-artifacts/pages/`,
+`~/gdrive/Documents/ai-artifacts/research/`, and
+`~/gdrive/Documents/ai-artifacts/prompts/` hold files the user chooses to
+promote. Write there only when the user asks.
 
 ## Make the folder
 
